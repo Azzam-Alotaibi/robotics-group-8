@@ -1,0 +1,567 @@
+{
+  "status": "complete",
+  "unit_cases": [
+    {
+      "case": "side wall permits forward",
+      "result": [
+        0.6,
+        0,
+        "READY"
+      ],
+      "passed": true
+    },
+    {
+      "case": "front wall blocks forward",
+      "result": [
+        0.0,
+        0.0,
+        "PATH BLOCKED"
+      ],
+      "passed": true
+    },
+    {
+      "case": "front wall permits retreat",
+      "result": [
+        -0.2,
+        0,
+        "REVERSE SLOW"
+      ],
+      "passed": true
+    },
+    {
+      "case": "clear space permits turning",
+      "result": [
+        0,
+        0.8,
+        "READY"
+      ],
+      "passed": true
+    },
+    {
+      "case": "close side blocks corner swing",
+      "result": [
+        0.0,
+        0.0,
+        "PATH BLOCKED"
+      ],
+      "passed": true
+    },
+    {
+      "case": "missing scan stops motion",
+      "result": [
+        0.0,
+        0.0,
+        "SCAN NOT READY"
+      ],
+      "passed": true
+    }
+  ],
+  "doorways": [
+    {
+      "id": 1,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 2,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 3,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 4,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 5,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 6,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 7,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 8,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 9,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 10,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 11,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 12,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 13,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 14,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 15,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 16,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 17,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 18,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 19,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 20,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 21,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 22,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 23,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 24,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 25,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 26,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 27,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 28,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 29,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 30,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 31,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 32,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 33,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 34,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 35,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 36,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 37,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 38,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 39,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 40,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 41,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 42,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 43,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 44,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 45,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 46,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 47,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 48,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 49,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 50,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 51,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 52,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 53,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 54,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 55,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 56,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 57,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 58,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 59,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 60,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 61,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 62,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 63,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 64,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 65,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 66,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 67,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 68,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 69,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 70,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 71,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 72,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 73,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 74,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 75,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 76,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 77,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 78,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 79,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 80,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 81,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    },
+    {
+      "id": 82,
+      "reached": true,
+      "contacts": 0,
+      "blocked_steps": 0
+    }
+  ],
+  "front_wall": {
+    "state": "PATH BLOCKED",
+    "position": [
+      -36.749893892494455,
+      -12.789584451282657,
+      0.1521449781052661
+    ],
+    "contacts": 0
+  },
+  "retreat": {
+    "state": "REVERSE SLOW",
+    "distance_m": 0.6914892807821811
+  },
+  "passed": true
+}
