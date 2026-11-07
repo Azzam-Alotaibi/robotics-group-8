@@ -5,8 +5,8 @@ EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/project
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/floors/protos/Floor.proto"
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/solids/protos/SolidBox.proto"
-EXTERNPROTO "../protos/FactoryInspectionRobot.proto"
-EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/devices/hokuyo/protos/HokuyoUrg04lx.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/robotis/turtlebot/protos/TurtleBot3Burger.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/devices/robotis/protos/RobotisLds01.proto"
 
 WorldInfo {
   basicTimeStep 32
@@ -12170,9 +12170,33 @@ SolidBox {
       metalness 0
     }
 }
-DEF INSPECTION_ROBOT FactoryInspectionRobot {
-  translation -34 -13.5 0.16
+
+SolidBox { translation -32.5 18.5 0.15 name "W01_rack_1_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation -29.7 18.5 0.15 name "W01_rack_2_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation -25.5 18.5 0.15 name "W02_rack_3_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation -21.5 18.5 0.15 name "W02_rack_4_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation -18 18.5 0.15 name "W02_rack_5_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation -13.5 18.5 0.15 name "W03_rack_6_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation -9.5 18.5 0.15 name "W03_rack_7_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation -6 18.5 0.15 name "W03_rack_8_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation -1.5 18.5 0.15 name "W04_rack_9_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation 3 18.5 0.15 name "W04_rack_10_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation 7.5 18.5 0.15 name "W04_rack_11_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation 12.5 18.5 0.15 name "W05_rack_12_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation 16.5 18.5 0.15 name "W05_rack_13_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation 18.8 18.5 0.15 name "W05_rack_14_base" size 0.8 5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+SolidBox { translation 24.15 20 0.15 name "SEC_rack_15_base" size 0.8 2.3 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+
+DEF INSPECTION_ROBOT TurtleBot3Burger {
+  translation -34 -13.5 0
   rotation 0 0 1 0
   name "inspection_robot"
-  controller "factory_robot_interface"
+  controller "turtlebot_controller"
+  extensionSlot [
+    Camera {
+      translation 0.1 0 0
+    }
+    RobotisLds01 {
+    }
+  ]
 }
