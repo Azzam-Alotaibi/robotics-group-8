@@ -1,0 +1,164 @@
+#VRML_SIM R2025a utf8
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/robotis/turtlebot/protos/TurtleBot3Burger.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/devices/robotis/protos/RobotisLds01.proto"
+EXTERNPROTO "../protos/StorageShelf.proto"
+
+WorldInfo {
+  info [
+    "Group 8 initial environment: one corridor + one storage room with three-level shelves."
+  ]
+  title "Group 8 initial environment"
+  basicTimeStep 32
+}
+Viewpoint {
+  orientation -0.3819 0.3819 0.8416 1.7424
+  position 4 -5 8
+}
+Background {
+  skyColor [ 0.75 0.80 0.85 ]
+}
+DirectionalLight {
+  direction -0.4 0.3 -1
+  intensity 2.5
+  castShadows FALSE
+}
+DirectionalLight {
+  direction 0.4 -0.3 -1
+  intensity 1.2
+  castShadows FALSE
+}
+DEF FLOOR Solid {
+  translation 4 2 -0.05
+  name "floor"
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0.62 0.62 0.60 roughness 1 metalness 0 }
+      geometry Box { size 10 8 0.1 }
+    }
+  ]
+  boundingObject Box { size 10 8 0.1 }
+}
+DEF WALLS Group {
+  children [
+    Solid {
+      translation 4 -1 0.5
+      name "corridor south wall"
+      children [
+        Shape {
+          appearance DEF WALL_APP PBRAppearance { baseColor 0.93 0.92 0.88 roughness 0.9 metalness 0 }
+          geometry Box { size 8.1 0.1 1 }
+        }
+      ]
+      boundingObject Box { size 8.1 0.1 1 }
+    }
+    Solid {
+      translation 0 0 0.5
+      name "corridor west wall"
+      children [
+        Shape {
+          appearance USE WALL_APP
+          geometry Box { size 0.1 2.1 1 }
+        }
+      ]
+      boundingObject Box { size 0.1 2.1 1 }
+    }
+    Solid {
+      translation 8 0 0.5
+      name "corridor east wall"
+      children [
+        Shape {
+          appearance USE WALL_APP
+          geometry Box { size 0.1 2.1 1 }
+        }
+      ]
+      boundingObject Box { size 0.1 2.1 1 }
+    }
+    Solid {
+      translation 2.225 1 0.5
+      name "corridor north wall A"
+      children [
+        Shape {
+          appearance USE WALL_APP
+          geometry Box { size 4.55 0.1 1 }
+        }
+      ]
+      boundingObject Box { size 4.55 0.1 1 }
+    }
+    Solid {
+      translation 6.775 1 0.5
+      name "corridor north wall B"
+      children [
+        Shape {
+          appearance USE WALL_APP
+          geometry Box { size 2.55 0.1 1 }
+        }
+      ]
+      boundingObject Box { size 2.55 0.1 1 }
+    }
+    Solid {
+      translation 2.5 3 0.5
+      name "room west wall"
+      children [
+        Shape {
+          appearance USE WALL_APP
+          geometry Box { size 0.1 4.1 1 }
+        }
+      ]
+      boundingObject Box { size 0.1 4.1 1 }
+    }
+    Solid {
+      translation 7.5 3 0.5
+      name "room east wall"
+      children [
+        Shape {
+          appearance USE WALL_APP
+          geometry Box { size 0.1 4.1 1 }
+        }
+      ]
+      boundingObject Box { size 0.1 4.1 1 }
+    }
+    Solid {
+      translation 5 5 0.5
+      name "room north wall"
+      children [
+        Shape {
+          appearance USE WALL_APP
+          geometry Box { size 5.1 0.1 1 }
+        }
+      ]
+      boundingObject Box { size 5.1 0.1 1 }
+    }
+  ]
+}
+DEF SHELVES Group {
+  children [
+    StorageShelf {
+      translation 3.8 4.7 0
+      rotation 0 0 1 0.000000
+      name "shelf north A"
+    }
+    StorageShelf {
+      translation 6.2 4.7 0
+      rotation 0 0 1 0.000000
+      name "shelf north B"
+    }
+    StorageShelf {
+      translation 2.8 3 0
+      rotation 0 0 1 1.570796
+      name "shelf west"
+    }
+  ]
+}
+TurtleBot3Burger {
+  translation 0.6 0 0
+  name "TurtleBot3Burger"
+  extensionSlot [
+    Camera {
+      translation 0.1 0 0
+      rotation 0 0 1 4.692820414042842e-06
+    }
+    RobotisLds01 {
+    }
+  ]
+}
