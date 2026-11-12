@@ -1,10 +1,11 @@
-# TurtleBot3 Burger controller: keyboard driving (W/S/A/D, Space to stop), wheel odometry, LiDAR front-obstacle stop, and CSV logging.
+# TurtleBot3 Burger controller: keyboard driving (W/S/A/D, Space to stop), wheel odometry, LiDAR front-obstacle stop, ArUco room detection, and CSV logging.
 
 import csv
 import math
 import os
 
 from controller import Robot
+from aruco_rooms import ArucoDetector, RoomTracker, webots_gray
 
 WHEEL_RADIUS = 0.033    # m
 AXLE_LENGTH = 0.160     # m, distance between wheels
@@ -12,6 +13,9 @@ LINEAR_SPEED = 0.2      # m/s (max about 0.22)
 ANGULAR_SPEED = 1.0     # rad/s
 STOP_DISTANCE = 0.25    # m
 FRONT_RAYS = 20         # rays each side of straight ahead
+
+MARKER_SIZE = 0.15      # m, side of the black part, same as SIZE in make_markers.py
+ARUCO_PERIOD = 0.2      # s, how often to run detection
 
 
 robot = Robot()
@@ -47,6 +51,11 @@ lidar = get_device("LDS-01")
 lidar.enable(timestep)
 camera = get_device("camera")
 camera.enable(timestep)
+
+# camera offset is 0 for now, fill it in from the Camera translation later
+aruco = ArucoDetector.from_webots(camera, marker_size=MARKER_SIZE, cam_offset=(0.0, 0.0))
+tracker = RoomTracker()
+next_aruco = 0.0
 
 keyboard = robot.getKeyboard()
 keyboard.enable(timestep)
@@ -138,6 +147,19 @@ while robot.step(timestep) != -1:
     right_motor.setVelocity(right_speed)
 
     now = robot.getTime()
+
+    # no need to run ArUco every step
+    if now >= next_aruco:
+        next_aruco = now + ARUCO_PERIOD
+        obs = aruco.detect(webots_gray(camera))
+        for o in obs:
+            print(f"  aruco id={o.marker_id} room={o.room} dist={o.dist:.2f} m  "
+                  f"x={o.x:.2f} y={o.y:.2f} yaw={math.degrees(o.yaw):.0f} deg  "
+                  f"reproj={o.err:.2f} px")
+        room = tracker.update(obs)
+        if room:
+            print("  entered:", room)
+
     if now >= next_print:
         print(f"t={now:6.1f} s  x={x:6.2f} m  y={y:6.2f} m  "
               f"heading={math.degrees(theta):6.1f} deg  front={front:4.2f} m")
