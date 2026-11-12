@@ -3,7 +3,9 @@
 The detector doesn't depend on Webots, it just takes a grayscale image,
 so it can be tested on its own.
 """
+import json
 import math
+import os
 from dataclasses import dataclass
 
 import cv2
@@ -11,13 +13,20 @@ import numpy as np
 
 ARUCO_DICT = cv2.aruco.DICT_4X4_50
 
-# Door sign table: marker id -> room code.
-# The robot only knows this table, not where the markers are placed.
-ROOM_TABLE = {
-    0: "CORRIDOR",
-    1: "W01",
-    2: "W02",
-}
+# Door sign table: marker id -> room code, written by tools/place_markers.py.
+# The robot only knows this table, never where the markers are placed.
+ROOM_TABLE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "marker_ids.json")
+
+
+def load_room_table(path=ROOM_TABLE_FILE):
+    if not os.path.exists(path):
+        # old single-marker test world
+        return {0: "CORRIDOR", 1: "W01", 2: "W02"}
+    with open(path) as f:
+        return {int(k): v for k, v in json.load(f).items()}
+
+
+ROOM_TABLE = load_room_table()
 
 
 @dataclass
@@ -183,10 +192,15 @@ class MarkerMap:
 
 
 class RoomTracker:
-    """Only switch rooms after seeing the same marker for a few frames
-    in a row, so the label doesn't flicker."""
+    """Reports a room once its door sign has been seen in a few frames in a row.
 
-    def __init__(self, confirm_frames=5, enter_dist=1.5):
+    This says the robot is at that room's door, not that it is inside.
+    Defaults come from turning into the W01 door at full speed in Webots:
+    the sign was in view for 3-6 frames (camera every 192 ms) at 1.73-1.76 m,
+    so 2 frames and 2.5 m keep a margin while still dropping one-off hits.
+    """
+
+    def __init__(self, confirm_frames=2, enter_dist=2.5):
         self.confirm_frames = confirm_frames
         self.enter_dist = enter_dist
         self._streak = {}

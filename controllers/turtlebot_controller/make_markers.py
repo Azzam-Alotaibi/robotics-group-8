@@ -17,10 +17,10 @@ BORDER = 64   # white margin, detection is unreliable without it
 SIZE = 0.15   # side length of the black part in the world, keep it equal to marker_size
 
 
-def write_textures(out_dir):
+def write_textures(out_dir, ids=None):
     os.makedirs(out_dir, exist_ok=True)
     d = cv2.aruco.getPredefinedDictionary(ARUCO_DICT)
-    for mid in ROOM_TABLE:
+    for mid in (ROOM_TABLE if ids is None else ids):
         img = cv2.aruco.generateImageMarker(d, mid, PX)
         img = cv2.copyMakeBorder(img, BORDER, BORDER, BORDER, BORDER,
                                  cv2.BORDER_CONSTANT, value=255)

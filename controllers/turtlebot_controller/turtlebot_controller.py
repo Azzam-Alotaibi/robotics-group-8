@@ -164,7 +164,7 @@ while robot.step(timestep) != -1:
                   f"reproj={o.err:.2f} px")
         room = tracker.update(obs)
         if room:
-            print("  entered:", room)
+            print("  at door of:", room)
 
     if now >= next_print:
         print(f"t={now:6.1f} s  x={x:6.2f} m  y={y:6.2f} m  "
