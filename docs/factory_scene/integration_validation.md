@@ -7,8 +7,8 @@ the autonomous mapping/inspection algorithms remain unimplemented.
 ## Source history and preservation
 
 The integration starts from GitHub `room-models` at
-`e333150f76729cdfd6eaae3d60423b9045978a61` and merges GitHub
-`letian/room-sensors-odometry` at `e4762356c6448dcaa56023ca3d04732524ca6b79`.
+`403badaff1a1cf63c90efefd41103a7199eb235d` and merges GitHub
+`letian/room-sensors-odometry` at `d1ec416dca69ba4e67ef13827fa780092fea6edb`.
 Both refs were fetched directly from `Azzam-Alotaibi/robotics-group-8`.
 The university remote and original local branches were left unchanged.
 

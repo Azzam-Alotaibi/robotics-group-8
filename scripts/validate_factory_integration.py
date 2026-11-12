@@ -11,8 +11,8 @@ def baseline(ref, path):
     return subprocess.check_output(['git', 'show', f'{ref}:{path}'])
 
 
-factory_ref = 'e333150f76729cdfd6eaae3d60423b9045978a61'
-letian_ref = 'e4762356c6448dcaa56023ca3d04732524ca6b79'
+factory_ref = '403badaff1a1cf63c90efefd41103a7199eb235d'
+letian_ref = 'd1ec416dca69ba4e67ef13827fa780092fea6edb'
 world_path = 'worlds/pharmaceutical_plant.wbt'
 world = Path(world_path).read_text()
 old = baseline(factory_ref, world_path).decode()
