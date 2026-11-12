@@ -15,7 +15,9 @@ The university remote and original local branches were left unchanged.
 Run `python3 scripts/validate_factory_integration.py` from the repository root.
 The script compares against those pinned commits and checks:
 
-- Factory world content before the robot is identical apart from its two PROTO imports.
+- Factory world content before the robot is identical apart from its two PROTO
+  imports and ten cone colliders replaced by supported cylinders. Visible cone
+  geometry is unchanged; each cylinder retains the cone's radius and height.
 - Factory textures are byte-identical. Room and doorway metadata is identical;
   only `robot_start` height changes from the stale 0.16 m to 0.0975 m.
 - Both original worlds, Letian's two controllers, handoff and samples are unchanged.
@@ -23,7 +25,7 @@ The script compares against those pinned commits and checks:
 - A conservative 0.35 m radius spawn envelope clears all 786 collision shapes
   checked in XY. The nearest projection is `ADM_service_lintel`, 1.39 m from
   the axle centre, leaving 1.04 m beyond the envelope. This calculation includes
-  overhead geometry and overbounds rotated cylinders/cones with spheres.
+  overhead geometry and overbounds rotated cylinders with spheres.
 
 The spawn is `(-34, -13.5, 0.0975)` m, with zero yaw, in the service corridor.
 The [R2025a Pioneer3dx definition](https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3dx.proto)
@@ -53,11 +55,21 @@ reached its 90-degree target, then stopped at encoder heading 90.46 degrees.
 A separate test-only supervisor measured pose and contacts. It is not part of
 the shipping world or controller. See `integration_runtime_summary.json`.
 
+## Cone collision fix verification
+
+A fresh temporary copy of the corrected factory ran in Webots for 20 wall-clock
+seconds. No unsupported Cone collision warnings appeared. The controller
+produced 480 samples, each with 667 LiDAR entries and an available camera image
+buffer. The static preservation and spawn checks passed after allowing exactly
+the ten collider substitutions. The LiDAR casing physics warning remains.
+
 ## Warnings and limits
 
-Webots reported ten pre-existing Cone bounding objects as unsupported and
-skipped their collision geometry. These factory nodes were preserved as
-requested. The LiDAR's disabled casing physics produced its expected warning.
+The original integration run reported ten unsupported Cone bounding objects.
+The follow-up collision fix replaces these with cylinders of the same radius
+and height, preserving the visible cones. The cylinders conservatively fill
+the space around the tapered surfaces. The LiDAR's disabled casing physics
+produced its expected warning.
 A graphics driver warning reported an unloadable texture. Asset preservation
 was checked, but complete visual correctness is not established by this run.
 

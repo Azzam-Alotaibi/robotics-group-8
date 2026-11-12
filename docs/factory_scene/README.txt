@@ -83,7 +83,10 @@ The older *_validation.json reports and legacy_robot_notes.txt describe earlier
 robots and controllers. They do not establish Pioneer3dx doorway traversal,
 braking performance or sensor accuracy in the factory.
 plant_layout.json retains room and doorway metadata; only robot_start height
-has changed to match the Pioneer3dx. Textures and factory geometry are unchanged.
+has changed to match the Pioneer3dx. Textures and visible factory geometry are
+unchanged. Ten cone collision shapes now use enclosing cylinders with the same
+radius and height because Webots does not support Cone bounding objects.
+These conservative colliders also occupy space around each tapered cone.
 worlds/robotics.wbt retains its original TurtleBot3Burger and default controller.
 worlds/temperature_mapping.wbt retains Letian's original sensor baseline.
 Unused FactoryInspectionRobot, factory_robot_interface and turtlebot_controller

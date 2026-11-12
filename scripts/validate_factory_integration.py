@@ -16,7 +16,12 @@ letian_ref = 'e4762356c6448dcaa56023ca3d04732524ca6b79'
 world_path = 'worlds/pharmaceutical_plant.wbt'
 world = Path(world_path).read_text()
 old = baseline(factory_ref, world_path).decode()
-# The only factory-world changes allowed are the two robot dependencies and robot.
+# Apart from robot integration, allow only the ten unsupported cone colliders
+# to become enclosing cylinders. Visible cone geometry must stay unchanged.
+assert old.count('boundingObject Cone { bottomRadius') == 10
+assert 'boundingObject Cone' not in world
+old = old.replace('boundingObject Cone { bottomRadius',
+                  'boundingObject Cylinder { radius')
 def environment(text):
     return '\n'.join(line for line in text.split('DEF INSPECTION_ROBOT')[0].splitlines()
                      if not (line.startswith('EXTERNPROTO') and
@@ -48,7 +53,7 @@ assert 'translation 0.15 0 0.25' in robot and 'translation 0 0 0.3' in robot
 
 # All factory SolidBox nodes are top-level, unrotated boxes. Use their XY
 # rectangles at all heights, conservatively including overhead lintels.
-# Cylinders and cones use bounding spheres, also conservative for rotations.
+# Cylinders use bounding spheres, also conservative for rotations.
 nearest = (float('inf'), '')
 count = 0
 for match in re.finditer(r'^(SolidBox|Solid) \{', world, re.M):
