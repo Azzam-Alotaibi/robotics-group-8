@@ -50,10 +50,15 @@ right_encoder.enable(timestep)
 lidar = get_device("LDS-01")
 lidar.enable(timestep)
 camera = get_device("camera")
-camera.enable(timestep)
+# only render as often as ArUco runs, a 640x480 frame every step slows the sim down
+camera_period = timestep * max(1, round(ARUCO_PERIOD * 1000 / timestep))
+camera.enable(camera_period)
+print(f"camera: {camera.getWidth()}x{camera.getHeight()} px, "
+      f"fov={camera.getFov():.4f} rad, period={camera_period} ms")
 
-# camera offset is 0 for now, fill it in from the Camera translation later
-aruco = ArucoDetector.from_webots(camera, marker_size=MARKER_SIZE, cam_offset=(0.0, 0.0))
+# camera sits 0.07 m ahead of the robot centre: extensionSlot Pose x = -0.03
+# (TurtleBot3Burger.proto) plus Camera translation x = 0.1 (world file)
+aruco = ArucoDetector.from_webots(camera, marker_size=MARKER_SIZE, cam_offset=(0.07, 0.0))
 tracker = RoomTracker()
 next_aruco = 0.0
 
@@ -151,7 +156,8 @@ while robot.step(timestep) != -1:
     # no need to run ArUco every step
     if now >= next_aruco:
         next_aruco = now + ARUCO_PERIOD
-        obs = aruco.detect(webots_gray(camera))
+        gray = webots_gray(camera)
+        obs = aruco.detect(gray) if gray is not None else []
         for o in obs:
             print(f"  aruco id={o.marker_id} room={o.room} dist={o.dist:.2f} m  "
                   f"x={o.x:.2f} y={o.y:.2f} yaw={math.degrees(o.yaw):.0f} deg  "

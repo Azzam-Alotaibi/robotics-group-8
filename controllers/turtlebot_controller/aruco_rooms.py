@@ -32,8 +32,11 @@ class Observation:
 
 
 def webots_gray(camera):
+    raw = camera.getImage()
+    if raw is None:
+        return None  # no frame yet, e.g. before the first camera sample
     w, h = camera.getWidth(), camera.getHeight()
-    img = np.frombuffer(camera.getImage(), np.uint8).reshape(h, w, 4)
+    img = np.frombuffer(raw, np.uint8).reshape(h, w, 4)
     return cv2.cvtColor(img, cv2.COLOR_BGRA2GRAY)
 
 
