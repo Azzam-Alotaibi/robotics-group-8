@@ -16,7 +16,8 @@ Run `python3 scripts/validate_factory_integration.py` from the repository root.
 The script compares against those pinned commits and checks:
 
 - Factory world content before the robot is identical apart from its two PROTO
-  imports and ten cone colliders replaced by supported cylinders. Visible cone
+  imports, organisation into untransformed Groups, and ten cone colliders
+  replaced by supported cylinders. Visible cone
   geometry is unchanged; each cylinder retains the cone's radius and height.
 - Factory textures are byte-identical. Room and doorway metadata is identical;
   only `robot_start` height changes from the stale 0.16 m to 0.0975 m.
@@ -62,6 +63,17 @@ seconds. No unsupported Cone collision warnings appeared. The controller
 produced 480 samples, each with 667 LiDAR entries and an available camera image
 buffer. The static preservation and spawn checks passed after allowing exactly
 the ten collider substitutions. The LiDAR casing physics warning remains.
+
+## Scene Tree grouping verification
+
+The factory's 1,000 environment nodes are organised under ENVIRONMENT, with
+FLOORS_AND_WALLS, LABELS_AND_ROUTES, SHELVES_AND_STORAGE and
+EQUIPMENT_AND_FURNITURE subgroups. The robot remains at the top level.
+The preservation check compares complete node contents independently of order
+and indentation. The robot block is unchanged from the cone-fix commit.
+A temporary copy loaded in Webots without errors or skipped-node warnings and
+produced 527 samples with camera image buffers and 667-entry LiDAR scans.
+The LiDAR casing physics warning remains.
 
 ## Warnings and limits
 

@@ -23,11 +23,30 @@ assert 'boundingObject Cone' not in world
 old = old.replace('boundingObject Cone { bottomRadius',
                   'boundingObject Cylinder { radius')
 def environment(text):
-    return '\n'.join(line for line in text.split('DEF INSPECTION_ROBOT')[0].splitlines()
-                     if not (line.startswith('EXTERNPROTO') and
-                             any(x in line for x in ['TurtleBot3Burger', 'RobotisLds01',
-                                                     'Pioneer3dx', 'HokuyoUrg04lx'])))
+    # Compare every complete environment node independently of Group nesting,
+    # indentation and order. Node contents, including transforms, must match.
+    text = text.split('DEF INSPECTION_ROBOT')[0]
+    nodes = []
+    pattern = r'^[ \t]*(WorldInfo|Viewpoint|TexturedBackground|TexturedBackgroundLight|Floor|SolidBox|Solid) \{'
+    cursor = 0
+    for match in re.finditer(pattern, text, re.M):
+        if match.start() < cursor:
+            continue
+        depth = 1
+        end = match.end()
+        while depth:
+            depth += (text[end] == '{') - (text[end] == '}')
+            end += 1
+        nodes.append('\n'.join(line.strip() for line in text[match.start():end].splitlines()))
+        cursor = end
+    return sorted(nodes)
+
+
 assert environment(world) == environment(old)
+assert 'DEF ENVIRONMENT Group {' in world
+for name in ['FLOORS_AND_WALLS', 'LABELS_AND_ROUTES',
+             'SHELVES_AND_STORAGE', 'EQUIPMENT_AND_FURNITURE']:
+    assert f'DEF {name} Group {{' in world
 for path in subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', factory_ref,
                                      'worlds/factory_textures']).decode().splitlines():
     assert Path(path).read_bytes() == baseline(factory_ref, path), path
@@ -51,12 +70,12 @@ assert 'Pioneer3dx {' in robot and 'controller "robot_interface"' in robot
 assert 'translation -34 -13.5 0.0975' in robot
 assert 'translation 0.15 0 0.25' in robot and 'translation 0 0 0.3' in robot
 
-# All factory SolidBox nodes are top-level, unrotated boxes. Use their XY
+# Factory SolidBox nodes are unrotated boxes inside untransformed Groups. Use their XY
 # rectangles at all heights, conservatively including overhead lintels.
 # Cylinders use bounding spheres, also conservative for rotations.
 nearest = (float('inf'), '')
 count = 0
-for match in re.finditer(r'^(SolidBox|Solid) \{', world, re.M):
+for match in re.finditer(r'^[ \t]*(SolidBox|Solid) \{', world, re.M):
     start = match.end(); depth = 1; end = start
     while depth:
         depth += (world[end] == '{') - (world[end] == '}')

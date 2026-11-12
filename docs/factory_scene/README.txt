@@ -10,6 +10,16 @@ There are no Shift/Ctrl speed modes or directional braking sweeps.
 Camera overlay: Overlays > Camera Devices > camera.
 Logs are timestamped schema-v1 JSONL files in the ignored logs/ directory.
 
+SCENE TREE
+The robot remains at the top level as DEF INSPECTION_ROBOT.
+Collapse DEF ENVIRONMENT to hide the factory objects. Inside it:
+- FLOORS_AND_WALLS: floor, room floor patches, walls, lintels and partitions.
+- LABELS_AND_ROUTES: room labels, corridor markings and route arrows.
+- SHELVES_AND_STORAGE: racks, shelf bases, stocked boxes, pallets and cartons.
+- EQUIPMENT_AND_FURNITURE: process machines, benches, cabinets and utilities.
+These are Group nodes without transforms. Object positions, appearance and
+collision shapes are unchanged by this organisation.
+
 SCOPE
 A conceptual, single-storey, non-sterile oral solid dosage finished-product
 plant for robot exploration, SLAM and inspection research. It covers material
