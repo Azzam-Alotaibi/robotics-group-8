@@ -1,0 +1,112 @@
+LETIAN WEBOTS HANDOFF - 7 NOVEMBER 2026
+
+MODEL NOTE: worlds/robotics.wbt uses TurtleBot3Burger; this additional world
+uses Pioneer3dx. The original world is retained. These controllers target
+Pioneer3dx device names and geometry; they require adaptation for TurtleBot3.
+
+PURPOSE
+Baseline environment, robot sensor access, encoder odometry, manual driving,
+and recorded sensor data for SLAM/localisation integration.
+This package does not contain a SLAM or localisation implementation.
+
+QUICK START
+1. Extract the complete package to a writable directory.
+2. Use Webots R2025a and a configured Python 3 interpreter.
+3. Open worlds/temperature_mapping.wbt in Webots.
+4. Run the simulation; allow one second for settling.
+5. Click the 3D view. Hold W/S to move, A/D to turn. Space stops.
+   Releasing movement keys stops the robot.
+6. View the camera via Overlays > Camera Devices > camera.
+7. Logs are written automatically into this project's logs directory.
+   Each run creates a new timestamped JSONL file.
+The controller uses the Python standard library and Webots controller module.
+The world references version-pinned official Webots PROTO files online;
+first opening may require internet access or an existing Webots cache.
+
+PACKAGE CONTENTS
+worlds/temperature_mapping.wbt: corridor, room, shelf and robot.
+controllers/robot_interface/robot_interface.py: manual driving and logging.
+controllers/sensor_check/sensor_check.py: standalone 90-degree turn test.
+data/samples/: two existing example runs, captured before this handoff was prepared.
+Switching to sensor_check causes an automatic turn; robot_interface is default.
+
+ENVIRONMENT AND INITIAL STATE
+Floor: 10 x 8 m. Corridor clear interior: 6 x 2 m.
+Storage room clear interior: approximately 4 x 4 m. Door opening: 1.2 m.
+One shelf with three horizontal boards and four posts.
+Board centre heights: 0.35, 0.95 and 1.55 m; board size: 2 x 0.6 x 0.06 m.
+Robot: Pioneer3dx. Initial world translation: (0, -2.3, 0.0975) m.
+Initial world yaw: pi/2 radians, facing the storage room doorway.
+Only the packaged world was reset to this initial pose. Saved hidden joint
+states and velocities from an earlier run were removed in the package copy.
+The original working project was not modified. Appearance was preserved.
+Old sample logs retain their original starting poses and were not transformed.
+
+DEVICE CONTRACT
+left wheel / right wheel: RotationalMotor, commanded in rad/s.
+left wheel sensor / right wheel sensor: PositionSensor, angle in radians.
+lidar: HokuyoUrg04lx, one layer, 667 returns, approximately 240 degrees.
+LiDAR minimum/maximum ranges: inspect metadata (approximately 0.06/4.096 m).
+LiDAR mount relative to robot: translation (0, 0, 0.3) m, identity rotation.
+camera: 640 x 480, horizontal field of view 1.0472 rad.
+Camera mount: translation (0.15, 0, 0.25) m, identity rotation.
+Wheel radius: 0.0975 m. Wheel centre separation: 0.33 m.
+Robot supervisor is FALSE. Odometry uses encoders, not world ground truth.
+
+COORDINATES AND TIMING
+Odometry origin is reset after settling at each controller startup.
+Odometry x points along the initial robot heading; y points left; z points up.
+Odometry is not expressed directly in Webots world coordinates.
+Heading is positive counterclockwise and wrapped to [-pi, pi].
+Basic simulation step is 32 ms in the inspected runs.
+Sensors and odometry update each step. Logging is every 4 steps: 128 ms,
+approximately 7.8125 Hz. It is not exactly 10 Hz.
+
+JSONL FORMAT
+First line: type=metadata; device parameters, mounts, units and frame details.
+Subsequent lines: type=sample with:
+- time_s: time since the end of startup settling.
+- simulation_time_s: Webots simulation timestamp.
+- odometry: x_m, y_m, theta_rad.
+- encoders_rad: left and right accumulated joint angles.
+- lidar_ranges_m: full native Webots scan array; JSON null means invalid range.
+- camera_ready: image availability only; images are not saved.
+- next_command: commands issued for the following simulation interval.
+- proximity_stop: whether the simple proximity guard blocked motion.
+Preserve scan indices. Do not convert null into a zero-distance obstacle.
+Scan arrays use native Webots ordering, left to right per layer.
+For scan conversion, verify the model's ray-angle convention with a known wall
+before feeding a SLAM library; sign, bin centres and scan endpoints have not
+been independently validated in a rendered scan overlay.
+
+OBSERVED CHECKS AND LIMITS
+User-run straight test: odometry approximately 0.502 m; observed world motion
+approximately 0.49894 m. Difference approximately 3 mm in that single test.
+User-run turn test: encoder heading approximately 90.46 degrees; inferred world
+turn approximately 89.4 degrees, about 1 degree difference.
+These are single-run checks, not statistical accuracy or calibration results.
+Example 112054: 513 records, 667 ranges per record, increasing timestamps,
+and camera availability true in every record when inspected.
+Example 112336: the inspected 495-record snapshot ended at odometry
+(3.2854, 0.1801) m with heading -3.06839 rad; a full return was not verified.
+No scan-alignment, loop-closure or SLAM map quality result is claimed.
+The packaged initial-state change was checked as text, not re-run in Webots.
+No deliberate encoder/odometry or LiDAR noise model has been added yet.
+The proximity guard stops on any valid scan range below 0.35 m. It is a simple
+manual-driving guard, not navigation or obstacle avoidance; the rear is not
+fully covered by this LiDAR. It can also prevent turning near an obstacle.
+The LiDAR physics=NULL warning relates to its shell collision response; it does
+not indicate that laser measurements or robot-body collisions are disabled.
+
+NEXT INTEGRATION WORK
+SLAM/localisation owners: consume encoder odometry plus LiDAR scans, validate
+scan orientation and frame transforms, build the map, then integrate Grid
+Markov localisation. A second controller cannot simply read another robot's
+onboard devices: integrate into the robot's controller or implement transport.
+Agree shared interfaces for sensor observations, pose estimates and wheel
+commands. Let only one component own wheel commands.
+Temperature owners: add hidden temperature-field sensor simulation and
+sampling. No temperature environment, sensor messages or temperature data
+are included in this package.
+Future group work: markers/ArUco, room identification, navigation, obstacle
+avoidance, sampling experiments and evaluation.

@@ -1,0 +1,174 @@
+{
+  "status": "complete",
+  "physical_cases": [
+    {
+      "keys": "WA",
+      "heading_change_deg": 6.373541640316919,
+      "lateral_displacement_m": 0.014901527500967404,
+      "contacts": 0,
+      "blocked_steps": 0,
+      "passed": true
+    },
+    {
+      "keys": "WD",
+      "heading_change_deg": -6.392758899820182,
+      "lateral_displacement_m": -0.015161937747725673,
+      "contacts": 0,
+      "blocked_steps": 0,
+      "passed": true
+    },
+    {
+      "keys": "SA",
+      "heading_change_deg": -32.06830601293796,
+      "lateral_displacement_m": 0.047922905123664705,
+      "contacts": 0,
+      "blocked_steps": 0,
+      "passed": true
+    },
+    {
+      "keys": "SD",
+      "heading_change_deg": 31.769243895825966,
+      "lateral_displacement_m": -0.04713425177893171,
+      "contacts": 0,
+      "blocked_steps": 0,
+      "passed": true
+    },
+    {
+      "keys": "A",
+      "heading_change_deg": 32.39458769624803,
+      "lateral_displacement_m": -7.407397328407228e-06,
+      "contacts": 0,
+      "blocked_steps": 0,
+      "passed": true
+    },
+    {
+      "keys": "D",
+      "heading_change_deg": -32.135139730944694,
+      "lateral_displacement_m": 9.962832159260415e-07,
+      "contacts": 0,
+      "blocked_steps": 0,
+      "passed": true
+    }
+  ],
+  "key_cases": [
+    {
+      "keys": "WA",
+      "v": 1.2,
+      "omega": 0.8,
+      "passed": true
+    },
+    {
+      "keys": "WD",
+      "v": 1.2,
+      "omega": -0.8,
+      "passed": true
+    },
+    {
+      "keys": "SA",
+      "v": -1.2,
+      "omega": -0.8,
+      "passed": true
+    },
+    {
+      "keys": "SD",
+      "v": -1.2,
+      "omega": 0.8,
+      "passed": true
+    },
+    {
+      "keys": "A",
+      "v": 0.0,
+      "omega": 0.8,
+      "passed": true
+    },
+    {
+      "keys": "D",
+      "v": 0.0,
+      "omega": -0.8,
+      "passed": true
+    },
+    {
+      "keys": "WS",
+      "v": 0.0,
+      "omega": 0.0,
+      "passed": true
+    },
+    {
+      "keys": "WAD",
+      "v": 1.2,
+      "omega": 0.0,
+      "passed": true
+    },
+    {
+      "keys": "WA ",
+      "v": 0.0,
+      "omega": 0.0,
+      "passed": true
+    }
+  ],
+  "speed_cases": [
+    {
+      "fast": false,
+      "requested_m_s": 1.2,
+      "measured_m_s": 1.1999959840687635,
+      "braking_distance_m": 0.5435359627301288,
+      "contacts": 0,
+      "passed": true
+    },
+    {
+      "fast": true,
+      "requested_m_s": 1.5,
+      "measured_m_s": 1.4999956200462294,
+      "braking_distance_m": 0.8552246699555113,
+      "contacts": 0,
+      "passed": true
+    }
+  ],
+  "wheel_limit_cases": [
+    {
+      "keys": "WA",
+      "peak_rad_s": 10.000000000000002,
+      "passed": true
+    },
+    {
+      "keys": "WD",
+      "peak_rad_s": 10.000000000000002,
+      "passed": true
+    },
+    {
+      "keys": "SA",
+      "peak_rad_s": 10.000000000000002,
+      "passed": true
+    },
+    {
+      "keys": "SD",
+      "peak_rad_s": 10.000000000000002,
+      "passed": true
+    }
+  ],
+  "wall_stop_cases": [
+    {
+      "fast": false,
+      "state": "PATH BLOCKED",
+      "contacts": 0,
+      "end_position": [
+        -42.03271422065707,
+        -13.500000000442775,
+        0.15214497810526337
+      ],
+      "passed": true
+    },
+    {
+      "fast": true,
+      "state": "PATH BLOCKED",
+      "contacts": 0,
+      "end_position": [
+        -41.88291621859736,
+        -13.499999999999888,
+        0.15214497810526326
+      ],
+      "passed": true
+    }
+  ],
+  "passed": true
+}

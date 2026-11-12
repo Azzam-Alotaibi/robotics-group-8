@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-12",
+  "stationary_run": {
+    "controller": "robot_interface",
+    "log_file": "robot_data_20261112_155329_433021.jsonl",
+    "log_sha256": "4578376fa7d2ab6835aee32527ecd52165beca123d6c20b6f4e89b50cd8d85f3",
+    "samples": 1300,
+    "first_simulation_time_s": 1.056,
+    "last_simulation_time_s": 167.328,
+    "all_cameras_ready": true,
+    "all_scan_lengths_667": true,
+    "metadata": {
+      "type": "metadata",
+      "schema_version": 1,
+      "robot": "Pioneer3dx",
+      "distance_unit": "m",
+      "angle_unit": "rad",
+      "time_unit": "s",
+      "odometry_frame": "initial_robot_pose",
+      "wheel_radius_m": 0.0975,
+      "axle_length_m": 0.33,
+      "basic_time_step_ms": 32,
+      "log_period_ms": 128,
+      "lidar": {
+        "name": "lidar",
+        "horizontal_resolution": 667,
+        "number_of_layers": 1,
+        "field_of_view_rad": 4.18879,
+        "min_range_m": 0.06,
+        "max_range_m": 4.096,
+        "scan_order": "native Webots order, left to right per layer",
+        "invalid_range": null,
+        "mount_translation_m": [
+          0.0,
+          0.0,
+          0.3
+        ],
+        "mount_rotation_axis_angle": [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "camera": {
+        "width": 640,
+        "height": 480,
+        "field_of_view_rad": 1.0472,
+        "mount_translation_m": [
+          0.15,
+          0.0,
+          0.25
+        ],
+        "mount_rotation_axis_angle": [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "images_saved": false
+      }
+    }
+  },
+  "sensor_check": {
+    "encoder_heading_degrees": 90.46,
+    "stop_reason": "Target angle reached",
+    "supervisor": {
+      "yaw_degrees": 89.43737512361967,
+      "position": [
+        -34.00378455038551,
+        -13.50240061169022,
+        0.094876373888406
+      ],
+      "elevated_contacts": 0
+    }
+  }
+}

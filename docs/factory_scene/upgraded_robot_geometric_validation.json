@@ -1,0 +1,574 @@
+{
+  "robot": "FactoryInspectionRobot",
+  "footprint_m": [
+    1.04,
+    0.78
+  ],
+  "spawnClear": true,
+  "grid_m": 0.25,
+  "clearance_radius_m": 0.66,
+  "totalRooms": 62,
+  "reachableRooms": 62,
+  "rooms": [
+    {
+      "code": "P01",
+      "name": "Dispensing & weighing",
+      "goal": [
+        -36,
+        4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "PAL1",
+      "name": "Personnel airlock",
+      "goal": [
+        -36,
+        2
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MAL1",
+      "name": "Material airlock",
+      "goal": [
+        -36,
+        9
+      ],
+      "reachable": true
+    },
+    {
+      "code": "P02",
+      "name": "Wet granulation",
+      "goal": [
+        -28,
+        4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "PAL2",
+      "name": "Personnel airlock",
+      "goal": [
+        -28,
+        2
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MAL2",
+      "name": "Material airlock",
+      "goal": [
+        -28,
+        9
+      ],
+      "reachable": true
+    },
+    {
+      "code": "P03",
+      "name": "Drying & milling",
+      "goal": [
+        -20,
+        4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "PAL3",
+      "name": "Personnel airlock",
+      "goal": [
+        -20,
+        2
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MAL3",
+      "name": "Material airlock",
+      "goal": [
+        -20,
+        9
+      ],
+      "reachable": true
+    },
+    {
+      "code": "P04",
+      "name": "Final blending",
+      "goal": [
+        -12,
+        4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "PAL4",
+      "name": "Personnel airlock",
+      "goal": [
+        -12,
+        2
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MAL4",
+      "name": "Material airlock",
+      "goal": [
+        -12,
+        9
+      ],
+      "reachable": true
+    },
+    {
+      "code": "P05",
+      "name": "Tablet compression",
+      "goal": [
+        -4,
+        4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "PAL5",
+      "name": "Personnel airlock",
+      "goal": [
+        -4,
+        2
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MAL5",
+      "name": "Material airlock",
+      "goal": [
+        -4,
+        9
+      ],
+      "reachable": true
+    },
+    {
+      "code": "P06",
+      "name": "Capsule filling",
+      "goal": [
+        4,
+        4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "PAL6",
+      "name": "Personnel airlock",
+      "goal": [
+        4,
+        2
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MAL6",
+      "name": "Material airlock",
+      "goal": [
+        4,
+        9
+      ],
+      "reachable": true
+    },
+    {
+      "code": "P07",
+      "name": "Tablet coating",
+      "goal": [
+        12,
+        4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "PAL7",
+      "name": "Personnel airlock",
+      "goal": [
+        12,
+        2
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MAL7",
+      "name": "Material airlock",
+      "goal": [
+        12,
+        9
+      ],
+      "reachable": true
+    },
+    {
+      "code": "P08",
+      "name": "Bulk holding",
+      "goal": [
+        20,
+        4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "PAL8",
+      "name": "Personnel airlock",
+      "goal": [
+        20,
+        2
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MAL8",
+      "name": "Material airlock",
+      "goal": [
+        20,
+        9
+      ],
+      "reachable": true
+    },
+    {
+      "code": "P09",
+      "name": "Primary packaging",
+      "goal": [
+        28,
+        4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "PAL9",
+      "name": "Personnel airlock",
+      "goal": [
+        28,
+        2
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MAL9",
+      "name": "Material airlock",
+      "goal": [
+        28,
+        9
+      ],
+      "reachable": true
+    },
+    {
+      "code": "P10",
+      "name": "Secondary packaging",
+      "goal": [
+        36,
+        4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "PAL10",
+      "name": "Personnel airlock",
+      "goal": [
+        36,
+        2
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MAL10",
+      "name": "Material airlock",
+      "goal": [
+        36,
+        9
+      ],
+      "reachable": true
+    },
+    {
+      "code": "W01",
+      "name": "Raw material quarantine",
+      "goal": [
+        -34,
+        14.7
+      ],
+      "reachable": true
+    },
+    {
+      "code": "W02",
+      "name": "Released raw materials",
+      "goal": [
+        -22,
+        14.7
+      ],
+      "reachable": true
+    },
+    {
+      "code": "W03",
+      "name": "Packaging materials",
+      "goal": [
+        -10,
+        14.7
+      ],
+      "reachable": true
+    },
+    {
+      "code": "W04",
+      "name": "Finished goods quarantine",
+      "goal": [
+        3,
+        14.7
+      ],
+      "reachable": true
+    },
+    {
+      "code": "W05",
+      "name": "Released finished goods",
+      "goal": [
+        17.5,
+        14.7
+      ],
+      "reachable": true
+    },
+    {
+      "code": "W06",
+      "name": "Dispatch assembly",
+      "goal": [
+        32.5,
+        14.7
+      ],
+      "reachable": true
+    },
+    {
+      "code": "SAM",
+      "name": "Raw material sampling",
+      "goal": [
+        -37,
+        18.4
+      ],
+      "reachable": true
+    },
+    {
+      "code": "SEC",
+      "name": "Secure product store",
+      "goal": [
+        23,
+        19
+      ],
+      "reachable": true
+    },
+    {
+      "code": "G01",
+      "name": "Initial changing",
+      "goal": [
+        -33,
+        -9.5
+      ],
+      "reachable": true
+    },
+    {
+      "code": "G02",
+      "name": "Final gowning",
+      "goal": [
+        -33,
+        -4.5
+      ],
+      "reachable": true
+    },
+    {
+      "code": "QC1",
+      "name": "Chemical QC laboratory",
+      "goal": [
+        -19,
+        -8
+      ],
+      "reachable": true
+    },
+    {
+      "code": "QC2",
+      "name": "Microbiology QC",
+      "goal": [
+        -6,
+        -8
+      ],
+      "reachable": true
+    },
+    {
+      "code": "CL1",
+      "name": "Dirty equipment wash",
+      "goal": [
+        6,
+        -9.5
+      ],
+      "reachable": true
+    },
+    {
+      "code": "CL2",
+      "name": "Clean equipment hold",
+      "goal": [
+        6,
+        -4.5
+      ],
+      "reachable": true
+    },
+    {
+      "code": "RET",
+      "name": "Retention & stability samples",
+      "goal": [
+        19,
+        -8
+      ],
+      "reachable": true
+    },
+    {
+      "code": "QA",
+      "name": "QA release & IPC",
+      "goal": [
+        33,
+        -8
+      ],
+      "reachable": true
+    },
+    {
+      "code": "ADM",
+      "name": "Reception & administration",
+      "goal": [
+        -34,
+        -17
+      ],
+      "reachable": true
+    },
+    {
+      "code": "WC",
+      "name": "Staff washrooms",
+      "goal": [
+        -25,
+        -17
+      ],
+      "reachable": true
+    },
+    {
+      "code": "CAF",
+      "name": "Staff break room",
+      "goal": [
+        -19,
+        -17
+      ],
+      "reachable": true
+    },
+    {
+      "code": "HVAC",
+      "name": "HVAC mechanical plant",
+      "goal": [
+        -10,
+        -17
+      ],
+      "reachable": true
+    },
+    {
+      "code": "WTR",
+      "name": "Water & compressed air",
+      "goal": [
+        2,
+        -17
+      ],
+      "reachable": true
+    },
+    {
+      "code": "ELE",
+      "name": "Electrical plant",
+      "goal": [
+        14,
+        -17
+      ],
+      "reachable": true
+    },
+    {
+      "code": "MNT",
+      "name": "Maintenance workshop",
+      "goal": [
+        25,
+        -17
+      ],
+      "reachable": true
+    },
+    {
+      "code": "WST",
+      "name": "Waste staging",
+      "goal": [
+        35,
+        -17
+      ],
+      "reachable": true
+    },
+    {
+      "code": "RCV",
+      "name": "Receiving & inspection",
+      "goal": [
+        -47,
+        16
+      ],
+      "reachable": true
+    },
+    {
+      "code": "DSP",
+      "name": "Dispatch loading bay",
+      "goal": [
+        47,
+        16
+      ],
+      "reachable": true
+    },
+    {
+      "code": "RTN",
+      "name": "Returns & recall hold",
+      "goal": [
+        -47,
+        7.5
+      ],
+      "reachable": true
+    },
+    {
+      "code": "REJ",
+      "name": "Rejected materials",
+      "goal": [
+        -47,
+        3
+      ],
+      "reachable": true
+    },
+    {
+      "code": "CTS",
+      "name": "Controlled temperature store",
+      "goal": [
+        47,
+        7.5
+      ],
+      "reachable": true
+    },
+    {
+      "code": "ARC",
+      "name": "Printed packaging archive",
+      "goal": [
+        47,
+        3
+      ],
+      "reachable": true
+    },
+    {
+      "code": "SPR",
+      "name": "Spare parts store",
+      "goal": [
+        -47,
+        -7
+      ],
+      "reachable": true
+    },
+    {
+      "code": "CHM",
+      "name": "Cleaning materials store",
+      "goal": [
+        47,
+        -7
+      ],
+      "reachable": true
+    }
+  ],
+  "doorEndpointFailures": [],
+  "doorCount": 82
+}
