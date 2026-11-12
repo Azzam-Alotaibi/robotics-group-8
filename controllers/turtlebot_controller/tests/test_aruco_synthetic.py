@@ -5,7 +5,8 @@ model (horizontal fov, square pixels, no distortion), runs the detector
 and compares the result with the true position and facing direction.
 
 Run from the controller folder:
-    python tests/test_aruco_synthetic.py
+    python tests/test_aruco_synthetic.py            # 640x480
+    python tests/test_aruco_synthetic.py 320 240    # any resolution
 """
 import math
 import os
@@ -18,7 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from aruco_rooms import ARUCO_DICT, ArucoDetector  # noqa: E402
 from make_markers import BORDER, PX, SIZE  # noqa: E402
 
-W, H, FOV = 640, 480, 0.785
+W, H, FOV = 640, 480, 0.7854
 
 DIST_TOL = 0.05     # m
 LAT_TOL = 0.03      # m
@@ -135,4 +136,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3:
+        W, H = int(sys.argv[1]), int(sys.argv[2])
+    print(f"camera {W}x{H}, fov {FOV} rad")
     sys.exit(main())
