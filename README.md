@@ -1,32 +1,46 @@
 # Robotics Group 8
 
-Group robotics project using Webots.
+Webots and Python project for autonomous temperature hotspot mapping.
 
-The project targets Python 3.15.2, recorded in `.python-version` for compatible Python version managers. Install that version and run `python3 --version` to check your terminal. Webots may use a different Python interpreter, so check its controller output or configuration separately.
-
-This repository is the project root. Add Webots worlds in `worlds/`, robot controllers in `controllers/`, and custom robot definitions in `protos/` as the project develops.
-
-Commit simulation worlds, controller source code, PROTO files, and required assets. Local Webots GUI settings and generated build files are ignored.
-
-## Pharmaceutical factory room models
+## Integrated factory scene
 
 Open `worlds/pharmaceutical_plant.wbt` in Webots R2025a. The 112 x 56 m
-conceptual factory contains 62 functional spaces, 82 passage openings,
-production suites, airlocks, laboratories, storage areas and three-level shelves.
-The existing `worlds/robotics.wbt` is retained.
+factory retains 62 functional spaces, 82 passage openings, shelves, textures
+and room metadata from `room-models`. Its active robot is Letian's Pioneer3dx
+with the `robot_interface` Python controller.
 
-The custom `FactoryInspectionRobot` uses the Python `factory_robot_interface`
-controller. Click the 3D view to drive: W/S moves, A/D steers, and Space stops.
-Normal forward speed is 1.2 m/s; hold Shift for 1.5 m/s or Ctrl for 0.2 m/s
-precision. Reverse is limited to 0.2 m/s. Steering follows a vehicle convention:
-S+A moves the rear left while the nose turns right; A/D alone rotate in place.
+Click the 3D view after the one-second settling period. Hold W/S to move at
+0.12 m/s, A/D to turn at 0.5 rad/s, or Space to stop. Releasing keys stops.
+The controller provides wheel encoder odometry, 2D LiDAR, camera access and
+timestamped schema-v1 JSONL logs in `logs/`. The proximity stop is a basic
+manual driving aid with a rear blind sector, not autonomous navigation.
 
-The controller provides encoder odometry, LiDAR/camera access, directional
-braking protection and JSONL logging to the ignored `logs/` directory. This
-manual driving aid has a rear blind sector. Autonomous navigation, SLAM,
-localisation and temperature simulation are not implemented by this scene.
-
-See the [setup and model guide](docs/factory_scene/README.txt),
+See the [factory guide](docs/factory_scene/README.txt),
 [floor plan](docs/factory_scene/factory_floorplan.svg), and
-[latest speed and braking checks](docs/factory_scene/speed_validation.json).
-The factory layout is a conceptual robotics environment, not a validated GMP design.
+[integration validation](docs/factory_scene/integration_validation.md).
+Older factory validation reports apply to superseded robot configurations.
+The factory is a conceptual research environment, not a validated GMP design.
+
+## Retained baselines
+
+`worlds/temperature_mapping.wbt` retains Letian's Pioneer3dx room scene.
+`worlds/robotics.wbt` retains the original TurtleBot3Burger world and its
+built-in default controller. Pioneer3dx controllers cannot be assigned to the
+TurtleBot without adapting device names and dimensions.
+
+[Letian's handoff](docs/letian-handoff.txt), `controllers/sensor_check/` and
+`data/samples/` are preserved. Selecting `sensor_check` on a Pioneer3dx starts
+an automatic 90-degree turn test. Old samples are not recordings of the factory.
+
+## Scope and setup
+
+The proposal calls for noisy odometry, a local temperature sensor and a hidden
+static 2D temperature field. These remain future work, as do ArUco, SLAM,
+Grid Markov localisation, autonomous navigation and sampling policies.
+This branch integrates the existing scene and sensors only.
+
+Configure a working Python 3 interpreter in Webots. The controllers use only
+the standard library and Webots' controller module. `.python-version` retains
+the inherited 3.15.2 pin; it is not evidence that this interpreter was validated.
+Official PROTO URLs are pinned to R2025a and need internet access or a cache.
+Generated recordings, GUI settings and Python build files are ignored.
