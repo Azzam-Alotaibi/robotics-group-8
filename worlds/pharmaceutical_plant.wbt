@@ -28,7 +28,9 @@ TexturedBackgroundLight {
 }
 DEF ENVIRONMENT Group {
   children [
-    DEF FLOORS_AND_WALLS Group {
+    DEF FLOORS_AND_WALLS Solid {
+      name "floors_and_walls"
+      locked TRUE
       children [
         Floor {
           size 112 56

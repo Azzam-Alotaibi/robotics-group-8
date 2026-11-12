@@ -44,7 +44,8 @@ def environment(text):
 
 assert environment(world) == environment(old)
 assert 'DEF ENVIRONMENT Group {' in world
-for name in ['FLOORS_AND_WALLS', 'LABELS_AND_ROUTES',
+assert 'DEF FLOORS_AND_WALLS Solid {\n      name "floors_and_walls"\n      locked TRUE\n      children [' in world
+for name in ['LABELS_AND_ROUTES',
              'SHELVES_AND_STORAGE', 'EQUIPMENT_AND_FURNITURE']:
     assert f'DEF {name} Group {{' in world
 for path in subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', factory_ref,

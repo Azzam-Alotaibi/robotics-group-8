@@ -16,7 +16,7 @@ Run `python3 scripts/validate_factory_integration.py` from the repository root.
 The script compares against those pinned commits and checks:
 
 - Factory world content before the robot is identical apart from its two PROTO
-  imports, organisation into untransformed Groups, and ten cone colliders
+  imports, organisation into containers with identity transforms, and ten cone colliders
   replaced by supported cylinders. Visible cone
   geometry is unchanged; each cylinder retains the cone's radius and height.
 - Factory textures are byte-identical. Room and doorway metadata is identical;
@@ -68,12 +68,24 @@ the ten collider substitutions. The LiDAR casing physics warning remains.
 
 The factory's 1,000 environment nodes are organised under ENVIRONMENT, with
 FLOORS_AND_WALLS, LABELS_AND_ROUTES, SHELVES_AND_STORAGE and
-EQUIPMENT_AND_FURNITURE subgroups. The robot remains at the top level.
+EQUIPMENT_AND_FURNITURE containers. FLOORS_AND_WALLS is a static Solid with
+locked TRUE, which prevents dragging it or its descendants. The other containers
+are Groups. The robot remains unlocked at the top level.
 The preservation check compares complete node contents independently of order
 and indentation. The robot block is unchanged from the cone-fix commit.
 A temporary copy loaded in Webots without errors or skipped-node warnings and
 produced 527 samples with camera image buffers and 667-entry LiDAR scans.
 The LiDAR casing physics warning remains.
+
+## Floor and wall lock verification
+
+The locked container loaded in Webots and the Scene Tree showed locked TRUE.
+The simulation stepped for 5.024 seconds, the controller reported READY and the
+camera overlay displayed the corridor. Preservation and spawn checks passed.
+Camera and robot spawn fields on disk still match the committed starting poses.
+The local preference that suppressed save prompts for viewpoint/drag changes
+was disabled, and the expected save prompt appeared on reload. Accidental
+in-memory changes were discarded without saving them into the world.
 
 ## Warnings and limits
 

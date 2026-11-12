@@ -17,8 +17,11 @@ Collapse DEF ENVIRONMENT to hide the factory objects. Inside it:
 - LABELS_AND_ROUTES: room labels, corridor markings and route arrows.
 - SHELVES_AND_STORAGE: racks, shelf bases, stocked boxes, pallets and cartons.
 - EQUIPMENT_AND_FURNITURE: process machines, benches, cabinets and utilities.
-These are Group nodes without transforms. Object positions, appearance and
-collision shapes are unchanged by this organisation.
+FLOORS_AND_WALLS is a locked static Solid container. Its descendants remain
+selectable but cannot be dragged in the 3D view. Unlock its locked field in the
+Scene Tree for deliberate movement. The other containers are Group nodes.
+All containers have identity transforms; object positions, appearance and
+collision shapes are unchanged. The robot remains independently movable.
 
 SCOPE
 A conceptual, single-storey, non-sterile oral solid dosage finished-product
