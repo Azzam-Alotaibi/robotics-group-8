@@ -8,11 +8,11 @@ from controller import Robot
 
 WHEEL_RADIUS = 0.033    # m
 AXLE_LENGTH = 0.160     # m, distance between wheels
-LINEAR_SPEED = 0.2      # m/s (max about 0.22)
+LINEAR_SPEED = 0.2      # m/s, (max about 0.22)
 ANGULAR_SPEED = 1.0     # rad/s
 STOP_DISTANCE = 0.25    # m
 FRONT_RAYS = 20         # rays each side of straight ahead
-
+CAMERA_PERIOD = 192     # ms, camera updates every 192 ms 
 
 robot = Robot()
 timestep = int(robot.getBasicTimeStep())
@@ -46,7 +46,7 @@ right_encoder.enable(timestep)
 lidar = get_device("LDS-01")
 lidar.enable(timestep)
 camera = get_device("camera")
-camera.enable(timestep)
+camera.enable(CAMERA_PERIOD)
 
 keyboard = robot.getKeyboard()
 keyboard.enable(timestep)
