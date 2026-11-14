@@ -1,22 +1,11 @@
-"""Put ArUco markers beside storage-room doors and write a new world file.
+"""Puts ArUco markers beside storage-room doors and writes a new world.
 
-Room and door positions come from docs/factory_scene/plant_layout.json and
-the wall geometry from the base world. This only builds the world: the robot
-never reads the layout or the marker positions, it just sees the markers.
+Rooms and doors come from plant_layout.json, walls from the base world (which
+isn't changed). Two markers per door, one each side at camera height, with
+different ids for the same room. The robot only gets marker_ids.json.
+--eval also sets up the aruco_eval controller and writes a scan plan.
 
-Each door gets two markers, one on each side of the opening, on the outside
-face of the wall at camera height. They have different ids that map to the
-same room, so the marker map never averages two different places.
-
-Outputs:
-  - the new world file (base world + markers, base world is not modified)
-  - controllers/turtlebot_controller/marker_ids.json   id -> room, for the robot
-  - <world>_markers.json                               true marker poses, for evaluation only
-  - marker textures in worlds/textures/
-
-Example (run from the repo root):
-  python tools/place_markers.py --rooms W01 --out worlds/aruco_door_test.wbt \\
-      --robot-pose -28 11.5 3.14159
+    python tools/place_markers.py --robot pioneer3dx --base <world> --out worlds/<name>.wbt [--eval]
 """
 import argparse
 import json
@@ -29,14 +18,22 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CONTROLLER_DIR = os.path.join(ROOT, "controllers", "turtlebot_controller")
 sys.path.insert(0, CONTROLLER_DIR)
 from make_markers import BORDER, PX, SIZE, marker_node, write_textures  # noqa: E402
+from room_perception import CAMERA_MOUNTS  # noqa: E402
 
 BOARD = SIZE * (PX + 2 * BORDER) / PX   # full board width including the white margin
 BOARD_THICK = 0.002
 WALL_GAP = 0.002                        # keep the board just off the wall surface
 EPS = 1e-6
 
+# node type in the world file, and a footprint radius for the clearance check
+ROBOTS = {
+    "turtlebot3": {"node": "TurtleBot3Burger", "radius": 0.12},
+    "pioneer3dx": {"node": "Pioneer3dx", "radius": 0.33},
+}
+
 WALL_RE = re.compile(
     r'SolidBox \{\s*translation (\S+) (\S+) (\S+)\s*name "(wall_[^"]*)"\s*size (\S+) (\S+) (\S+)')
+ROBOT_RE = re.compile(r'DEF INSPECTION_ROBOT (\S+) \{')
 
 
 def load_walls(world_text):
@@ -80,6 +77,92 @@ def wall_under(walls, door, along_lo, along_hi):
     return None, None
 
 
+def door_centre(door):
+    mid = (door["lo"] + door["hi"]) / 2
+    return (mid, door["coord"]) if door["orientation"] == "h" else (door["coord"], mid)
+
+
+def point_box_dist(px, py, box):
+    _, xa, xb, ya, yb = box
+    dx = max(xa - px, 0.0, px - xb)
+    dy = max(ya - py, 0.0, py - yb)
+    return math.hypot(dx, dy)
+
+
+def ray_to_wall(walls, ox, oy, dx, dy):
+    """Distance along (dx, dy) from (ox, oy) to the first wall box hit."""
+    best = math.inf
+    for _, xa, xb, ya, yb in walls:
+        tmin, tmax = -math.inf, math.inf
+        for o, d, lo, hi in ((ox, dx, xa, xb), (oy, dy, ya, yb)):
+            if abs(d) < EPS:
+                if not lo <= o <= hi:
+                    break
+            else:
+                t1, t2 = (lo - o) / d, (hi - o) / d
+                tmin, tmax = max(tmin, min(t1, t2)), min(tmax, max(t1, t2))
+        else:
+            if tmax >= max(tmin, 0.0) and tmin > EPS:
+                best = min(best, tmin)
+    return best
+
+
+def scan_start(walls, door, normal, standoff, radius, wall_thick):
+    """Start pose in front of a door, or None and the reason.
+
+    Stands `standoff` m out from the wall (mid-way if the space is narrower),
+    facing along the wall 30 deg past it, then turns clockwise through the
+    door direction.
+    """
+    nx, ny = normal
+    cx, cy = door_centre(door)
+    face = wall_thick / 2
+    free = ray_to_wall(walls, cx + nx * (face + 0.01), cy + ny * (face + 0.01), nx, ny) + 0.01
+    dist = min(standoff, face + free / 2)
+    x, y = cx + nx * dist, cy + ny * dist
+    clear = min(point_box_dist(x, y, w) for w in walls)
+    if clear < radius + 0.05:
+        return None, f"only {clear:.2f} m from the nearest wall at {dist:.2f} m out"
+    tx, ty = ny, -nx   # turning clockwise 90 deg from this faces the door
+    start_yaw = math.atan2(ty, tx) + math.radians(30)
+    return {"x": round(x, 4), "y": round(y, 4),
+            "start_yaw": round(math.atan2(math.sin(start_yaw), math.cos(start_yaw)), 6),
+            "sweep": round(math.radians(240), 6), "standoff": round(dist, 3),
+            "wall_clearance": round(clear, 3)}, None
+
+
+def robot_block(world_text, robot):
+    m = ROBOT_RE.search(world_text)
+    if not m:
+        sys.exit("no DEF INSPECTION_ROBOT node in the base world")
+    if m.group(1) != ROBOTS[robot]["node"]:
+        sys.exit(f"base world robot is {m.group(1)}, not {ROBOTS[robot]['node']} "
+                 f"(--robot {robot}); use the matching base world")
+    end = world_text.index("extensionSlot [", m.start())
+    return m.start(), end
+
+
+def edit_robot_header(world_text, robot, pose=None, controller=None, supervisor=False,
+                      controller_args=None):
+    """Change the robot's pose, controller and supervisor fields; z is kept."""
+    a, b = robot_block(world_text, robot)
+    head = world_text[a:b]
+    if pose is not None:
+        z = float(re.search(r'translation \S+ \S+ (\S+)', head).group(1))
+        head = re.sub(r'translation [^\n]*', f'translation {pose[0]} {pose[1]} {z}', head, count=1)
+        head = re.sub(r'rotation [^\n]*', f'rotation 0 0 1 {pose[2]}', head, count=1)
+    if controller is not None:
+        head = re.sub(r'controller "[^"]*"', f'controller "{controller}"', head, count=1)
+    if controller_args is not None:
+        head = re.sub(r'\n\s*controllerArgs \[[^\]]*\]', '', head)
+        quoted = " ".join(f'"{a}"' for a in controller_args)
+        head = re.sub(r'(\n(\s*)controller "[^"]*")', rf'\1\n\2controllerArgs [ {quoted} ]', head, count=1)
+    if supervisor:
+        head = re.sub(r'\n\s*supervisor \S+', '', head)
+        head = re.sub(r'(\n(\s*)controller "[^"]*")', r'\1\n\2supervisor TRUE', head, count=1)
+    return world_text[:a] + head + world_text[b:]
+
+
 def set_camera(world_text, width, height):
     m = re.search(r'(DEF INSPECTION_ROBOT .*?extensionSlot \[\s*Camera \{)(.*?)(\n\s*\})',
                   world_text, re.S)
@@ -91,34 +174,29 @@ def set_camera(world_text, width, height):
     return world_text[:m.start(2)] + body + world_text[m.end(2):]
 
 
-def set_robot_pose(world_text, x, y, yaw):
-    m = re.search(r'DEF INSPECTION_ROBOT \S+ \{\s*translation [^\n]*\n\s*rotation [^\n]*', world_text)
-    if not m:
-        sys.exit("could not find the robot translation/rotation")
-    block = m.group(0)
-    block = re.sub(r'translation [^\n]*', f'translation {x} {y} 0', block, count=1)
-    block = re.sub(r'rotation [^\n]*', f'rotation 0 0 1 {yaw}', block, count=1)
-    return world_text[:m.start()] + block + world_text[m.end():]
-
-
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--robot", required=True, choices=sorted(ROBOTS))
     ap.add_argument("--base", default="worlds/pharmaceutical_plant.wbt")
     ap.add_argument("--layout", default="docs/factory_scene/plant_layout.json")
     ap.add_argument("--out", required=True)
     ap.add_argument("--rooms", nargs="*", help="room codes; default is every room in --categories")
     ap.add_argument("--categories", nargs="*", default=["warehouse", "quarantine"])
-    ap.add_argument("--height", type=float, default=0.15, help="marker centre height, match the camera")
+    ap.add_argument("--height", type=float, help="marker centre height, default is the camera height")
     ap.add_argument("--edge-gap", type=float, default=0.05, help="gap between door edge and board")
     ap.add_argument("--camera", nargs=2, type=int, default=[640, 480], metavar=("W", "H"))
     ap.add_argument("--robot-pose", nargs=3, type=float, metavar=("X", "Y", "YAW"))
+    ap.add_argument("--eval", action="store_true", help="set up the aruco_eval controller and a scan plan")
+    ap.add_argument("--standoff", type=float, default=1.5, help="scan distance from the wall centre line")
     args = ap.parse_args()
 
     os.chdir(ROOT)
+    height = args.height if args.height is not None else round(CAMERA_MOUNTS[args.robot][2], 3)
     layout = json.load(open(args.layout))
     world = open(args.base).read()
     if 'name "aruco_' in world:
         sys.exit("base world already has markers, use the clean world as --base")
+    robot_block(world, args.robot)
     walls = load_walls(world)
     if not walls:
         sys.exit("no wall_* SolidBox nodes found in the base world")
@@ -131,12 +209,17 @@ def main():
             sys.exit(f"unknown room codes: {sorted(missing)}")
     rooms.sort(key=lambda r: r["code"])
 
-    markers = []
+    markers, scans, skipped, outside = [], [], [], []
     for room in rooms:
         found = doors_of(room, layout["doors"])
         if not found:
             sys.exit(f"{room['code']}: no door on its boundary")
         for door, (nx, ny) in found:
+            # doors to the outside are never seen from inside (all named *_external*)
+            if "external" in door["code"]:
+                outside.append(door["code"])
+                continue
+            thick = None
             for side, along in (("low", door["lo"] - args.edge_gap - BOARD / 2),
                                 ("high", door["hi"] + args.edge_gap + BOARD / 2)):
                 wall, thick = wall_under(walls, door, along - BOARD / 2, along + BOARD / 2)
@@ -147,37 +230,66 @@ def main():
                     x, y = along, door["coord"] + ny * off
                 else:
                     x, y = door["coord"] + nx * off, along
-                # the board face we validated faces the board's local -x, point that outwards
+                # the readable side of the board is its local -x, turn it outwards
                 yaw = math.atan2(-ny, -nx)
                 markers.append({"id": len(markers), "room": room["code"], "door": door["code"],
                                 "side": side, "wall": wall, "x": round(x, 4), "y": round(y, 4),
-                                "z": args.height, "yaw": round(yaw, 6),
-                                "facing": [nx, ny]})
+                                "z": height, "yaw": round(yaw, 6), "facing": [nx, ny]})
+            if args.eval:
+                start, why = scan_start(walls, door, (nx, ny), args.standoff,
+                                        ROBOTS[args.robot]["radius"], thick)
+                if start is None:
+                    skipped.append((door["code"], why))
+                else:
+                    scans.append({"room": room["code"], "door": door["code"], **start})
 
+    for room in rooms:
+        if not any(m["room"] == room["code"] for m in markers):
+            print(f"WARNING: {room['code']} got no markers (only doors to the outside)")
     if len(markers) > 50:
         sys.exit(f"{len(markers)} markers but DICT_4X4_50 only has 50 ids")
 
     world = set_camera(world, *args.camera)
-    if args.robot_pose:
-        world = set_robot_pose(world, *args.robot_pose)
+    stem = os.path.splitext(args.out)[0]
+    world = edit_robot_header(world, args.robot, pose=args.robot_pose,
+                              controller="aruco_eval" if args.eval else None,
+                              supervisor=args.eval,
+                              # path relative to the repo root, the controller resolves it
+                              controller_args=["--plan", os.path.relpath(stem + "_scans.json", ROOT)]
+                              if args.eval else None)
     world = world.rstrip("\n") + "\n" + "\n".join(
         marker_node(m["id"], m["x"], m["y"], m["z"], m["yaw"]) for m in markers) + "\n"
 
     with open(args.out, "w") as f:
         f.write(world)
-    truth_path = os.path.splitext(args.out)[0] + "_markers.json"
-    with open(truth_path, "w") as f:
-        json.dump({"world": args.out, "marker_size": SIZE, "markers": markers}, f, indent=1)
+    with open(stem + "_markers.json", "w") as f:
+        json.dump({"world": args.out, "robot": args.robot, "marker_size": SIZE,
+                   "markers": markers}, f, indent=1)
     ids_path = os.path.join(CONTROLLER_DIR, "marker_ids.json")
     with open(ids_path, "w") as f:
         json.dump({str(m["id"]): m["room"] for m in markers}, f, indent=1)
+    if args.eval:
+        with open(stem + "_scans.json", "w") as f:
+            json.dump({"world": args.out, "robot": args.robot, "rates": [0.5, 1.0],
+                       "settle_s": 1.0, "scans": scans}, f, indent=1)
     write_textures(os.path.join(os.path.dirname(args.out) or ".", "textures"),
                    ids=[m["id"] for m in markers])
 
+    print(f"robot {args.robot}, marker height {height} m, {len(markers)} markers")
+    for code in outside:
+        print(f"no markers on {code}: it leads outside the building")
     for m in markers:
         print(f"id {m['id']:2d}  {m['room']:<4} {m['door']:<22} {m['side']:<4} "
               f"({m['x']:.3f}, {m['y']:.3f}, {m['z']:.2f})  facing {m['facing']}  on {m['wall']}")
-    print(f"wrote {args.out}, {truth_path}, {ids_path}")
+    if args.eval:
+        print(f"{len(scans)} door scans planned")
+        for s in scans:
+            print(f"  {s['door']:<22} start ({s['x']:.2f}, {s['y']:.2f}) yaw "
+                  f"{math.degrees(s['start_yaw']):6.1f} deg, {s['standoff']:.2f} m out, "
+                  f"{s['wall_clearance']:.2f} m wall clearance")
+        for door, why in skipped:
+            print(f"  skipped {door}: {why}")
+    print(f"wrote {args.out}, {stem}_markers.json, {ids_path}")
 
 
 if __name__ == "__main__":
