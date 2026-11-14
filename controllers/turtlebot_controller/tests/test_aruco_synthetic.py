@@ -1,12 +1,8 @@
-"""Checks the ArUco pose maths on rendered images with known ground truth.
+"""Checks detector accuracy on rendered markers at known positions.
 
-Each case draws a marker with a pinhole camera that matches the Webots
-model (horizontal fov, square pixels, no distortion), runs the detector
-and compares the result with the true position and facing direction.
-
+Uses the same pinhole model as Webots (horizontal fov, square pixels).
 Run from the controller folder:
-    python tests/test_aruco_synthetic.py            # 640x480
-    python tests/test_aruco_synthetic.py 320 240    # any resolution
+    python tests/test_aruco_synthetic.py [width height [fov]]
 """
 import math
 import os
@@ -71,56 +67,53 @@ def angle_diff(a, b):
 
 
 def main():
-    # the robot uses max_dist=2.5; 3.0 m is run as well to show why
-    det = ArucoDetector(W, H, FOV, SIZE, max_dist=10.0)
+    det = ArucoDetector(W, H, FOV, SIZE)
+    fx = det.K[0, 0]
+    must_see_px = det.min_side_px + 6   # clearly above the size limit
     failures = 0
     rows = []
 
-    for fwd in [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]:
+    for fwd in [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5]:
         for left in [0.0, 0.3, -0.3]:
             for turn in [0, 30, -30, 50, -50]:
                 img, true_yaw, in_view = render(det, 1, fwd, left, turn)
+                expect_px = fx * SIZE / fwd   # edge height, not shortened by the turn
                 if not in_view:
-                    rows.append((fwd, left, turn, "out of view"))
+                    rows.append((fwd, left, turn, expect_px, "out of view"))
                     continue
                 obs = det.detect(img)
-                true_dist = math.hypot(fwd, left)
                 if not obs:
-                    rows.append((fwd, left, turn, "missed"))
-                    failures += fwd <= 2.5
+                    must = expect_px >= must_see_px
+                    failures += must
+                    rows.append((fwd, left, turn, expect_px, "MISSED" if must else "dropped, too small"))
                     continue
                 o = obs[0]
-                e_d = abs(o.dist - true_dist)
+                e_d = abs(o.dist - math.hypot(fwd, left))
                 e_l = abs(o.y - left)
                 e_y = angle_diff(math.degrees(o.yaw), true_yaw)
                 ok = e_d < DIST_TOL and e_l < LAT_TOL and e_y < YAW_TOL
-                if fwd <= 2.5:
-                    failures += not ok
-                    tag = "ok" if ok else "FAIL"
-                else:
-                    tag = "ok" if ok else "off (beyond max_dist)"
-                rows.append((fwd, left, turn, e_d, e_l, e_y, o.err, tag))
+                failures += not ok
+                rows.append((fwd, left, turn, expect_px, e_d, e_l, e_y, o.side_px, "ok" if ok else "FAIL"))
 
-    print(f"{'fwd':>4} {'left':>5} {'turn':>5} {'d_err':>6} {'l_err':>6} {'yaw_err':>7} {'px':>5}")
+    print(f"{'fwd':>4} {'left':>5} {'turn':>5} {'exp_px':>6} {'d_err':>6} {'l_err':>6} {'yaw_err':>7} {'px':>5}")
     for r in rows:
-        if isinstance(r[3], str):
-            print(f"{r[0]:4.1f} {r[1]:5.1f} {r[2]:5d}  {r[3]}")
+        if isinstance(r[4], str):
+            print(f"{r[0]:4.1f} {r[1]:5.1f} {r[2]:5d} {r[3]:6.0f}  {r[4]}")
         else:
-            print(f"{r[0]:4.1f} {r[1]:5.1f} {r[2]:5d} {r[3]:6.3f} {r[4]:6.3f} {r[5]:7.1f} {r[6]:5.2f}  {r[7]}")
+            print(f"{r[0]:4.1f} {r[1]:5.1f} {r[2]:5d} {r[3]:6.0f} {r[4]:6.3f} {r[5]:6.3f} {r[6]:7.1f} {r[7]:5.0f}  {r[8]}")
 
-    # a mirrored marker should never decode, otherwise a texture that Webots
-    # flips on one face could be read as a valid id
+    # mirrored markers should never decode as a valid id
     mirror_hits = []
     for mid in range(3):
         img, _, _ = render(det, mid, 1.0, 0.0, 0, mirror=True)
         for o in det.detect(img):
             mirror_hits.append((mid, o.marker_id))
 
-    seen = [r for r in rows if not isinstance(r[3], str)]
-    missed = sum(1 for r in rows if r[3] == "missed")
-    out = sum(1 for r in rows if r[3] == "out of view")
-    print(f"\n{len(rows)} cases: {out} out of view, {missed} missed, "
-          f"{failures - len(mirror_hits)} pose failures within 2.5 m")
+    seen = [r for r in rows if not isinstance(r[4], str)]
+    count = lambda tag: sum(1 for r in rows if r[4] == tag)
+    print(f"\n{len(rows)} cases: {len(seen)} detected, {count('dropped, too small')} dropped as too small, "
+          f"{count('out of view')} out of view")
+    print(f"{failures} failures (pose out of tolerance, or missed with marker >= {must_see_px} px)")
     if mirror_hits:
         for mid, got in mirror_hits:
             print(f"mirror check: mirrored id {mid} was read as id {got}")
@@ -128,15 +121,17 @@ def main():
     else:
         print("mirror check: no mirrored marker decoded")
     if seen:
-        near = [r for r in seen if r[0] <= 2.5]
-        print(f"within 2.5 m: max dist err {max(r[3] for r in near):.3f} m, "
-              f"max lateral err {max(r[4] for r in near):.3f} m, "
-              f"max yaw err {max(r[5] for r in near):.1f} deg")
+        print(f"detected: max dist err {max(r[4] for r in seen):.3f} m, "
+              f"max lateral err {max(r[5] for r in seen):.3f} m, "
+              f"max yaw err {max(r[6] for r in seen):.1f} deg, "
+              f"farthest {max(r[0] for r in seen):.1f} m")
     return 1 if failures else 0
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3:
+    if len(sys.argv) >= 3:
         W, H = int(sys.argv[1]), int(sys.argv[2])
+    if len(sys.argv) >= 4:
+        FOV = float(sys.argv[3])
     print(f"camera {W}x{H}, fov {FOV} rad")
     sys.exit(main())

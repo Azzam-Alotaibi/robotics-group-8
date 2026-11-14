@@ -13,8 +13,8 @@ import numpy as np
 
 ARUCO_DICT = cv2.aruco.DICT_4X4_50
 
-# Door sign table: marker id -> room code, written by tools/place_markers.py.
-# The robot only knows this table, never where the markers are placed.
+# marker id -> room code, written by tools/place_markers.py
+# (the robot knows this table, not where the markers are)
 ROOM_TABLE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "marker_ids.json")
 
 
@@ -38,6 +38,7 @@ class Observation:
     yaw: float   # direction the marker faces, robot frame
     dist: float  # distance on the ground plane
     err: float   # worst corner reprojection error in pixels
+    side_px: float  # longest marker edge in the image
 
 
 def webots_gray(camera):
@@ -51,7 +52,7 @@ def webots_gray(camera):
 
 class ArucoDetector:
     def __init__(self, width, height, fov, marker_size,
-                 cam_offset=(0.0, 0.0), max_dist=2.5, max_err=2.0):
+                 cam_offset=(0.0, 0.0), min_side_px=42, max_dist=None, max_err=2.0):
         # Webots fov is horizontal and pixels are square, so fy = fx
         fx = width / (2 * math.tan(fov / 2))
         self.K = np.array([[fx, 0, width / 2],
@@ -63,25 +64,27 @@ class ArucoDetector:
         self.obj_pts = np.array([[-h, h, 0], [h, h, 0],
                                  [h, -h, 0], [-h, -h, 0]], dtype=np.float32)
         self.cam_offset = cam_offset  # camera position from robot centre (forward, left), metres
-        # past about 2.5 m the facing direction can flip (planar pose ambiguity),
-        # see tests/test_aruco_synthetic.py
+        # small markers give bad poses (the facing direction can flip), so drop
+        # anything under min_side_px; 40 px was the smallest with no failures
+        # in the synthetic tests on both cameras
+        self.min_side_px = min_side_px
         self.max_dist = max_dist
         self.max_err = max_err
 
         params = cv2.aruco.DetectorParameters()
-        # default corners are whole pixels, sub-pixel makes the pose a lot steadier
+        # sub-pixel corners make the pose much steadier
         params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
         self.detector = cv2.aruco.ArucoDetector(
             cv2.aruco.getPredefinedDictionary(ARUCO_DICT), params)
 
     @classmethod
-    def from_webots(cls, camera, marker_size, cam_offset=(0.0, 0.0), max_dist=2.5):
+    def from_webots(cls, camera, marker_size, cam_offset=(0.0, 0.0), **kwargs):
         return cls(camera.getWidth(), camera.getHeight(), camera.getFov(),
-                   marker_size, cam_offset, max_dist)
+                   marker_size, cam_offset, **kwargs)
 
     def _solve_pose(self, img_pts):
-        # IPPE_SQUARE on its own gave wrong rotations in testing with OpenCV 5.0,
-        # so try both solvers and keep whichever reprojects best
+        # IPPE_SQUARE alone sometimes gave a wrong rotation, so try both
+        # solvers and keep the one that reprojects best
         candidates = []
         try:
             _, rvecs, tvecs, _ = cv2.solvePnPGeneric(
@@ -97,8 +100,7 @@ class ArucoDetector:
 
         best = None
         for rvec, tvec in candidates:
-            # some OpenCV builds hand back NaN poses, and NaN slips past every
-            # comparison below, so drop those first
+            # NaN poses can come back and would pass every check below
             if not (np.all(np.isfinite(rvec)) and np.all(np.isfinite(tvec))):
                 continue
             if tvec[2, 0] <= 0:
@@ -121,7 +123,11 @@ class ArucoDetector:
             mid = int(mid)
             if mid not in ROOM_TABLE:
                 continue
-            best = self._solve_pose(c[0].astype(np.float32))
+            pts = c[0].astype(np.float32)
+            side = max(float(np.linalg.norm(pts[i] - pts[(i + 1) % 4])) for i in range(4))
+            if side < self.min_side_px:
+                continue
+            best = self._solve_pose(pts)
             if best is None or best[0] > self.max_err:
                 continue
             err, rvec, tvec = best
@@ -129,7 +135,7 @@ class ArucoDetector:
             # OpenCV camera frame: x right, y down, z forward
             tx, _, tz = tvec.flatten()
             d = math.hypot(tx, tz)
-            if d > self.max_dist:
+            if self.max_dist is not None and d > self.max_dist:
                 continue
 
             # the marker's own z axis is its face normal
@@ -144,15 +150,14 @@ class ArucoDetector:
                 yaw=math.atan2(-nx, nz),
                 dist=d,
                 err=err,
+                side_px=side,
             ))
         return out
 
 
 class MarkerMap:
-    """Moves observations into the map frame using the estimated pose,
-    then averages repeated sightings.
-
-    The pose must come from localisation, never from ground truth.
+    """Puts observations in the map frame with the estimated pose and
+    averages repeated sightings. The pose must come from localisation.
     """
 
     def __init__(self, min_hits=5):
@@ -192,12 +197,11 @@ class MarkerMap:
 
 
 class RoomTracker:
-    """Reports a room once its door sign has been seen in a few frames in a row.
+    """Reports a room after its door sign is seen a few frames in a row.
 
-    This says the robot is at that room's door, not that it is inside.
-    Defaults come from turning into the W01 door at full speed in Webots:
-    the sign was in view for 3-6 frames (camera every 192 ms) at 1.73-1.76 m,
-    so 2 frames and 2.5 m keep a margin while still dropping one-off hits.
+    This means the robot is at the door, not inside the room. Turning into a
+    door at full speed gave 3-6 frames per marker, so 2 frames leaves some
+    margin and still ignores one-off detections.
     """
 
     def __init__(self, confirm_frames=2, enter_dist=2.5):
