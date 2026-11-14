@@ -1,29 +1,38 @@
-"""ArUco room perception in one object, for the other controllers to call.
+"""ArUco room perception wrapped up for the other controllers.
 
-Usage inside a Webots controller loop:
-
-    from room_perception import RoomPerception
-
-    perception = RoomPerception(robot.getDevice("camera"), timestep)
+    perception = RoomPerception(robot.getDevice("camera"), timestep, robot="pioneer3dx")
     while robot.step(timestep) != -1:
         update = perception.step(robot.getTime(), pose=(x, y, theta))
-        if update is not None and update.new_door_room:
-            print("at door of", update.new_door_room)
 
-`pose` is the robot's estimated pose (x, y, theta) in metres and radians.
-Pass the localisation estimate, never ground truth. It can be None, then
-markers are still detected but not added to the marker map.
+Call step() on every time step. pose is the estimated pose (m, rad), not
+ground truth; with pose=None markers are still detected but not mapped.
 """
+import math
 from dataclasses import dataclass, field
 
 from aruco_rooms import ArucoDetector, MarkerMap, RoomTracker, webots_gray
 
-MARKER_SIZE = 0.15        # m, black square of the printed marker
-CAMERA_OFFSET = (0.07, 0.0)  # m, camera ahead of the TurtleBot3 centre (see turtlebot_controller.py)
-PERIOD = 0.2              # s, how often a frame is processed
+MARKER_SIZE = 0.15   # m, black square of the printed marker
+PERIOD = 0.2         # s, roughly how often a frame is processed
 
-# a marker is put on the map after 3 sightings; turning into a door at full
-# speed gave 3-6 frames per marker in Webots
+# Pioneer3dx body tilts nose-up on its rear caster, measured in Webots
+PIONEER_PITCH_DEG = 2.22
+
+# Camera position relative to the robot origin: forward, left, height above floor.
+CAMERA_MOUNTS = {
+    # extensionSlot sits at (-0.03, 0, 0.153) in TurtleBot3Burger.proto and the
+    # camera at (0.1, 0, 0) in it; origin is on the floor
+    "turtlebot3": (0.07, 0.0, 0.153),
+    # extensionSlot is at the origin (axle height) and the camera at (0.15, 0, 0.25)
+    # on the body; the body pitch moves the camera back about 1 cm
+    "pioneer3dx": (0.15 * math.cos(math.radians(PIONEER_PITCH_DEG))
+                   - 0.25 * math.sin(math.radians(PIONEER_PITCH_DEG)),
+                   0.0,
+                   0.0949 + 0.15 * math.sin(math.radians(PIONEER_PITCH_DEG))
+                   + 0.25 * math.cos(math.radians(PIONEER_PITCH_DEG))),
+}
+
+# sightings before a marker goes on the map (a door turn gives 3-6 frames)
 MIN_HITS = 3
 
 
@@ -41,35 +50,45 @@ class PerceptionUpdate:
             "new_door_room": self.new_door_room,
             "observations": [
                 {"id": o.marker_id, "room": o.room, "x": o.x, "y": o.y,
-                 "yaw": o.yaw, "dist": o.dist, "reproj_px": o.err}
+                 "yaw": o.yaw, "dist": o.dist, "reproj_px": o.err, "side_px": o.side_px}
                 for o in self.observations
             ],
         }
 
 
 class RoomPerception:
-    def __init__(self, camera, timestep, marker_size=MARKER_SIZE,
-                 cam_offset=CAMERA_OFFSET, period=PERIOD, min_hits=MIN_HITS):
+    def __init__(self, camera, timestep, robot="turtlebot3", marker_size=MARKER_SIZE,
+                 period=PERIOD, min_hits=MIN_HITS):
+        if robot not in CAMERA_MOUNTS:
+            raise ValueError(f"unknown robot {robot!r}, expected one of {sorted(CAMERA_MOUNTS)}")
+        self.robot = robot
         self.camera = camera
-        # only render as often as frames are processed, 640x480 every step is slow
-        self.camera_period = timestep * max(1, round(period * 1000 / timestep))
+        # only process the steps the camera renders on, so image and pose match
+        self.every = max(1, round(period * 1000 / timestep))
+        self.camera_period = timestep * self.every
         camera.enable(self.camera_period)
-        self.period = period
-        self.detector = ArucoDetector.from_webots(camera, marker_size, cam_offset)
+        self._steps = 0
+        fwd, left, _ = CAMERA_MOUNTS[robot]
+        self.detector = ArucoDetector.from_webots(camera, marker_size, (fwd, left))
+        self.min_hits = min_hits
+        self.reset()
+
+    def reset(self):
+        """Forget door signs and the marker map, e.g. between test runs."""
         self.tracker = RoomTracker()
-        self.map = MarkerMap(min_hits=min_hits)
-        self._next = 0.0
+        self.map = MarkerMap(min_hits=self.min_hits)
 
     def describe(self):
-        return (f"camera {self.camera.getWidth()}x{self.camera.getHeight()} px, "
-                f"fov {self.camera.getFov():.4f} rad, every {self.camera_period} ms")
+        return (f"{self.robot}: camera {self.camera.getWidth()}x{self.camera.getHeight()} px, "
+                f"fov {self.camera.getFov():.4f} rad, every {self.camera_period} ms, "
+                f"markers kept from {self.detector.min_side_px} px")
 
     def step(self, now, pose=None):
-        """Process a frame if one is due. Returns a PerceptionUpdate, or None
-        when nothing new was processed this step."""
-        if now < self._next:
+        """Call every time step. Returns a PerceptionUpdate when a new frame
+        was processed, otherwise None."""
+        self._steps += 1
+        if self._steps % self.every:
             return None
-        self._next = now + self.period
 
         gray = webots_gray(self.camera)
         if gray is None:

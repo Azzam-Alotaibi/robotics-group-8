@@ -46,9 +46,7 @@ right_encoder.enable(timestep)
 
 lidar = get_device("LDS-01")
 lidar.enable(timestep)
-# camera sits 0.07 m ahead of the robot centre: extensionSlot Pose x = -0.03
-# (TurtleBot3Burger.proto) plus Camera translation x = 0.1 (world file),
-# that offset is the default in room_perception.py
+# camera mount and frame timing are handled in room_perception.py
 perception = RoomPerception(get_device("camera"), timestep)
 print("camera:", perception.describe())
 mapped = set()  # marker ids already printed once they made it onto the map
@@ -144,8 +142,7 @@ while robot.step(timestep) != -1:
 
     now = robot.getTime()
 
-    # odometry stands in for localisation until the Grid Markov pose is ready,
-    # so the marker map is in the odometry frame for now
+    # odometry for now, swap in the localisation pose once it's ready
     update = perception.step(now, pose=(x, y, theta))
     if update is not None:
         for o in update.observations:
