@@ -7,12 +7,20 @@ RoomPerception; the true pose is used to check when entered/left fired.
 Wheels don't slip here, as for Pioneer3dx in Webots. An optional camera
 noise level works like the Webots Camera noise field.
 
+--grid-pose gives RoomPerception a pose like the grid Markov localiser's
+instead of odometry: the true pose plus gaussian noise, then snapped to the
+centre of a 0.2 m cell and to one of 36 heading bins, as estimate() returns
+the most likely cell. The noise here is independent per step; a real filter's
+error drifts and can stick, so treat these numbers as a best case.
+
 Run from the controller folder:
-    python tests/test_room_entry.py [noise]
+    python tests/test_room_entry.py [--noise N] [--grid-pose SD_CM SD_DEG]
 """
+import argparse
 import json
 import math
 import os
+import random
 import sys
 
 import cv2
@@ -40,8 +48,21 @@ def wrap(a):
     return math.atan2(math.sin(a), math.cos(a))
 
 
+def grid_pose_model(sd_m, sd_rad, seed, cell=0.2, bins=36):
+    rng = random.Random(seed)
+    ox, oy = rng.uniform(0, cell), rng.uniform(0, cell)   # grid origin is arbitrary
+    width = 2 * math.pi / bins
+
+    def model(x, y, th):
+        x, y, th = x + rng.gauss(0, sd_m), y + rng.gauss(0, sd_m), th + rng.gauss(0, sd_rad)
+        return (ox + (math.floor((x - ox) / cell) + 0.5) * cell,
+                oy + (math.floor((y - oy) / cell) + 0.5) * cell,
+                (round((th + math.pi) / width) % bins) * width - math.pi)
+    return model
+
+
 class Run:
-    def __init__(self, robot, markers, scan, noise=0.0):
+    def __init__(self, robot, markers, scan, noise=0.0, pose_model=None):
         board = 0.15 * 512 / 384
         tex = {m["id"]: cv2.imread(os.path.join(REPO, "worlds", "textures", f"aruco_{m['id']}.png"),
                                    cv2.IMREAD_GRAYSCALE) for m in markers}
@@ -50,6 +71,7 @@ class Run:
                                    tex.__getitem__, fov=FOV[robot], slip=1.0, noise=noise)
         self.sim.pose = (scan["x"], scan["y"], scan["start_yaw"])
         self.perception = RoomPerception(self.sim.camera, self.sim.timestep, robot=robot)
+        self.pose_model = pose_model
         self.odom = list(self.sim.pose)
         self.prev = (0.0, 0.0)
         self.events = []
@@ -72,7 +94,8 @@ class Run:
         dc, dth = (dl + dr) / 2, (dr - dl) / axle
         x, y, th = self.odom
         self.odom = [x + dc * math.cos(th + dth / 2), y + dc * math.sin(th + dth / 2), wrap(th + dth)]
-        upd = self.perception.step(self.sim.time, pose=tuple(self.odom))
+        pose = self.pose_model(*self.sim.pose) if self.pose_model else tuple(self.odom)
+        upd = self.perception.step(self.sim.time, pose=pose)
         if upd is not None:
             if upd.entered:
                 self.events.append(("in", upd.entered, self.true_side()))
@@ -100,16 +123,29 @@ class Run:
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--noise", type=float, default=0.0, help="Webots camera noise field")
+    ap.add_argument("--grid-pose", nargs=2, type=float, metavar=("SD_CM", "SD_DEG"),
+                    help="use a grid-localiser-like pose instead of odometry")
+    args = ap.parse_args()
     failures = 0
-    noise = float(sys.argv[1]) if len(sys.argv) > 1 else 0.0
     for robot in FOV:
         markers = json.load(open(os.path.join(REPO, "worlds", f"aruco_eval_{robot}_markers.json")))["markers"]
+        truth = {m["id"]: m for m in markers}
         plan = json.load(open(os.path.join(REPO, "worlds", f"aruco_eval_{robot}_scans.json")))
-        print(f"{robot}, camera noise {noise}")
-        for scan in plan["scans"]:
-            run = Run(robot, markers, scan, noise)
+        pose_src = (f"grid pose, noise {args.grid_pose[0]:g} cm {args.grid_pose[1]:g} deg"
+                    if args.grid_pose else "odometry pose")
+        print(f"{robot}, camera noise {args.noise}, {pose_src}")
+        map_err = []
+        for i, scan in enumerate(plan["scans"]):
+            model = (grid_pose_model(args.grid_pose[0] / 100, math.radians(args.grid_pose[1]), seed=i)
+                     if args.grid_pose else None)
+            run = Run(robot, markers, scan, args.noise, model)
             run.turn(-TURN_RATE, math.ceil(scan["sweep"] / TURN_RATE * 1000 / run.sim.timestep))
-            mapped = sorted(k for k, v in run.perception.marker_map().items() if v["room"] == scan["room"])
+            door_map = {k: v for k, v in run.perception.marker_map().items() if v["room"] == scan["room"]}
+            mapped = sorted(door_map)
+            errs = [math.hypot(v["x"] - truth[k]["x"], v["y"] - truth[k]["y"]) * 100 for k, v in door_map.items()]
+            map_err += errs
             run.face(math.atan2(-run.facing[1], -run.facing[0]))
             run.drive_for(scan["standoff"] + INSIDE, SPEED)
             inside = run.perception.room
@@ -122,7 +158,11 @@ def main():
                   and -LATE <= sides[0] < 0 < sides[1] <= LATE)
             failures += not ok
             where = ", ".join(f"{k} {r} at {s:+.2f} m" for k, r, s in run.events) or "no events"
-            print(f"  {scan['door']:<20} mapped {mapped}, {where}  {'ok' if ok else 'FAIL'}")
+            print(f"  {scan['door']:<20} mapped {mapped} (err max {max(errs, default=float('nan')):.1f} cm), "
+                  f"{where}  {'ok' if ok else 'FAIL'}")
+        if map_err:
+            map_err.sort()
+            print(f"  door marker map error: median {map_err[len(map_err) // 2]:.1f}, max {map_err[-1]:.1f} cm")
 
     print(f"\n{failures} failures")
     return 1 if failures else 0

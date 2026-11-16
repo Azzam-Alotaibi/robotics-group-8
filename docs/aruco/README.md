@@ -142,6 +142,28 @@ Offline results:
   entries and 22 exits are reported, with the robot 0.37 m inside at "entered"
   and 0.34 m outside at "left" (true pose).
 
+### With the grid Markov localiser's pose
+
+The localiser on main (`localisation/grid_markov.py`) reports the most likely
+cell of a 0.2 m grid and one of 36 heading bins (10 deg), in the frozen SLAM
+map frame. `test_room_entry.py --grid-pose SD_CM SD_DEG` feeds RoomPerception
+such a pose instead of odometry: the true pose plus gaussian noise, snapped to
+the cell centre and heading bin. Pioneer3dx, 11 doors:
+
+| pose | rooms right | door marker map error, median / max |
+|---|---|---|
+| odometry | 11/11 | 0.8 / 0.9 cm |
+| grid, no extra noise | 11/11 | 7.0 / 13.7 cm |
+| grid, 10 cm and 5 deg noise | 11/11 | 7.4 / 19.7 cm |
+
+Room labels are unaffected; "entered" and "left" come about 0.1 m later
+(0.46 m past the door line instead of 0.37 m). The marker map gets worse,
+mostly from the +-5 deg heading steps: at 1.5-2 m, 5 deg moves a marker
+13-17 cm. The noise in this test is independent per step, which lets the
+median average much of it out; a real filter's error drifts and can stay on a
+wrong cell, so the real map error may be larger. Not yet run with the actual
+localiser.
+
 ## Comparing robots
 
 `--eval` builds an evaluation world: the robot runs `aruco_eval`, which moves
@@ -218,6 +240,7 @@ python3 tests/test_aruco_synthetic.py 640 480 1.0472   # detector accuracy, Pion
 python3 tests/test_room_perception.py                  # interface with a fake camera, both robots
 python3 tests/test_room_locator.py                     # room labels from door crossings, hand-made paths
 python3 tests/test_room_entry.py                       # scan, drive into every marked room and back, both robots
+python3 tests/test_room_entry.py --grid-pose 10 5      # the same with a grid-localiser-like pose
 python3 tests/test_eval_pipeline.py                    # whole evaluation chain on a Webots stand-in
 python3 tests/test_camera_noise.py                     # noise model and estimate, door scans with and without blurring (slow)
 ```
@@ -330,7 +353,46 @@ No wrong rooms and no false detections at any level, before or after.
 Offline, `test_camera_noise.py` draws the markers as bright or dark as
 measured in Webots. Without blurring it gives 10 and 7 doors at 0.15 and 4 and
 3 at 0.20 (Webots: 10 and 7, 3 and 3), with blurring 11/11 at every level.
-`test_room_entry.py 0.1` and `0.2` give all 44 entries and exits on both robots.
+`test_room_entry.py --noise 0.1` and `--noise 0.2` give all 44 entries and exits on both robots.
+
+### Distance from the wall and driving past (Pioneer3dx, no noise)
+
+Logs `results/aruco/logs/aruco_eval_pioneer3dx_20261116_154135` (turns, 1.5 m),
+`160614` (turns, 1.0 m), `160625`, `160647`, `161604` (passes 0.75, 1.0 and
+1.5 m out); tables in `results/aruco/motion/`. Distances are from the wall
+centre line. SEC was left out of the passes: a straight line past its door
+runs into another wall.
+
+| scan | out | rate or speed | doors confirmed | detectable frames | position error p95 | map error max |
+|---|---|---|---|---|---|---|
+| turn | 1.5 m | 0.5 / 1.0 rad/s | 11/11, 11/11 | 196, 99 | 1.04, 1.05 cm | 1.45, 1.51 cm |
+| turn | 1.0 m | 0.5 / 1.0 rad/s | 11/11, 11/11 | 192, 98 | 0.46, 0.52 cm | 0.98, 1.06 cm |
+| pass | 0.75 m | 0.3 / 0.6 m/s | 10/10, 10/10 | 47, 22 | 2.33, 2.34 cm | 0.92, 2.17 cm |
+| pass | 1.0 m | 0.3 / 0.6 m/s | 10/10, 10/10 | 53, 22 | 2.32, 1.55 cm | 1.47, 2.78 cm |
+| pass | 1.5 m | 0.3 / 0.6 m/s | 0/10, 0/10 | 0, 0 | - | - |
+
+No wrong rooms in any run. On passes the robot also confirmed the next door
+along the corridor 4 times (2 per speed, at both 0.75 and 1.0 m); those doors
+were in view, so they are counted separately and not as wrong rooms.
+
+- Turning in place works at both distances; 1.0 m halves the position error
+  (bigger markers in the image).
+- Driving past works up to 1.0 m from the wall. At 0.6 m/s there are only
+  about 2 detectable frames per run (22 over 10 doors), and confirming a door
+  needs 2 frames in a row, so there is no margin; 0.3 m/s gives about 5.
+- At 1.5 m out, the middle of these 3 m corridors, nothing was detected. The
+  markers are then 1.41 m to the side, so they only enter the 60 deg field of
+  view from about 2.44 m ahead, 2.8 m away, where they are under the 42 px
+  limit (about 2.0 m on this camera). At 1.0 m out the same sum gives 1.8 m,
+  just inside.
+- Pioneer3dx odometry over the 7 m drives was off by 0.4-0.6 cm (median) and
+  under 0.001 deg; the robot stayed within 0.01 cm of the planned line.
+- The corridors here are about 3 m wide, so a 2.0 m standoff is not possible:
+  `--standoff 2.0` was capped at 1.5 m for every door but SEC.
+
+So the robot should either stop in front of a door (1.0-1.5 m out) and turn
+through it, or drive past at most 1.0 m from the wall, slowly. Driving down the
+middle of the corridor does not see the doors.
 
 ### Distance from the wall and driving past (Pioneer3dx, no noise)
 
