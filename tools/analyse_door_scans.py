@@ -127,11 +127,14 @@ def analyse(path):
 
         detectable = detected = extra = false_pos = 0
         pos_err, yaw_err = [], []
+        in_view = set()   # rooms whose markers were in the picture at some point
         for f in frames:
             pose = steps[f["step"]]["true"]
             seen = {o["id"]: o for o in f["observations"]}
             for i, m in truth.items():
                 state, _ = expected_view(meta, size, pose, m)
+                if state != "out":
+                    in_view.add(m["room"])
                 if state == "detectable":
                     detectable += 1
                     detected += i in seen
@@ -188,7 +191,11 @@ def analyse(path):
             "robot": meta["robot"], "kind": kind, "rate": scan["rate"],
             "unit": scan.get("unit", "rad/s"), "standoff": scan["plan"]["standoff"],
             "door": scan["door"], "room": room,
-            "confirmed": room in confirmed, "wrong_rooms": sum(1 for c in confirmed if c != room),
+            # driving along a corridor can also pass the next door, which is fine
+            # as long as that door was really in view
+            "confirmed": room in confirmed,
+            "other_doors": sum(1 for c in confirmed if c != room and c in in_view),
+            "wrong_rooms": sum(1 for c in confirmed if c != room and c not in in_view),
             "confirm_heading_deg": conf_heading,
             "detectable": detectable, "detected": detected, "extra": extra, "false_pos": false_pos,
             "pos_err": pos_err, "yaw_err": yaw_err,
@@ -222,6 +229,7 @@ def summarise(rows):
         "doors": len(rows),
         "confirmed": sum(r["confirmed"] for r in rows),
         "wrong_rooms": sum(r["wrong_rooms"] for r in rows),
+        "other_doors": sum(r["other_doors"] for r in rows),
         "recall": sum(r["detected"] for r in rows) / det if det else float("nan"),
         "detectable_frames": det,
         "false_pos": sum(r["false_pos"] for r in rows),
@@ -268,7 +276,7 @@ def main():
                             "standoff_m": statistics.median(r["standoff"] for r in sel),
                             **summarise(sel)})
 
-    cols = ["robot", "noise", "kind", "rate", "unit", "standoff_m", "doors", "confirmed", "wrong_rooms",
+    cols = ["robot", "noise", "kind", "rate", "unit", "standoff_m", "doors", "confirmed", "wrong_rooms", "other_doors",
             "detectable_frames", "recall", "false_pos",
             "pos_err_med_cm", "pos_err_p95_cm", "yaw_err_med_deg", "yaw_err_max_deg",
             "mapped", "map_err_med_cm", "map_err_max_cm", "map_yaw_err_max_deg",
