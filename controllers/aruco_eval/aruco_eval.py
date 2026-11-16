@@ -174,7 +174,8 @@ def main():
                 upd = perception.step(sup.getTime(), pose=(ox, oy, oth))
                 if upd is not None:
                     rec = upd.to_dict()
-                    rec.update({"type": "frame", "run": run, "step": step_no})
+                    rec.update({"type": "frame", "run": run, "step": step_no,
+                                "noise_sd": perception.detector.noise_sd})
                     write(rec)
                     # first frame just past pointing at a marker, so at most one frame of turn off
                     for mid, bearing in list(snaps.items()):

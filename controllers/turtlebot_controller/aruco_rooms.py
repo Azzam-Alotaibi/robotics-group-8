@@ -13,6 +13,11 @@ import numpy as np
 
 ARUCO_DICT = cv2.aruco.DICT_4X4_50
 
+# noise estimate; the grey sd is about 0.67 * 255 * the Webots camera noise field
+LAPLACE_DIFF = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]], np.float32)
+NOISE_BLUR_FROM = 12.0    # grey levels, between camera noise 0.05 (8.6) and 0.10 (17)
+NOISE_BLUR_5_FROM = 20.0  # between 0.10 (17) and 0.15 (25)
+
 # marker id -> room code, written by tools/place_markers.py
 # (the robot knows this table, not where the markers are)
 ROOM_TABLE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "marker_ids.json")
@@ -52,7 +57,7 @@ def webots_gray(camera):
 
 class ArucoDetector:
     def __init__(self, width, height, fov, marker_size,
-                 cam_offset=(0.0, 0.0), min_side_px=42, max_dist=None, max_err=2.0):
+                 cam_offset=(0.0, 0.0), min_side_px=42, max_dist=None, max_err=2.0, denoise=True):
         # Webots fov is horizontal and pixels are square, so fy = fx
         fx = width / (2 * math.tan(fov / 2))
         self.K = np.array([[fx, 0, width / 2],
@@ -70,6 +75,8 @@ class ArucoDetector:
         self.min_side_px = min_side_px
         self.max_dist = max_dist
         self.max_err = max_err
+        self.denoise = denoise
+        self.noise_sd = 0.0   # grey-level noise estimated on the last frame
 
         params = cv2.aruco.DetectorParameters()
         # sub-pixel corners make the pose much steadier
@@ -113,7 +120,29 @@ class ArucoDetector:
                 best = (err, rvec, tvec)
         return best
 
+    @staticmethod
+    def estimate_noise(gray):
+        """Sd of pixel noise in grey levels (Immerkaer 1996). Flat walls make
+        up most of the image, so edges barely move it."""
+        h, w = gray.shape
+        r = cv2.filter2D(gray.astype(np.float32), -1, LAPLACE_DIFF)[1:-1, 1:-1]
+        return math.sqrt(math.pi / 2) * float(np.abs(r).sum()) / (6 * (w - 2) * (h - 2))
+
+    def smooth(self, gray):
+        # On Webots images with added camera noise, markers in the shade
+        # (half the doors) stopped decoding from noise 0.10. Blurring first
+        # brought them back; 3x3 kept poses closer at 0.10, 5x5 decoded more
+        # above that. Below 0.10 every marker decoded anyway and blurring only
+        # cost accuracy, so those images are left alone.
+        self.noise_sd = self.estimate_noise(gray)
+        if self.noise_sd < NOISE_BLUR_FROM:
+            return gray
+        k = 3 if self.noise_sd < NOISE_BLUR_5_FROM else 5
+        return cv2.GaussianBlur(gray, (k, k), 0)
+
     def detect(self, gray):
+        if self.denoise:
+            gray = self.smooth(gray)
         corners, ids, _ = self.detector.detectMarkers(gray)
         out = []
         if ids is None:
@@ -157,41 +186,39 @@ class ArucoDetector:
 
 class MarkerMap:
     """Puts observations in the map frame with the estimated pose and
-    averages repeated sightings. The pose must come from localisation.
+    combines repeated sightings. The pose must come from localisation.
+
+    Uses the median of the sightings rather than the mean: with a noisy
+    camera a few percent of poses come out with the facing turned by ~80 deg
+    (a flat marker's pose has two near solutions), and the median ignores them.
     """
 
     def __init__(self, min_hits=5):
         self.min_hits = min_hits
-        self._acc = {}  # id -> [wx, wy, wcos, wsin, wsum, n]
+        self._obs = {}  # id -> list of (x, y, yaw) in the map frame
 
     def add(self, obs, pose):
         px, py, pth = pose
         c, s = math.cos(pth), math.sin(pth)
         mx = px + c * obs.x - s * obs.y
         my = py + s * obs.x + c * obs.y
-        myaw = pth + obs.yaw
-
-        # closer sightings are more accurate, so weight them more
-        w = 1.0 / (1.0 + obs.dist ** 2)
-        a = self._acc.setdefault(obs.marker_id, [0.0, 0.0, 0.0, 0.0, 0.0, 0])
-        a[0] += w * mx
-        a[1] += w * my
-        a[2] += w * math.cos(myaw)
-        a[3] += w * math.sin(myaw)
-        a[4] += w
-        a[5] += 1
+        self._obs.setdefault(obs.marker_id, []).append((mx, my, pth + obs.yaw))
 
     def confirmed(self):
         res = {}
-        for mid, (sx, sy, sc, ss, sw, n) in self._acc.items():
-            if n < self.min_hits:
+        for mid, seen in self._obs.items():
+            if len(seen) < self.min_hits:
                 continue
+            xs, ys, yaws = zip(*seen)
+            # median angle around the mean direction, so it doesn't break at +-pi
+            ref = math.atan2(sum(map(math.sin, yaws)), sum(map(math.cos, yaws)))
+            off = float(np.median([math.atan2(math.sin(a - ref), math.cos(a - ref)) for a in yaws]))
             res[mid] = {
                 "room": ROOM_TABLE[mid],
-                "x": sx / sw,
-                "y": sy / sw,
-                "yaw": math.atan2(ss, sc),
-                "hits": n,
+                "x": float(np.median(xs)),
+                "y": float(np.median(ys)),
+                "yaw": math.atan2(math.sin(ref + off), math.cos(ref + off)),
+                "hits": len(seen),
             }
         return res
 

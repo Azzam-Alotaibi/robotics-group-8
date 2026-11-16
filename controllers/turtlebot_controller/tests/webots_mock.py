@@ -4,7 +4,9 @@ Just what aruco_eval needs: wheels and encoders, a camera that renders the
 markers from the true pose, and getSelf() to move the robot. Turns slip, so
 the encoders over-count like TurtleBot3 did in Webots. image_lag_steps delays
 the image to test the lag check. noise works like the Webots Camera field:
-gaussian noise with sd noise * 255 added to each colour channel.
+gaussian noise with sd noise * 255 added to each colour channel. levels(marker)
+can give (black, white, wall) grey levels per marker, to copy the lighting in
+Webots; otherwise markers are pure black and white on grey 150.
 """
 import math
 
@@ -129,8 +131,9 @@ class Sim:
 
     def __init__(self, robot, drive, mount, markers, board, texture_for,
                  width=640, height=480, fov=0.7854, timestep=32, slip=0.9, image_lag_steps=0,
-                 noise=0.0, seed=0):
+                 noise=0.0, seed=0, levels=None):
         self.robot, self.drive, self.mount = robot, drive, mount
+        self.levels = levels
         self.noise, self.rng = noise, np.random.default_rng(seed)
         self.markers, self.board, self.texture_for = markers, board, texture_for
         self.timestep, self.slip, self.image_lag_steps = timestep, slip, image_lag_steps
@@ -173,6 +176,17 @@ class Sim:
         cam = np.array([cx, cy, hc])
         img = np.full((self.camera.h, self.camera.w), 150, np.uint8)
         order = sorted(self.markers, key=lambda m: -math.hypot(m["x"] - cx, m["y"] - cy))
+        def project(corners):
+            pts = []
+            for p in corners:
+                d = p - cam
+                pc = np.array([d @ xc, d @ yc, d @ zc])
+                if pc[2] < 0.1:
+                    return None
+                q = self.K @ pc
+                pts.append(q[:2] / q[2])
+            return pts
+
         for m in order:
             fxn, fyn = m["facing"]
             right = np.array([-fyn, fxn, 0.0])   # viewer's right when facing the board
@@ -181,26 +195,26 @@ class Sim:
             h = self.board / 2
             corners = [c - h * right + h * up, c + h * right + h * up,
                        c + h * right - h * up, c - h * right - h * up]
-            pts = []
-            ok = True
-            for p in corners:
-                d = p - cam
-                pc = np.array([d @ xc, d @ yc, d @ zc])
-                if pc[2] < 0.1:
-                    ok = False
-                    break
-                q = self.K @ pc
-                pts.append(q[:2] / q[2])
+            pts = project(corners)
             # skip boards seen from behind
-            if not ok or (c - cam) @ np.array([fxn, fyn, 0.0]) > 0:
+            if pts is None or (c - cam) @ np.array([fxn, fyn, 0.0]) > 0:
                 continue
             tex = self.texture_for(m["id"])
+            border = 150
+            if self.levels is not None:
+                black, white, wall = self.levels(m)
+                tex = (black + (white - black) * (tex.astype(np.float32) / 255)).round().astype(np.uint8)
+                # a patch of wall around the board, at the wall's brightness
+                patch = project([c + 3 * (p - c) for p in corners])
+                if patch is not None:
+                    cv2.fillConvexPoly(img, np.round(np.array(patch)).astype(np.int32), int(wall))
+                border = int(wall)
             n = tex.shape[0]
             src = np.float32([[0, 0], [n, 0], [n, n], [0, n]])
             hom = cv2.getPerspectiveTransform(src, np.float32(pts))
             # blend edges into the background, a black border breaks the white margin
             warped = cv2.warpPerspective(tex, hom, (self.camera.w, self.camera.h),
-                                         flags=cv2.INTER_AREA, borderValue=150)
+                                         flags=cv2.INTER_AREA, borderValue=border)
             mask = cv2.warpPerspective(np.full((n, n), 255, np.uint8), hom,
                                        (self.camera.w, self.camera.h))
             img[mask > 0] = warped[mask > 0]

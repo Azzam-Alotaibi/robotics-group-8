@@ -3,9 +3,11 @@
 First checks that the mock adds noise the way the Webots Camera `noise` field
 does (sd noise * 255 per colour channel, which comes out as about 0.67 of
 that after the grey conversion). Then runs the Pioneer3dx evaluation plan
-(11 doors x 2 turn rates, wheels not slipping) at each noise level and prints
-the same numbers as analyse_door_scans.py. These are offline numbers; the
-Webots runs are the ones to report.
+(11 doors x 2 turn rates, wheels not slipping) at each noise level, with and
+without the detector's denoising, and prints the same numbers as
+analyse_door_scans.py. Markers are drawn as bright or dark as they came out in
+Webots, since half the doors are in the shade there. These are offline
+numbers; the Webots runs are the ones to report.
 
 Run from the controller folder:
     python tests/test_camera_noise.py [noise levels...]
@@ -33,6 +35,15 @@ LEVELS = [0.0, 0.05, 0.10, 0.15, 0.20]
 # BGR to grey weights 0.114, 0.587, 0.299 on independent channels
 GREY_SD = math.sqrt(0.114 ** 2 + 0.587 ** 2 + 0.299 ** 2)
 
+# Grey levels (black cells, white margin, wall next to it) measured on the
+# noise-free Webots images in logs/snaps: markers facing -x are in the light,
+# the ones facing +x and -y in the shade.
+LIT, SHADE = (27, 208, 181), (12, 77, 63)
+
+
+def lighting(marker):
+    return LIT if marker["facing"][0] < -0.5 else SHADE
+
 
 def make_repo(tmp, noise):
     for sub in ("controllers/turtlebot_controller", "controllers/aruco_eval", "tools", "worlds/textures"):
@@ -52,25 +63,28 @@ def make_repo(tmp, noise):
 
 
 def check_noise_model():
-    """Noise on a flat grey image, as perception sees it after webots_gray."""
+    """Noise on a flat grey image, as perception sees it after webots_gray,
+    and the detector's estimate of it."""
     fails = 0
     sys.path.insert(0, os.path.join(REPO, "controllers/turtlebot_controller"))
-    from aruco_rooms import webots_gray
+    from aruco_rooms import ArucoDetector, webots_gray
     sys.path.pop(0)
-    for noise in (0.05, 0.10, 0.20):
+    for noise in (0.0, 0.05, 0.10, 0.20):
         sim = webots_mock.Sim(ROBOT, DRIVE, (0.14, 0, 0.35), [], 0.2, None, fov=1.0472, noise=noise)
         sim.camera.enable(sim.timestep)
         sim.advance()
         grey = webots_gray(sim.camera).astype(float)
         sd, want = grey.std(), GREY_SD * noise * 255
-        ok = abs(sd - want) < 0.05 * want and abs(grey.mean() - 150) < 0.5
+        est = ArucoDetector.estimate_noise(grey.astype(np.uint8))
+        ok = (abs(sd - want) <= 0.05 * want and abs(est - sd) <= 0.05 * sd + 0.5
+              and abs(grey.mean() - 150) < 0.5)
         fails += not ok
-        print(f"noise {noise:.2f}: grey sd {sd:.2f} (expected {want:.2f}), mean {grey.mean():.1f}  "
-              f"{'ok' if ok else 'FAIL'}")
+        print(f"noise {noise:.2f}: grey sd {sd:.2f} (expected {want:.2f}), detector estimate {est:.2f}, "
+              f"mean {grey.mean():.1f}  {'ok' if ok else 'FAIL'}")
     return fails
 
 
-def run_level(noise):
+def run_level(noise, denoise=True):
     tmp = tempfile.mkdtemp()
     stem = make_repo(tmp, noise)
     truth = json.load(open(os.path.join(tmp, stem + "_markers.json")))
@@ -80,9 +94,12 @@ def run_level(noise):
     for mod in ("controller", "room_perception", "aruco_rooms"):
         sys.modules.pop(mod, None)
     import room_perception
+    import aruco_rooms
+    if not denoise:
+        aruco_rooms.ArucoDetector.smooth = lambda self, gray: gray
     mount = room_perception.CAMERA_MOUNTS[ROBOT]
     sim = webots_mock.Sim(ROBOT, DRIVE, mount, truth["markers"], 0.15 * 512 / 384, tex.__getitem__,
-                          fov=1.0472, slip=1.0, noise=noise, seed=1)
+                          fov=1.0472, slip=1.0, noise=noise, seed=1, levels=lighting)
     sys.modules["controller"] = webots_mock.make_module(sim)
     spec = importlib.util.spec_from_file_location("aruco_eval", os.path.join(tmp, "controllers/aruco_eval/aruco_eval.py"))
     mod = importlib.util.module_from_spec(spec)
@@ -111,16 +128,18 @@ def main():
     levels = [float(a) for a in sys.argv[1:]] or LEVELS
     fails = check_noise_model()
     print()
-    print("noise  rate  doors  wrong  recall  false pos  pos err med/p95/max cm  facing err max deg  "
-          "map err max cm / deg")
-    for noise in levels:
-        meta, out = run_level(noise)
-        fails += meta.get("camera_noise") != noise
-        for rate, s in out:
-            print(f"{noise:5.2f}  {rate:4.1f}  {s['confirmed']:2d}/{s['doors']:<2d}  {s['wrong_rooms']:5d}  "
-                  f"{s['recall']:6.3f}  {s['false_pos']:9d}  "
-                  f"{s['pos_err_med_cm']:5.2f} / {s['pos_err_p95_cm']:5.2f} / {s['pos_err_max_cm']:5.2f}"
-                  f"    {s['yaw_err_max_deg']:15.1f}  {s['map_err_max_cm']:9.2f} / {s['map_yaw_err_max_deg']:4.1f}")
+    print("denoise  noise  rate  doors  wrong  recall  false pos  pos err med/p95/max cm  "
+          "facing err max deg  map err max cm / deg")
+    for denoise in (False, True):
+        for noise in levels:
+            meta, out = run_level(noise, denoise)
+            fails += meta.get("camera_noise") != noise
+            for rate, s in out:
+                print(f"{'on' if denoise else 'off':>7}  {noise:5.2f}  {rate:4.1f}  "
+                      f"{s['confirmed']:2d}/{s['doors']:<2d}  {s['wrong_rooms']:5d}  "
+                      f"{s['recall']:6.3f}  {s['false_pos']:9d}  "
+                      f"{s['pos_err_med_cm']:5.2f} / {s['pos_err_p95_cm']:5.2f} / {s['pos_err_max_cm']:5.2f}"
+                      f"    {s['yaw_err_max_deg']:15.1f}  {s['map_err_max_cm']:9.2f} / {s['map_yaw_err_max_deg']:4.1f}")
     print(f"\n{fails} failures (noise model and logging only; the table is the result)")
     return 1 if fails else 0
 
