@@ -1,0 +1,124 @@
+# Grid Markov localisation
+
+## Current status
+
+The fixed-map histogram filter, sensor-log replay and synthetic evaluation are implemented.
+Nine automated tests pass on Python 3.11.5 / NumPy 1.24.3.
+Five synthetic known-map trials produced position RMSE of 0.062-0.069 m,
+compared with 0.083-0.125 m for biased odometry alone. These are small component
+tests, not factory or SLAM results. The route is aligned with heading bins, so
+near-zero synthetic heading error must not be presented as general accuracy.
+
+The Webots R2025a known-map component test passed on 16 November 2026:
+79 timestamp-matched estimates, zero unmatched estimates, zero elevated-contact
+steps and 2.462 m maximum displacement from the start. Position RMSE was
+0.0702 m; clean encoder odometry alone achieved 0.0119 m. Thus this run verifies
+the live sensor/controller path, not an improvement over clean odometry.
+The 0.2 m grid quantises the reported pose. Full-factory performance and the
+frozen-SLAM-map handoff remain unvalidated. Initial PROTO download failures
+were resolved by granting network access. Webots also emitted clipboard,
+window-geometry and OpenGL warnings; visual appearance was not verified.
+Existing controllers, scenes and teammates' assets are unchanged.
+
+## Run locally
+
+From the project root, using a Python interpreter with NumPy:
+
+```powershell
+python -m pip install -r requirements-localisation.txt
+python scripts/test_localisation.py
+python scripts/evaluate_localisation.py
+python scripts/configure_localisation_python.py
+```
+
+On Ahmed's computer the tested interpreter is `C:\Users\Ahmed\anaconda3\python.exe`.
+The configuration script writes ignored, machine-specific runtime.ini files for
+the two new controllers only. Then open `worlds/localisation_test.wbt` in Webots.
+This separate known-map test automatically drives an L-shaped route and stops.
+Its supervisor records ground truth independently and sends nothing to the robot.
+Results should appear in `logs/localisation_webots_summary.json`. The evaluator
+quits Webots after 34 simulated seconds. Do not use this test configuration on
+the factory: its map and starting pose belong only to the small test scene.
+
+## Interface for Azzam
+
+Export the frozen SLAM occupancy map as JSON:
+
+```json
+{
+  "schema_version": 1,
+  "frame": "map",
+  "resolution_m": 0.2,
+  "origin_xy_m": [0.0, 0.0],
+  "origin_yaw_rad": 0.0,
+  "row_order": "bottom_to_top",
+  "data": [[1, 1, 1], [1, 0, 1], [1, 1, 1]]
+}
+```
+
+Rows increase with map y; columns increase with x. Origin is the bottom-left
+cell corner. Values are probabilities 0..1, or -1 for unknown. Convert integer
+0..100 occupancy values before export. Free <=0.35, occupied >=0.65.
+Rotated map origins must be resampled. Provide the final estimated robot pose
+and its uncertainty in this same frame. Do not substitute factory geometry or
+simulator pose for the learned map or SLAM handoff.
+
+```python
+from localisation import GridMap, GridMarkov, relative_motion
+filter = GridMarkov(GridMap.load("maps/frozen_slam.json"))
+filter.initialise(slam_pose, position_sigma_m=0.35, heading_sigma_rad=0.25)
+filter.predict(*relative_motion(previous_odometry, current_odometry))
+filter.correct(ranges, ray_angles, min_range, max_range, sensor_pose=(0, 0, 0))
+pose = filter.estimate()
+```
+
+Odometry poses can remain in Letian's initial-robot frame: relative_motion
+converts consecutive poses to a previous-body-frame displacement. The filter
+itself stays in the map frame. Ray angles are CCW from sensor forward +x;
+sensor_pose is the planar sensor mount relative to the robot.
+
+The standalone `grid_localisation` controller uses native LiDAR point-cloud
+coordinates to obtain ray angles. It retains wheel geometry and device names
+from Letian's controller, but is a separate implementation. It logs estimates
+and supports manual driving when known_map_test_only is false. For final team
+integration import the filter into the shared controller and keep one wheel
+command owner. Avoid running two controllers against the same robot devices.
+
+## Replay existing recordings
+
+```powershell
+python scripts/replay_localisation.py --log data/samples/RECORDING.jsonl --map maps/frozen_slam.json --output logs/replay.jsonl --initial-pose X Y YAW --angle-convention bin-centres
+```
+
+The map must correspond to the recorded environment. The initial pose refers
+to the first recorded sample. Old sample logs are from Letian's small room,
+not the factory. Legacy logs lack exact ray angles: explicitly choose and
+validate bin-centres or endpoints against a known wall. Replay refuses to
+overwrite an existing output. Invalid/null/max-range readings are ignored.
+
+## Algorithm and limitations
+
+Belief is a normalised dense grid over x, y and heading. Prediction distributes
+motion between neighbouring cells and heading bins, adds separable Gaussian
+uncertainty and removes occupied/unknown pose cells. Heading wraps; spatial
+boundaries do not. Correction uses a hit/random mixture and an eight-neighbour
+obstacle-distance field, accumulating weights in log space. The output is the
+highest-probability pose, plus peak probability and entropy. A multimodal
+belief can remain ambiguous; the reported pose is not a guarantee of safety.
+
+The endpoint likelihood model does not ray-trace occlusion. The distance field
+is a chamfer approximation. Spatial/angular resolution limits accuracy, and
+frequent fractional motion updates can introduce numerical diffusion. Sensor
+updates are gated by motion to avoid repeatedly counting stationary scans.
+No kidnapped-robot recovery, navigation or SLAM is claimed. Global uniform
+initialisation exists but is not validated on the full factory.
+
+Dense filtering is expensive on the 112 x 56 m factory. A two-million-state
+guard rejects oversized configurations. Agree a suitable cropped map or
+coarser resolution before full integration; do not silently drop map regions.
+Unknown space is excluded from robot hypotheses. Deliberate sensor noise is
+currently exercised in synthetic tests, not added to the team's factory.
+
+This directory was downloaded as ZIP. It has no Git history or configured
+remote. No commits or pushes were made. Use a proper checkout of Ahmed's branch
+before publishing, and preserve the original contributors' history.
