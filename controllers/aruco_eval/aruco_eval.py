@@ -1,7 +1,8 @@
 """Door scan test for the ArUco perception, on TurtleBot3 or Pioneer3dx.
 
 Goes to each door in the scan plan (from place_markers.py --eval) and turns on
-the spot so both door markers pass the camera, once per turn rate.
+the spot so both door markers pass the camera, once per turn rate. A plan made
+with --pass drives straight past each door instead, once per speed.
 Supervisor is only used here to move the robot and log the true pose;
 perception still only gets the camera image and odometry.
 
@@ -111,7 +112,8 @@ def main():
            "mount": CAMERA_MOUNTS[robot_name],
            "min_side_px": perception.detector.min_side_px, "drive": drive})
     print("aruco_eval:", perception.describe())
-    print(f"aruco_eval: {len(plan['scans'])} doors x {len(plan['rates'])} rates, log {log_path}")
+    print(f"aruco_eval: {len(plan['scans'])} doors x {len(plan.get('speeds', plan.get('rates')))} "
+          f"{'speeds' if 'speeds' in plan else 'rates'}, log {log_path}")
 
     step_no = 0
 
@@ -123,8 +125,11 @@ def main():
             sys.exit(0)
         step_no += 1
 
+    passing = "speeds" in plan
+    values = plan["speeds"] if passing else plan["rates"]
+    unit = "m/s" if passing else "rad/s"
     run = 0
-    for rate in plan["rates"]:
+    for rate in values:
         for scan in plan["scans"]:
             run += 1
             # move to the start pose and let the robot settle
@@ -142,22 +147,30 @@ def main():
             prev_l, prev_r = enc_l.getValue(), enc_r.getValue()
             perception.reset()
             write({"type": "scan", "run": run, "room": scan["room"], "door": scan["door"],
-                   "rate": rate, "step": step_no, "time": sup.getTime(),
+                   "kind": "pass" if passing else "turn", "rate": rate, "unit": unit,
+                   "step": step_no, "time": sup.getTime(),
                    "start_true": true_pose(me), "plan": scan})
 
             # direction from the camera to each door marker, to save one image of each
             mx, my = true_pose(me)[:2]
             snaps = {}
-            if rate == plan["rates"][0]:
+            if not passing and rate == values[0]:
                 for m in truth:
                     if m["door"] == scan["door"]:
                         snaps[m["id"]] = math.atan2(m["y"] - my, m["x"] - mx)
 
-            # turn clockwise on the spot
-            wheel = rate * drive["axle"] / 2 / drive["radius"]
-            left.setVelocity(wheel)
-            right.setVelocity(-wheel)
-            n_steps = int(math.ceil(scan["sweep"] / rate * 1000 / timestep))
+            if passing:
+                # straight past the door at `rate` m/s
+                wheel = rate / drive["radius"]
+                left.setVelocity(wheel)
+                right.setVelocity(wheel)
+                n_steps = int(math.ceil(scan["length"] / rate * 1000 / timestep))
+            else:
+                # turn clockwise on the spot
+                wheel = rate * drive["axle"] / 2 / drive["radius"]
+                left.setVelocity(wheel)
+                right.setVelocity(-wheel)
+                n_steps = int(math.ceil(scan["sweep"] / rate * 1000 / timestep))
             for _ in range(n_steps):
                 step()
                 l, r = enc_l.getValue(), enc_r.getValue()
@@ -188,7 +201,7 @@ def main():
                                    "off_marker_deg": math.degrees(wrap(tth - bearing))})
                             del snaps[mid]
                     if upd.new_door_room:
-                        print(f"  run {run} {scan['door']} @ {rate} rad/s: at door of {upd.new_door_room}")
+                        print(f"  run {run} {scan['door']} @ {rate} {unit}: at door of {upd.new_door_room}")
 
             left.setVelocity(0.0)
             right.setVelocity(0.0)

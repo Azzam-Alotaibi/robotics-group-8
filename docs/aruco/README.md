@@ -165,6 +165,15 @@ python3 tools/place_markers.py --robot pioneer3dx --base /tmp/base_pioneer3dx.wb
 python3 tools/analyse_door_scans.py logs/aruco_eval_turtlebot3_<time>.jsonl logs/aruco_eval_pioneer3dx_<time>.jsonl --out results/aruco
 ```
 
+`--standoff D` moves the turn start to D m from the wall (capped at half the
+free space in front of the door; the plan records the distance used).
+`--pass D` plans straight drives instead: parallel to the wall, D m out, from
+3.5 m before the door centre to 3.5 m after it, at 0.3 and then 0.6 m/s. The
+frame timing check in the analysis only uses turns: on straight drives the
+detector's small range bias points partly along the motion, so an earlier pose
+can look better than the right one (on the stand-in, where the timing is right
+by construction, the best lag went from 0 to 2 as the bias was increased).
+
 Several worlds can also be run one after another from a terminal (macOS path
 shown); with `ARUCO_EVAL_QUIT=1` the controller quits Webots when it is done:
 

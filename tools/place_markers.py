@@ -3,7 +3,8 @@
 Rooms and doors come from plant_layout.json, walls from the base world (which
 isn't changed). Two markers per door, one each side at camera height, with
 different ids for the same room. The robot only gets marker_ids.json.
---eval also sets up the aruco_eval controller and writes a scan plan.
+--eval also sets up the aruco_eval controller and writes a scan plan: turns
+in place in front of each door, or with --pass, straight drives past them.
 
     python tools/place_markers.py --robot pioneer3dx --base <world> --out worlds/<name>.wbt [--eval]
 """
@@ -131,6 +132,27 @@ def scan_start(walls, door, normal, standoff, radius, wall_thick):
             "wall_clearance": round(clear, 3)}, None
 
 
+def pass_start(walls, door, normal, dist, length, radius):
+    """Straight drive past a door, parallel to the wall, or None and the reason.
+
+    The line is `dist` m out from the wall centre line and runs `length` m
+    either side of the door centre, in the same direction as the turn scans
+    start facing. Every point on it has to clear the walls.
+    """
+    nx, ny = normal
+    cx, cy = door_centre(door)
+    tx, ty = ny, -nx
+    x0, y0 = cx + nx * dist - tx * length, cy + ny * dist - ty * length
+    n = int(round(2 * length / 0.05))
+    clear = min(min(point_box_dist(x0 + tx * 0.05 * k, y0 + ty * 0.05 * k, w) for w in walls)
+                for k in range(n + 1))
+    if clear < radius + 0.05:
+        return None, f"path {dist:.2f} m out comes {clear:.2f} m from a wall"
+    return {"kind": "pass", "x": round(x0, 4), "y": round(y0, 4),
+            "start_yaw": round(math.atan2(ty, tx), 6), "length": round(2 * length, 3),
+            "standoff": round(dist, 3), "wall_clearance": round(clear, 3)}, None
+
+
 def robot_block(world_text, robot):
     m = ROBOT_RE.search(world_text)
     if not m:
@@ -192,6 +214,11 @@ def main():
     ap.add_argument("--robot-pose", nargs=3, type=float, metavar=("X", "Y", "YAW"))
     ap.add_argument("--eval", action="store_true", help="set up the aruco_eval controller and a scan plan")
     ap.add_argument("--standoff", type=float, default=1.5, help="scan distance from the wall centre line")
+    ap.add_argument("--pass", dest="pass_dist", type=float,
+                    help="plan straight drives past the doors this far from the wall centre line, "
+                         "instead of turns")
+    ap.add_argument("--pass-length", type=float, default=3.5,
+                    help="how far the drive runs on each side of the door centre")
     args = ap.parse_args()
     if not 0.0 <= args.noise <= 1.0:
         sys.exit("--noise must be between 0 and 1")
@@ -241,7 +268,14 @@ def main():
                 markers.append({"id": len(markers), "room": room["code"], "door": door["code"],
                                 "side": side, "wall": wall, "x": round(x, 4), "y": round(y, 4),
                                 "z": height, "yaw": round(yaw, 6), "facing": [nx, ny]})
-            if args.eval:
+            if args.eval and args.pass_dist is not None:
+                start, why = pass_start(walls, door, (nx, ny), args.pass_dist, args.pass_length,
+                                        ROBOTS[args.robot]["radius"])
+                if start is None:
+                    skipped.append((door["code"], why))
+                else:
+                    scans.append({"room": room["code"], "door": door["code"], **start})
+            elif args.eval:
                 start, why = scan_start(walls, door, (nx, ny), args.standoff,
                                         ROBOTS[args.robot]["radius"], thick)
                 if start is None:
@@ -276,8 +310,13 @@ def main():
         json.dump({str(m["id"]): m["room"] for m in markers}, f, indent=1)
     if args.eval:
         with open(stem + "_scans.json", "w") as f:
-            json.dump({"world": args.out, "robot": args.robot, "camera_noise": args.noise,
-                       "rates": [0.5, 1.0], "settle_s": 1.0, "scans": scans}, f, indent=1)
+            plan = {"world": args.out, "robot": args.robot, "camera_noise": args.noise,
+                    "settle_s": 1.0, "scans": scans}
+            if args.pass_dist is not None:
+                plan["speeds"] = [0.3, 0.6]   # m/s
+            else:
+                plan["rates"] = [0.5, 1.0]    # rad/s
+            json.dump(plan, f, indent=1)
     write_textures(os.path.join(os.path.dirname(args.out) or ".", "textures"),
                    ids=[m["id"] for m in markers])
 
@@ -288,7 +327,7 @@ def main():
         print(f"id {m['id']:2d}  {m['room']:<4} {m['door']:<22} {m['side']:<4} "
               f"({m['x']:.3f}, {m['y']:.3f}, {m['z']:.2f})  facing {m['facing']}  on {m['wall']}")
     if args.eval:
-        print(f"{len(scans)} door scans planned")
+        print(f"{len(scans)} door {'passes' if args.pass_dist is not None else 'scans'} planned")
         for s in scans:
             print(f"  {s['door']:<22} start ({s['x']:.2f}, {s['y']:.2f}) yaw "
                   f"{math.degrees(s['start_yaw']):6.1f} deg, {s['standoff']:.2f} m out, "

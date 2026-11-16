@@ -98,10 +98,10 @@ def make_repo(tmp):
     json.dump(LAYOUT, open(os.path.join(tmp, "docs/factory_scene/plant_layout.json"), "w"))
 
 
-def run_robot(tmp, robot, image_lag_steps=0, rates=None, mount_error=0.0):
+def run_robot(tmp, robot, image_lag_steps=0, rates=None, mount_error=0.0, extra=()):
     world = f"worlds/eval_{robot}.wbt"
     subprocess.run([sys.executable, "tools/place_markers.py", "--robot", robot,
-                    "--base", f"worlds/base_{robot}.wbt", "--out", world, "--eval"],
+                    "--base", f"worlds/base_{robot}.wbt", "--out", world, "--eval", *extra],
                    cwd=tmp, check=True, capture_output=True)
     plan_path = os.path.join(tmp, f"worlds/eval_{robot}_scans.json")
     if rates:
@@ -194,6 +194,22 @@ def main():
     ok = best == 2
     failures += not ok
     print(f"delayed images: best lag {best} (expected 2)  {'ok' if ok else 'FAIL'}")
+
+    # straight passes: the robot has to follow the planned line and the log has
+    # to analyse; how many markers get seen is the experiment, not checked here
+    for dist in (0.75, 1.0):
+        path = run_robot(tmp, "pioneer3dx", extra=("--pass", str(dist)))
+        meta, rows, _ = ana.analyse(path)
+        plan = json.load(open(os.path.join(tmp, meta["plan"])))
+        ok = (len(rows) == 2 * len(plan["scans"]) == 4 and all(r["kind"] == "pass" for r in rows)
+              and max(r["drift_m"] for r in rows) < 0.01
+              and all(abs(r["travelled_m"] - 7.0) < 0.1 for r in rows)
+              and all(r["standoff"] == dist for r in rows))
+        failures += not ok
+        print(f"pass {dist} m out: {len(rows)} runs, off line max {max(r['drift_m'] for r in rows) * 100:.2f} cm, "
+              f"drove {min(r['travelled_m'] for r in rows):.2f} m, detectable frames "
+              f"{sum(r['detectable'] for r in rows)}, detected {sum(r['detected'] for r in rows)}, "
+              f"doors confirmed {sum(r['confirmed'] for r in rows)}/{len(rows)}  {'ok' if ok else 'FAIL'}")
 
     # camera 2 cm further forward than assumed: markers should look ~2 cm closer
     # (frames differ from the clean run, so leave room for the detector spread)

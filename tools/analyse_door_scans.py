@@ -1,4 +1,5 @@
-"""Turns aruco_eval logs into numbers per robot, camera noise and turn rate.
+"""Turns aruco_eval logs into numbers per robot, camera noise, scan kind
+(turn in place or straight pass) and turn rate or speed.
 
     python tools/analyse_door_scans.py <logs...> --out results/aruco
 
@@ -144,7 +145,11 @@ def analyse(path):
                 if m is None:
                     false_pos += 1
                     continue
-                for lag in range(every):
+                # timing check on turns only: when driving straight the detector's
+                # small range bias points partly along the motion, and an earlier
+                # pose cancels some of it (tested on the stand-in, where lag 0 is
+                # true by construction: best lag went 0, 1, 2 as the bias grew)
+                for lag in range(every if scan.get("kind", "turn") == "turn" else 0):
                     p = steps.get(f["step"] - lag)
                     if p is not None:
                         wx, wy = to_world(p["true"], o["x"], o["y"])
@@ -170,8 +175,19 @@ def analyse(path):
                 map_yaw_err.append(abs(math.degrees(wrap(got["yaw"] - true_yaw))))
 
         start, end = scan["start_true"], run["end"]["end_true"]
+        kind = scan.get("kind", "turn")
+        if kind == "pass":
+            # how far the robot strayed from the planned straight line
+            p = scan["plan"]
+            c, s_ = math.cos(p["start_yaw"]), math.sin(p["start_yaw"])
+            drift = max(abs(-s_ * (st["true"][0] - p["x"]) + c * (st["true"][1] - p["y"]))
+                        for st in steps.values())
+        else:
+            drift = math.hypot(end[0] - start[0], end[1] - start[1])
         out.append({
-            "robot": meta["robot"], "rate": scan["rate"], "door": scan["door"], "room": room,
+            "robot": meta["robot"], "kind": kind, "rate": scan["rate"],
+            "unit": scan.get("unit", "rad/s"), "standoff": scan["plan"]["standoff"],
+            "door": scan["door"], "room": room,
             "confirmed": room in confirmed, "wrong_rooms": sum(1 for c in confirmed if c != room),
             "confirm_heading_deg": conf_heading,
             "detectable": detectable, "detected": detected, "extra": extra, "false_pos": false_pos,
@@ -179,10 +195,12 @@ def analyse(path):
             "map_markers": len(map_err), "door_markers": len(door_ids), "map_err": map_err,
             "map_yaw_err": map_yaw_err,
             "odom_heading_err_deg": abs(math.degrees(wrap(run["end"]["end_odom"][2] - end[2]))),
+            "odom_pos_err_m": math.hypot(run["end"]["end_odom"][0] - end[0], run["end"]["end_odom"][1] - end[1]),
+            "travelled_m": math.hypot(end[0] - start[0], end[1] - start[1]),
             "turned_deg": abs(math.degrees(sum(
                 wrap(steps[k]["true"][2] - steps[k - 1]["true"][2])
                 for k in sorted(steps) if k - 1 in steps))),
-            "drift_m": math.hypot(end[0] - start[0], end[1] - start[1]),
+            "drift_m": drift,
         })
     lag_med = {lag: statistics.median(v) for lag, v in lag_err.items() if v}
     meta["bias"] = {
@@ -214,6 +232,7 @@ def summarise(rows):
         "map_err_med_cm": pct(me, 0.5) * 100, "map_err_max_cm": max(me) * 100 if me else float("nan"),
         "map_yaw_err_max_deg": max(mye) if mye else float("nan"),
         "odom_heading_err_med_deg": pct([r["odom_heading_err_deg"] for r in rows], 0.5),
+        "odom_pos_err_med_cm": pct([r["odom_pos_err_m"] for r in rows], 0.5) * 100,
         "max_drift_cm": max(r["drift_m"] for r in rows) * 100,
     }
 
@@ -234,21 +253,26 @@ def main():
             r["noise"] = noise
         print(f"{os.path.basename(path)}: {meta['robot']}, camera noise {noise}, {len(rows)} runs, "
               f"perception error by step lag (median cm): "
-              + ", ".join(f"{k}: {v * 100:.1f}" for k, v in sorted(lag_med.items()))
-              + f"  -> best lag {best}")
+              + (", ".join(f"{k}: {v * 100:.1f}" for k, v in sorted(lag_med.items()))
+                 + f"  -> best lag {best}" if lag_med else "only checked on turn runs"))
         if best not in (0, None):
             print(f"  WARNING: images match the pose {best} steps earlier; frame timing is off")
         b = meta["bias"]
         print(f"  mean signed error: forward {b['forward_cm']:+.2f} cm, range {b['range_cm']:+.2f} cm "
               f"(sd {b['range_sd_cm']:.2f}); body pitch median {b['pitch_med_deg']:+.2f} deg (nose up +), "
               f"camera mount used {tuple(round(v, 4) for v in meta['mount'])}")
-        for rate in sorted({r["rate"] for r in rows}):
-            s = summarise([r for r in rows if r["rate"] == rate])
-            summary.append({"robot": meta["robot"], "noise": noise, "rate": rate, **s})
+        for kind, rate in sorted({(r["kind"], r["rate"]) for r in rows}):
+            sel = [r for r in rows if r["kind"] == kind and r["rate"] == rate]
+            summary.append({"robot": meta["robot"], "noise": noise, "kind": kind, "rate": rate,
+                            "unit": sel[0]["unit"],
+                            "standoff_m": statistics.median(r["standoff"] for r in sel),
+                            **summarise(sel)})
 
-    cols = ["robot", "noise", "rate", "doors", "confirmed", "wrong_rooms", "recall", "false_pos",
+    cols = ["robot", "noise", "kind", "rate", "unit", "standoff_m", "doors", "confirmed", "wrong_rooms",
+            "detectable_frames", "recall", "false_pos",
             "pos_err_med_cm", "pos_err_p95_cm", "yaw_err_med_deg", "yaw_err_max_deg",
-            "mapped", "map_err_med_cm", "map_err_max_cm", "map_yaw_err_max_deg", "odom_heading_err_med_deg", "max_drift_cm"]
+            "mapped", "map_err_med_cm", "map_err_max_cm", "map_yaw_err_max_deg",
+            "odom_heading_err_med_deg", "odom_pos_err_med_cm", "max_drift_cm"]
     print()
     print(" | ".join(cols))
     for s in summary:
@@ -256,12 +280,15 @@ def main():
 
     flagged = [r for r in all_rows if r["drift_m"] > 0.05]
     for r in flagged:
-        print(f"WARNING: {r['robot']} {r['door']} @ {r['rate']}: robot moved {r['drift_m']:.2f} m "
-              f"while turning (collision?), check this run")
+        what = "off its line" if r["kind"] == "pass" else "while turning"
+        print(f"WARNING: {r['robot']} {r['door']} @ {r['rate']} {r['unit']}: robot moved {r['drift_m']:.2f} m "
+              f"{what} (collision?), check this run")
     missed = [r for r in all_rows if not r["confirmed"]]
     for r in missed:
-        print(f"not confirmed: {r['robot']} {r['door']} @ {r['rate']} rad/s "
-              f"({r['detected']}/{r['detectable']} detectable frames detected, turned {r['turned_deg']:.0f} deg)")
+        moved = (f"drove {r['travelled_m']:.1f} m" if r["kind"] == "pass"
+                 else f"turned {r['turned_deg']:.0f} deg")
+        print(f"not confirmed: {r['robot']} {r['kind']} {r['door']} @ {r['rate']} {r['unit']} "
+              f"({r['detected']}/{r['detectable']} detectable frames detected, {moved})")
 
     if args.out:
         os.makedirs(args.out, exist_ok=True)
