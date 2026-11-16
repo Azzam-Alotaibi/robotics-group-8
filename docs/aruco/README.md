@@ -332,11 +332,53 @@ measured in Webots. Without blurring it gives 10 and 7 doors at 0.15 and 4 and
 3 at 0.20 (Webots: 10 and 7, 3 and 3), with blurring 11/11 at every level.
 `test_room_entry.py 0.1` and `0.2` give all 44 entries and exits on both robots.
 
+### Distance from the wall and driving past (Pioneer3dx, no noise)
+
+Logs `results/aruco/logs/aruco_eval_pioneer3dx_20261116_154135` (turns, 1.5 m),
+`160614` (turns, 1.0 m), `160625`, `160647`, `161604` (passes 0.75, 1.0 and
+1.5 m out); tables in `results/aruco/motion/`. Distances are from the wall
+centre line. SEC was left out of the passes: a straight line past its door
+runs into another wall.
+
+| scan | out | rate or speed | doors confirmed | detectable frames | position error p95 | map error max |
+|---|---|---|---|---|---|---|
+| turn | 1.5 m | 0.5 / 1.0 rad/s | 11/11, 11/11 | 196, 99 | 1.04, 1.05 cm | 1.45, 1.51 cm |
+| turn | 1.0 m | 0.5 / 1.0 rad/s | 11/11, 11/11 | 192, 98 | 0.46, 0.52 cm | 0.98, 1.06 cm |
+| pass | 0.75 m | 0.3 / 0.6 m/s | 10/10, 10/10 | 47, 22 | 2.33, 2.34 cm | 0.92, 2.17 cm |
+| pass | 1.0 m | 0.3 / 0.6 m/s | 10/10, 10/10 | 53, 22 | 2.32, 1.55 cm | 1.47, 2.78 cm |
+| pass | 1.5 m | 0.3 / 0.6 m/s | 0/10, 0/10 | 0, 0 | - | - |
+
+No wrong rooms in any run. On passes the robot also confirmed the next door
+along the corridor 4 times (2 per speed, at both 0.75 and 1.0 m); those doors
+were in view, so they are counted separately and not as wrong rooms.
+
+- Turning in place works at both distances; 1.0 m halves the position error
+  (bigger markers in the image).
+- Driving past works up to 1.0 m from the wall. At 0.6 m/s there are only
+  about 2 detectable frames per run (22 over 10 doors), and confirming a door
+  needs 2 frames in a row, so there is no margin; 0.3 m/s gives about 5.
+- At 1.5 m out, the middle of these 3 m corridors, nothing was detected. The
+  markers are then 1.41 m to the side, so they only enter the 60 deg field of
+  view from about 2.44 m ahead, 2.8 m away, where they are under the 42 px
+  limit (about 2.0 m on this camera). At 1.0 m out the same sum gives 1.8 m,
+  just inside.
+- Pioneer3dx odometry over the 7 m drives was off by 0.4-0.6 cm (median) and
+  under 0.001 deg; the robot stayed within 0.01 cm of the planned line.
+- The corridors here are about 3 m wide, so a 2.0 m standoff is not possible:
+  `--standoff 2.0` was capped at 1.5 m for every door but SEC.
+
+So the robot should either stop in front of a door (1.0-1.5 m out) and turn
+through it, or drive past at most 1.0 m from the wall, slowly. Driving down the
+middle of the corridor does not see the doors.
+
 ## Known limits
 
-- Only in-place turns at the door were evaluated in Webots. Whether markers
-  are picked up while driving past a door, and odometry while driving, have
-  not been measured.
+- Driving past was only tested in straight lines parallel to the wall, with
+  no camera noise. Paths that curve towards a door, and passes with noise,
+  are not covered.
+- The `other_doors` count in the analysis assumes a confirmed room whose
+  markers were in view was seen correctly; a misread id that happens to name a
+  door also in view would not be caught.
 - Camera noise was the only sensor noise tested. The blur thresholds were set
   from these Webots images; a different camera or lighting may need them
   checked again (`noise_sd` is logged per frame).
