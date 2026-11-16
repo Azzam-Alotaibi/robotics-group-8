@@ -16,12 +16,17 @@ and the plant layout are used only to build the world and to evaluate.
 
 ## Dependencies
 
-`opencv-python` (5.0, which includes `cv2.aruco`) and `numpy`, installed into the
-Python interpreter Webots runs controllers with:
+`opencv-python` (4.10 or later; tested with 4.10 and 5.0) and `numpy`, listed in
+`requirements.txt` at the repository root. Install them into the Python
+interpreter Webots runs controllers with:
 
 ```bash
-python3 -m pip install opencv-python numpy
+python3 -m pip install -r requirements.txt
 ```
+
+Keep only one OpenCV package in that interpreter: `opencv-python`,
+`opencv-contrib-python` and the `-headless` variants all install the same `cv2`
+module and break each other if mixed. Any one of them works here.
 
 ## Using it from a controller
 
