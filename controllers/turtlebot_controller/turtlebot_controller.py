@@ -151,6 +151,10 @@ while robot.step(timestep) != -1:
                   f"reproj={o.err:.2f} px")
         if update.new_door_room:
             print("  at door of:", update.new_door_room)
+        if update.entered:
+            print("  entered:", update.entered)
+        if update.left:
+            print("  left:", update.left)
         for mid, m in sorted(perception.marker_map().items()):
             if mid not in mapped:
                 mapped.add(mid)

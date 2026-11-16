@@ -43,17 +43,24 @@ while robot.step(timestep) != -1:                 # call step() on every time st
         ...                           # o.marker_id, o.room, o.x, o.y, o.yaw, o.dist, o.err, o.side_px
     if update.new_door_room:          # set once, when a new door sign is confirmed
         ...
+    if update.entered:                # set once, when the robot has gone into a room
+        ...
+    if update.left:                   # set once, when it has come back out
+        ...
 
 perception.door_room                  # last confirmed door sign, or None
+perception.room                       # marked room the robot is in, or None
 perception.marker_map()               # {id: {room, x, y, yaw, hits}}
 ```
 
 - `pose` is the estimated robot pose `(x, y, theta)` in metres and radians.
   Pass the localisation estimate, never ground truth. With `pose=None` markers
-  are still detected but nothing is added to the map.
+  are still detected but nothing is added to the map and `room` is not tracked.
 - Robot frame: x forward, y left, from the robot origin. `yaw` is the direction
   the marker faces; a marker seen head-on is at about 180 degrees.
 - `door_room` means the robot is at that room's door, not inside it.
+- `room` comes from door crossings (see below). It is None in the corridor and
+  in rooms without markers.
 - `RoomPerception` enables the camera itself at about 200 ms (a multiple of
   the basic time step) and processes a frame only on the steps the camera
   renders, so each image is paired with the pose of the same moment. This only
@@ -65,7 +72,7 @@ perception.marker_map()               # {id: {room, x, y, yaw, hits}}
 
 | File | Purpose |
 |---|---|
-| `controllers/turtlebot_controller/aruco_rooms.py` | detector, pose solver, `MarkerMap`, `RoomTracker` |
+| `controllers/turtlebot_controller/aruco_rooms.py` | detector, pose solver, `MarkerMap`, `RoomTracker`, `RoomLocator` |
 | `controllers/turtlebot_controller/room_perception.py` | the interface above, camera mounts |
 | `controllers/turtlebot_controller/marker_ids.json` | id -> room, written by the placement tool |
 | `controllers/turtlebot_controller/make_markers.py` | marker textures and Webots nodes |
@@ -96,6 +103,38 @@ camera to 640x480. The base world is never modified.
 `marker_ids.json` is rewritten every run, so generate every world in use with
 the same set of rooms, otherwise ids map to the wrong rooms.
 
+## Which room the robot is in
+
+Seeing a door sign only says the robot is at that door. To know it is inside,
+`RoomLocator` uses the two markers of a door once both are on the marker map:
+they sit either side of the opening and face out of the room, so the line
+between them is the doorway and their facing direction says which side is the
+room. The robot has entered when its pose passes that line between the two
+markers, against the facing direction, and is more than 0.3 m past it; it has
+left when it passes back the same way. Crossing the line beyond the markers
+(through the wall, which only happens with a bad pose) does not count, and
+moving back and forth inside the 0.3 m band changes nothing.
+
+Markers of the same room are paired into a door if they are at most 3 m apart
+and face within 30 deg of each other; the marked doors here are 1.8-2.3 m wide.
+The doorway is in the marker map's frame, so the pose used later to cross it
+has to be in the same frame (the localisation estimate for both).
+
+Offline results:
+
+- `test_room_locator.py`: 10 paths (straight in and out on doors facing all
+  three directions, the narrower SEC door, entering at 40 deg off centre, one
+  room after another, nosing into a door and backing out, driving along the
+  corridor past doors, crossing through the wall, standing in the doorway).
+  All give the right events with the exact map, with the map off by up to 5 cm
+  and 3 deg, and with 5 cm pose noise added (20 seeds each). One mapped marker
+  is not treated as a door, and the 22 evaluation markers pair into 11 doors,
+  one per room.
+- `test_room_entry.py`: on the Webots stand-in, both robots scan each of the
+  11 doors, turn to it on odometry, drive 1.5 m in and reverse out. All 22
+  entries and 22 exits are reported, with the robot 0.37 m inside at "entered"
+  and 0.34 m outside at "left" (true pose).
+
 ## Comparing robots
 
 `--eval` builds an evaluation world: the robot runs `aruco_eval`, which moves
@@ -125,6 +164,8 @@ Run from `controllers/turtlebot_controller/`:
 python3 tests/test_aruco_synthetic.py 640 480 0.7854   # detector accuracy, TurtleBot3 camera
 python3 tests/test_aruco_synthetic.py 640 480 1.0472   # detector accuracy, Pioneer3dx camera
 python3 tests/test_room_perception.py                  # interface with a fake camera, both robots
+python3 tests/test_room_locator.py                     # room labels from door crossings, hand-made paths
+python3 tests/test_room_entry.py                       # scan, drive into every marked room and back, both robots
 python3 tests/test_eval_pipeline.py                    # whole evaluation chain on a Webots stand-in
 ```
 
@@ -195,6 +236,9 @@ had a median of 2.21 deg, confirming the value used.
   the corridor they are edge-on to the camera.
 - Only in-place turns were evaluated. Odometry while driving, passing doors at
   speed and the planned sensor-noise levels are not covered yet.
+- Room labels (`room`, `entered`, `left`) are tested offline only so far.
+  They only cover marked rooms entered through their marked door; leaving
+  through an unmarked opening would leave the label set.
 - Until localisation is connected, the marker map is built in the odometry frame
   and inherits its drift (see the TurtleBot3 results).
 - The Pioneer3dx pitch correction is a fixed calibration. If the robot's load or

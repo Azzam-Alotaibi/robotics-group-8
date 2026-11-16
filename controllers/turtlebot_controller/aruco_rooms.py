@@ -225,3 +225,86 @@ class RoomTracker:
                     self.current = room
                     changed = room
         return changed
+
+
+class RoomLocator:
+    """Tracks which marked room the robot is in, from door crossings.
+
+    A door is the two mapped markers of one room that sit side by side and
+    face the same way. They face out of the room, so the robot is inside once
+    it has passed between them against their facing direction, and outside
+    again once it passes back. Uses the same pose frame as the marker map.
+    None means not inside any marked room.
+    """
+
+    def __init__(self, max_span=3.0, band=0.3):
+        self.max_span = max_span   # widest marker pair counted as one door, m
+        self.band = band           # how far past the door line counts as through it, m
+        self._sides = {}           # (id, id) -> [side, crossed since then]
+        self._last = None
+        self.current = None
+
+    @staticmethod
+    def doors(marker_map, max_span):
+        """Pairs each room's markers into doors: (ids, room, mid, along, facing)."""
+        by_room = {}
+        for mid, m in marker_map.items():
+            by_room.setdefault(m["room"], []).append(mid)
+        doors = []
+        for room, ids in by_room.items():
+            pairs = []
+            for i, a in enumerate(ids):
+                for b in ids[i + 1:]:
+                    ma, mb = marker_map[a], marker_map[b]
+                    span = math.hypot(mb["x"] - ma["x"], mb["y"] - ma["y"])
+                    if span <= max_span and math.cos(ma["yaw"] - mb["yaw"]) > math.cos(math.radians(30)):
+                        pairs.append((span, a, b))
+            used = set()
+            for span, a, b in sorted(pairs):
+                if a in used or b in used:
+                    continue
+                used |= {a, b}
+                ma, mb = marker_map[a], marker_map[b]
+                fx = math.cos(ma["yaw"]) + math.cos(mb["yaw"])
+                fy = math.sin(ma["yaw"]) + math.sin(mb["yaw"])
+                n = math.hypot(fx, fy)
+                doors.append((tuple(sorted((a, b))), room,
+                              ((ma["x"] + mb["x"]) / 2, (ma["y"] + mb["y"]) / 2),
+                              ((mb["x"] - ma["x"]) / span, (mb["y"] - ma["y"]) / span, span),
+                              (fx / n, fy / n)))
+        return doors
+
+    def update(self, marker_map, pose):
+        """Returns (entered, left) room codes for this update, either can be None."""
+        x, y = pose[0], pose[1]
+        last, self._last = self._last, (x, y)
+        entered = left = None
+        for key, room, (cx, cy), (ux, uy, span), (fx, fy) in self.doors(marker_map, self.max_span):
+            s = float((x - cx) * fx + (y - cy) * fy)   # > 0 on the corridor side
+            state = self._sides.get(key)
+            if state is None:
+                # first time this door is known: note the side, 0 if too close to tell
+                side = 0 if abs(s) <= self.band else (1 if s > 0 else -1)
+                self._sides[key] = [side, False]
+                continue
+            # did the robot pass the door line between the markers since last time?
+            if last is not None:
+                s0 = (last[0] - cx) * fx + (last[1] - cy) * fy
+                if s0 * s < 0 or (s == 0 and s0 != 0):
+                    k = s0 / (s0 - s)
+                    px, py = last[0] + k * (x - last[0]), last[1] + k * (y - last[1])
+                    t = (px - cx) * ux + (py - cy) * uy
+                    if abs(t) <= span / 2:
+                        state[1] = True
+            if abs(s) <= self.band:
+                continue
+            side = 1 if s > 0 else -1
+            if side != state[0] and state[0] != 0 and state[1]:
+                if side < 0:
+                    entered = self.current = room
+                else:
+                    left = room
+                    if self.current == room:
+                        self.current = None
+            state[0], state[1] = side, False
+        return entered, left
