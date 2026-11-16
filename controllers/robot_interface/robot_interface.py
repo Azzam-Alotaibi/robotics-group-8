@@ -3,6 +3,11 @@ from pathlib import Path
 from datetime import datetime
 import json
 import math
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from simulated_sensors import OdometryNoise
 
 robot = Robot()
 timestep = int(robot.getBasicTimeStep())
@@ -46,6 +51,9 @@ AXLE_LENGTH = 0.33
 LINEAR_SPEED = 0.12
 ANGULAR_SPEED = 0.5
 STOP_DISTANCE = 0.35
+
+# Odometry noise level is set in config/noise.json.
+odometry_noise = OdometryNoise.from_config(ROOT / "config" / "noise.json")
 
 # Log approximately 10 samples per second, aligned to simulation steps.
 LOG_STEPS = max(1, math.ceil(100.0 / timestep))
@@ -103,6 +111,7 @@ metadata = {
     "odometry_frame": "initial_robot_pose",
     "wheel_radius_m": WHEEL_RADIUS,
     "axle_length_m": AXLE_LENGTH,
+    "odometry_noise": {"level": odometry_noise.level, "seed": odometry_noise.seed},
     "basic_time_step_ms": timestep,
     "log_period_ms": LOG_STEPS * timestep,
     "lidar": {
@@ -131,6 +140,7 @@ print(f"Log file: {log_path}", flush=True)
 print("Click the 3D view to enable keyboard control.", flush=True)
 print("W/S: forward/backward | A/D: turn | SPACE: stop", flush=True)
 print("Release all movement keys to stop.", flush=True)
+print(f"Odometry noise level: {odometry_noise.level}", flush=True)
 
 try:
     with log_path.open("x", encoding="utf-8") as log_file:
@@ -148,6 +158,7 @@ try:
             # Update odometry using wheel encoder increments only.
             dl = (left - previous_left) * WHEEL_RADIUS
             dr = (right - previous_right) * WHEEL_RADIUS
+            dl, dr = odometry_noise.apply(dl, dr)
             previous_left, previous_right = left, right
 
             ds = (dl + dr) / 2.0
