@@ -80,10 +80,11 @@ perception.marker_map()               # {id: {room, x, y, yaw, hits}}
 | `controllers/aruco_eval/aruco_eval.py` | door-scan evaluation controller (either robot) |
 | `tools/place_markers.py` | puts markers beside the doors of chosen rooms and writes a new world |
 | `tools/analyse_door_scans.py` | turns evaluation logs into detection, accuracy and map numbers |
+| `tools/marker_contrast.py` | marker brightness, noise estimate and detection on the saved door images |
 | `worlds/aruco_eval_<robot>.wbt` | evaluation worlds with all markers |
 | `worlds/aruco_eval_<robot>_markers.json` | true marker poses, evaluation only |
 | `worlds/aruco_eval_<robot>_scans.json` | door-scan plan, evaluation only |
-| `results/aruco/` | summary tables and the raw logs they were computed from |
+| `results/aruco/` | summary tables, the raw logs they were computed from, noise-free door images |
 
 ## Placing markers
 
@@ -164,6 +165,16 @@ python3 tools/place_markers.py --robot pioneer3dx --base /tmp/base_pioneer3dx.wb
 python3 tools/analyse_door_scans.py logs/aruco_eval_turtlebot3_<time>.jsonl logs/aruco_eval_pioneer3dx_<time>.jsonl --out results/aruco
 ```
 
+Several worlds can also be run one after another from a terminal (macOS path
+shown); with `ARUCO_EVAL_QUIT=1` the controller quits Webots when it is done:
+
+```bash
+for w in aruco_eval_pioneer3dx aruco_eval_turtlebot3; do
+  ARUCO_EVAL_QUIT=1 /Applications/Webots.app/Contents/MacOS/webots \
+      --mode=fast --minimize --batch --stdout --stderr worlds/$w.wbt
+done
+```
+
 ## Camera noise
 
 The Webots Camera `noise` field adds gaussian noise with standard deviation
@@ -183,6 +194,11 @@ The noise worlds are not committed (`.gitignore`); the command above rebuilds
 them. Their `_scans.json` and `_markers.json` are kept, since the analysis
 reads them.
 
+The detector estimates the pixel noise on every frame from the image itself
+(Immerkaer's method, logged as `noise_sd`) and blurs the frame before
+detection when it is noisy: not below 12 grey levels, 3x3 Gaussian up to 20,
+5x5 above. Results and the reason for this are under Results.
+
 ## Tests
 
 Run from `controllers/turtlebot_controller/`:
@@ -194,15 +210,15 @@ python3 tests/test_room_perception.py                  # interface with a fake c
 python3 tests/test_room_locator.py                     # room labels from door crossings, hand-made paths
 python3 tests/test_room_entry.py                       # scan, drive into every marked room and back, both robots
 python3 tests/test_eval_pipeline.py                    # whole evaluation chain on a Webots stand-in
-python3 tests/test_camera_noise.py                     # noise model, then door scans at each noise level (slow)
+python3 tests/test_camera_noise.py                     # noise model and estimate, door scans with and without blurring (slow)
 ```
 
 ## Results
 
 ### Door scans in Webots (11 doors x 2 turn rates per robot)
 
-Logs: `results/aruco/logs/aruco_eval_turtlebot3_20261114_024921.jsonl` and
-`aruco_eval_pioneer3dx_20261114_025011.jsonl`; tables in `results/aruco/summary.csv`
+Logs: `results/aruco/logs/aruco_eval_turtlebot3_20261116_154359.jsonl` and
+`aruco_eval_pioneer3dx_20261116_154135.jsonl`; tables in `results/aruco/summary.csv`
 (per robot and rate) and `runs.csv` (per door). Ranges below cover both rates.
 
 | | TurtleBot3 | Pioneer3dx |
@@ -213,7 +229,8 @@ Logs: `results/aruco/logs/aruco_eval_turtlebot3_20261114_024921.jsonl` and
 | Marker position error, true pose (median, 95th) | 0.33-0.35, 0.71-0.77 cm | 0.36-0.53, 1.04-1.05 cm |
 | Marker facing error (max) | 0.67 deg | 0.87 deg |
 | Odometry heading error after the 240 deg turn | 24.0-24.1 deg | 0.001-0.056 deg |
-| Marker map error, odometry pose (median, max) | 28.9-29.2, 56.6 cm | 1.0-1.2, 1.5 cm |
+| Marker map error, odometry pose (median, max) | 28.8-29.2, 56.6 cm | 1.1-1.2, 1.5 cm |
+| Marker map facing error (max) | 17.8 deg | 0.31 deg |
 | Robot displacement while turning (max) | 0.04 cm | 0.89 cm |
 
 - Room identification and detection are the same on both robots. The camera
@@ -222,8 +239,8 @@ Logs: `results/aruco/logs/aruco_eval_turtlebot3_20261114_024921.jsonl` and
 - The large difference is odometry: TurtleBot3 over-counts in-place turns by
   about 11% (24 deg on a turn it measured as 240 deg, matching an earlier manual
   test: 91.7 deg measured, 82.5 deg true), which puts its marker map up to
-  57 cm off. Pioneer3dx odometry
-  stayed within 0.06 deg, so its map is within 1.5 cm.
+  57 cm and 18 deg off. Pioneer3dx odometry stayed within 0.06 deg, so its
+  map is within 1.5 cm. The project uses Pioneer3dx.
 - Frame timing: placing each detection with the true pose of the same step gives
   0.3 cm (TurtleBot3) and 0.5 cm (Pioneer3dx) median error; using the pose 1, 2
   or 3 steps earlier gives 2.8, 5.4, 8.0 cm and 3.2, 6.1, 9.0 cm. Each image is
@@ -258,39 +275,62 @@ had a median of 2.21 deg, confirming the value used.
 - At the Webots default 64x64 camera the range was 4% too long at 0.9 m; at
   640x480 the error at 1.19 m was under 1 cm (manual test against the true pose).
 
-### Camera noise, offline (Webots stand-in)
+### Camera noise in Webots (Pioneer3dx, 11 doors x 2 turn rates)
 
-`test_camera_noise.py`, Pioneer3dx, 11 doors at each turn rate, wheels not
-slipping. Ranges cover both rates.
+Ranges cover both rates. "Before" is the detector without blurring and with a
+mean marker map (logs `results/aruco/logs/aruco_eval_pioneer3dx_20261114_025011.jsonl`
+and `..._20261116_132253`, `132406`, `132451`, `132602`, tables in
+`results/aruco/noise_no_denoise/`). "After" is the current code (logs
+`..._20261116_154135`, `154302`, `154317`, `154331`, `154344`, tables in
+`results/aruco/noise/`).
 
-| noise | doors confirmed / wrong | recall | false pos | position error p95, max | facing error max | map error max |
-|---|---|---|---|---|---|---|
-| 0 | 22/22, 0 | 1.00 | 0 | 1.7-1.9, 2.3 cm | 1.7 deg | 1.1 cm, 0.6 deg |
-| 0.05 | 22/22, 0 | 0.96-0.99 | 0 | 1.7-2.0, 2.4 cm | 1.7 deg | 1.3 cm, 0.6 deg |
-| 0.10 | 22/22, 0 | 0.95-0.99 | 0 | 1.7-2.0, 3.7 cm | 4.2 deg | 1.3 cm, 1.2 deg |
-| 0.15 | 22/22, 0 | 1.00 | 0 | 2.7-3.3, 9.4 cm | 85 deg | 1.2 cm, 14.6 deg |
-| 0.20 | 22/22, 0 | 1.00 | 0 | 5.1-5.9, 9.9 cm | 85 deg | 3.4 cm, 31.8 deg |
+| noise | doors confirmed, before / after | recall, before / after | position error p95, after | map error max, after | map facing error max, before / after |
+|---|---|---|---|---|---|
+| 0 | 22/22 / 22/22 | 1.00 / 1.00 | 1.04-1.05 cm | 1.5 cm | 0.3 / 0.3 deg |
+| 0.05 | 22/22 / 22/22 | 1.00 / 1.00 | 1.6-1.7 cm | 1.9 cm | 1.0 / 1.1 deg |
+| 0.10 | 22/22 / 22/22 | 0.90-0.93 / 1.00 | 3.2-4.0 cm | 3.8 cm | 17.9 / 1.7 deg |
+| 0.15 | 17/22 / 22/22 | 0.49-0.50 / 1.00 | 5.8-5.9 cm | 5.1 cm | 27.1 / 2.6 deg |
+| 0.20 | 6/22 / 22/22 | 0.26-0.27 / 0.98-0.99 | 7.0-8.4 cm | 5.2 cm | 13.2 / 4.0 deg |
 
-- Doors are confirmed with the right room at every level and there are no
-  false detections. Positions stay within a few centimetres.
-- From 0.15 a few detections come out with the marker facing turned by about
-  80 deg (the facing error column), about 1-2% of them. This is
-  the two-way ambiguity of a flat marker's pose: with noisy corners the wrong
-  solution sometimes fits slightly better. These drag the averaged facing on
-  the map by up to 32 deg, which is why `RoomLocator` takes the doorway
-  direction from positions rather than facings.
-- `test_room_entry.py 0.1` and `0.2` still give all 44 entries and exits on
-  both robots.
-- One noise seed per level, so differences in recall under 5% are not
-  meaningful. The Webots runs are still to do.
+No wrong rooms and no false detections at any level, before or after.
+
+- Before, the failures were all at the doors whose markers face +x or -y.
+  Measured on the noise-free camera images (`results/aruco/snaps/`, with
+  `tools/marker_contrast.py`), those markers are
+  in the shade: black 12, white 77 grey levels (contrast 65), against 27 and
+  208 (contrast 181) for the ones facing -x. The grey-level noise is about
+  0.67 x 255 x noise, i.e. 17, 26 and 34 at 0.10, 0.15 and 0.20, so the
+  shaded markers drop below about four times the noise first.
+- The noise estimate on the Webots noise 0.20 images was 31.6 (median), the
+  same as for the noise-free images with the documented noise added offline
+  (31.5), so the noise model in the docs matches what Webots does.
+- On the 22 marker images saved at noise 0.20 the detector found 6 without
+  blurring and 22 with it (`tools/marker_contrast.py` on
+  `logs/snaps/aruco_eval_pioneer3dx_noise20`; these images are 27 MB so are not
+  committed, running that world saves them again). Noise-free images estimate
+  at 0.1-0.3 grey levels and are not blurred, so results without noise are
+  unchanged.
+- From 0.10 a few single frames still come out with the marker facing turned
+  by about 80 deg (the two-way ambiguity of a flat marker's pose; up to 84 deg
+  per frame). The map takes the median of the sightings, so these no longer
+  move it: the map facing error stays at 4 deg or less. `RoomLocator` also
+  takes the doorway direction from positions, not facings.
+- Position error grows with noise (95th percentile 1.0 cm at 0 to 8.4 cm at
+  0.20 per frame), but the median map stays within 5.2 cm.
+
+Offline, `test_camera_noise.py` draws the markers as bright or dark as
+measured in Webots. Without blurring it gives 10 and 7 doors at 0.15 and 4 and
+3 at 0.20 (Webots: 10 and 7, 3 and 3), with blurring 11/11 at every level.
+`test_room_entry.py 0.1` and `0.2` give all 44 entries and exits on both robots.
 
 ## Known limits
 
-- Markers are only seen while turning towards a door; driving straight along
-  the corridor they are edge-on to the camera.
-- Only in-place turns were evaluated in Webots. Odometry while driving and
-  passing doors at speed are not covered yet, and camera noise has only been
-  run offline.
+- Only in-place turns at the door were evaluated in Webots. Whether markers
+  are picked up while driving past a door, and odometry while driving, have
+  not been measured.
+- Camera noise was the only sensor noise tested. The blur thresholds were set
+  from these Webots images; a different camera or lighting may need them
+  checked again (`noise_sd` is logged per frame).
 - Room labels (`room`, `entered`, `left`) are tested offline only so far.
   They only cover marked rooms entered through their marked door; leaving
   through an unmarked opening would leave the label set.
