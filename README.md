@@ -1,5 +1,13 @@
 # Robotics Group 8
 
+## Localisation component
+
+The fixed-map Grid Markov component and its tests are described in
+[docs/localisation.md](docs/localisation.md). This addition includes synthetic
+evaluation and a separate Webots test scene; factory integration with the
+learned SLAM map remains pending. The baseline integration notes below describe
+the original shared scene.
+
 Webots and Python project for autonomous temperature hotspot mapping.
 
 ## Integrated factory scene
