@@ -98,7 +98,8 @@ def main():
     write({"type": "meta", "robot": robot_name, "plan": os.path.relpath(plan_path(), ROOT),
            "timestep_ms": timestep, "camera_period_ms": perception.camera_period,
            "every": perception.every, "width": camera.getWidth(), "height": camera.getHeight(),
-           "fov": camera.getFov(), "mount": CAMERA_MOUNTS[robot_name],
+           "fov": camera.getFov(), "camera_noise": plan.get("camera_noise", 0.0),
+           "mount": CAMERA_MOUNTS[robot_name],
            "min_side_px": perception.detector.min_side_px, "drive": drive})
     print("aruco_eval:", perception.describe())
     print(f"aruco_eval: {len(plan['scans'])} doors x {len(plan['rates'])} rates, log {log_path}")

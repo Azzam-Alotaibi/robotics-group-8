@@ -98,7 +98,8 @@ the base world. Markers go at the robot's camera height. Doors to the outside
 (named `*_external*` in the layout) get no markers, since they are never seen
 from inside the plant. The tool stops if a marker would not sit fully on a wall,
 or if `--robot` does not match the robot in the base world. It also sets the
-camera to 640x480. The base world is never modified.
+camera to 640x480 and its `noise` field to `--noise` (default 0, none). The
+base world is never modified.
 
 `marker_ids.json` is rewritten every run, so generate every world in use with
 the same set of rooms, otherwise ids map to the wrong rooms.
@@ -116,7 +117,11 @@ left when it passes back the same way. Crossing the line beyond the markers
 moving back and forth inside the 0.3 m band changes nothing.
 
 Markers of the same room are paired into a door if they are at most 3 m apart
-and face within 30 deg of each other; the marked doors here are 1.8-2.3 m wide.
+(the marked doors here are 1.8-2.3 m wide). The doorway direction comes from
+the two mapped positions; the mapped facings only decide which side is the
+room and have to be within 60 deg of the doorway normal, because with a noisy
+camera they can be tens of degrees off (see camera noise below) while the
+positions stay within a few centimetres.
 The doorway is in the marker map's frame, so the pose used later to cross it
 has to be in the same frame (the localisation estimate for both).
 
@@ -127,9 +132,10 @@ Offline results:
   room after another, nosing into a door and backing out, driving along the
   corridor past doors, crossing through the wall, standing in the doorway).
   All give the right events with the exact map, with the map off by up to 5 cm
-  and 3 deg, and with 5 cm pose noise added (20 seeds each). One mapped marker
-  is not treated as a door, and the 22 evaluation markers pair into 11 doors,
-  one per room.
+  and 3 deg, with 5 cm pose noise added (20 seeds each), and with the mapped
+  facings off by up to 45 deg. One mapped marker is not treated as a door, nor
+  are two markers on walls at right angles, and the 22 evaluation markers pair
+  into 11 doors, one per room.
 - `test_room_entry.py`: on the Webots stand-in, both robots scan each of the
   11 doors, turn to it on odometry, drive 1.5 m in and reverse out. All 22
   entries and 22 exits are reported, with the robot 0.37 m inside at "entered"
@@ -156,6 +162,25 @@ python3 tools/place_markers.py --robot pioneer3dx --base /tmp/base_pioneer3dx.wb
 python3 tools/analyse_door_scans.py logs/aruco_eval_turtlebot3_<time>.jsonl logs/aruco_eval_pioneer3dx_<time>.jsonl --out results/aruco
 ```
 
+## Camera noise
+
+The Webots Camera `noise` field adds gaussian noise with standard deviation
+`noise * 255` to each colour channel (Webots R2025a reference, Camera node);
+after the grey conversion that is about 0.67 of it. To run the door scans at a
+noise level on Pioneer3dx:
+
+```bash
+git show fb180a1:worlds/pharmaceutical_plant.wbt > /tmp/base_pioneer3dx.wbt
+python3 tools/place_markers.py --robot pioneer3dx --base /tmp/base_pioneer3dx.wbt \
+    --out worlds/aruco_eval_pioneer3dx_noise10.wbt --eval --noise 0.10
+# run it in Webots until "aruco_eval: done, 22 runs", then
+python3 tools/analyse_door_scans.py logs/aruco_eval_pioneer3dx_<time>.jsonl ... --out results/aruco/noise
+```
+
+The noise worlds are not committed (`.gitignore`); the command above rebuilds
+them. Their `_scans.json` and `_markers.json` are kept, since the analysis
+reads them.
+
 ## Tests
 
 Run from `controllers/turtlebot_controller/`:
@@ -167,6 +192,7 @@ python3 tests/test_room_perception.py                  # interface with a fake c
 python3 tests/test_room_locator.py                     # room labels from door crossings, hand-made paths
 python3 tests/test_room_entry.py                       # scan, drive into every marked room and back, both robots
 python3 tests/test_eval_pipeline.py                    # whole evaluation chain on a Webots stand-in
+python3 tests/test_camera_noise.py                     # noise model, then door scans at each noise level (slow)
 ```
 
 ## Results
@@ -230,12 +256,39 @@ had a median of 2.21 deg, confirming the value used.
 - At the Webots default 64x64 camera the range was 4% too long at 0.9 m; at
   640x480 the error at 1.19 m was under 1 cm (manual test against the true pose).
 
+### Camera noise, offline (Webots stand-in)
+
+`test_camera_noise.py`, Pioneer3dx, 11 doors at each turn rate, wheels not
+slipping. Ranges cover both rates.
+
+| noise | doors confirmed / wrong | recall | false pos | position error p95, max | facing error max | map error max |
+|---|---|---|---|---|---|---|
+| 0 | 22/22, 0 | 1.00 | 0 | 1.7-1.9, 2.3 cm | 1.7 deg | 1.1 cm, 0.6 deg |
+| 0.05 | 22/22, 0 | 0.96-0.99 | 0 | 1.7-2.0, 2.4 cm | 1.7 deg | 1.3 cm, 0.6 deg |
+| 0.10 | 22/22, 0 | 0.95-0.99 | 0 | 1.7-2.0, 3.7 cm | 4.2 deg | 1.3 cm, 1.2 deg |
+| 0.15 | 22/22, 0 | 1.00 | 0 | 2.7-3.3, 9.4 cm | 85 deg | 1.2 cm, 14.6 deg |
+| 0.20 | 22/22, 0 | 1.00 | 0 | 5.1-5.9, 9.9 cm | 85 deg | 3.4 cm, 31.8 deg |
+
+- Doors are confirmed with the right room at every level and there are no
+  false detections. Positions stay within a few centimetres.
+- From 0.15 a few detections come out with the marker facing turned by about
+  80 deg (the facing error column), about 1-2% of them. This is
+  the two-way ambiguity of a flat marker's pose: with noisy corners the wrong
+  solution sometimes fits slightly better. These drag the averaged facing on
+  the map by up to 32 deg, which is why `RoomLocator` takes the doorway
+  direction from positions rather than facings.
+- `test_room_entry.py 0.1` and `0.2` still give all 44 entries and exits on
+  both robots.
+- One noise seed per level, so differences in recall under 5% are not
+  meaningful. The Webots runs are still to do.
+
 ## Known limits
 
 - Markers are only seen while turning towards a door; driving straight along
   the corridor they are edge-on to the camera.
-- Only in-place turns were evaluated. Odometry while driving, passing doors at
-  speed and the planned sensor-noise levels are not covered yet.
+- Only in-place turns were evaluated in Webots. Odometry while driving and
+  passing doors at speed are not covered yet, and camera noise has only been
+  run offline.
 - Room labels (`room`, `entered`, `left`) are tested offline only so far.
   They only cover marked rooms entered through their marked door; leaving
   through an unmarked opening would leave the label set.

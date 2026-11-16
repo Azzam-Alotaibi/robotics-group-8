@@ -3,7 +3,8 @@
 Just what aruco_eval needs: wheels and encoders, a camera that renders the
 markers from the true pose, and getSelf() to move the robot. Turns slip, so
 the encoders over-count like TurtleBot3 did in Webots. image_lag_steps delays
-the image to test the lag check.
+the image to test the lag check. noise works like the Webots Camera field:
+gaussian noise with sd noise * 255 added to each colour channel.
 """
 import math
 
@@ -77,8 +78,11 @@ class _Camera(_Device):
         if self.since % self.every == 0:
             lag = self.sim.image_lag_steps
             pose = self.history[-1 - lag] if lag < len(self.history) else self.history[0]
-            gray = self.sim.render(pose)
-            self.image = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGRA).tobytes()
+            bgr = cv2.cvtColor(self.sim.render(pose), cv2.COLOR_GRAY2BGR)
+            if self.sim.noise > 0:
+                noisy = bgr + self.sim.rng.normal(0.0, self.sim.noise * 255, bgr.shape)
+                bgr = np.clip(np.round(noisy), 0, 255).astype(np.uint8)
+            self.image = cv2.cvtColor(bgr, cv2.COLOR_BGR2BGRA).tobytes()
 
 
 class _Field:
@@ -120,8 +124,10 @@ class Sim:
     """World state shared by the mock devices."""
 
     def __init__(self, robot, drive, mount, markers, board, texture_for,
-                 width=640, height=480, fov=0.7854, timestep=32, slip=0.9, image_lag_steps=0):
+                 width=640, height=480, fov=0.7854, timestep=32, slip=0.9, image_lag_steps=0,
+                 noise=0.0, seed=0):
         self.robot, self.drive, self.mount = robot, drive, mount
+        self.noise, self.rng = noise, np.random.default_rng(seed)
         self.markers, self.board, self.texture_for = markers, board, texture_for
         self.timestep, self.slip, self.image_lag_steps = timestep, slip, image_lag_steps
         self.pose = (0.0, 0.0, 0.0)

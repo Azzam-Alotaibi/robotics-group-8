@@ -163,14 +163,16 @@ def edit_robot_header(world_text, robot, pose=None, controller=None, supervisor=
     return world_text[:a] + head + world_text[b:]
 
 
-def set_camera(world_text, width, height):
+def set_camera(world_text, width, height, noise=0.0):
     m = re.search(r'(DEF INSPECTION_ROBOT .*?extensionSlot \[\s*Camera \{)(.*?)(\n\s*\})',
                   world_text, re.S)
     if not m:
         sys.exit("could not find the robot Camera node")
-    body = re.sub(r'\n\s*(width|height) \S+', '', m.group(2))
+    body = re.sub(r'\n\s*(width|height|noise) \S+', '', m.group(2))
     indent = re.search(r'\n(\s*)\S', body).group(1)
     body += f"\n{indent}width {width}\n{indent}height {height}"
+    if noise > 0:
+        body += f"\n{indent}noise {noise}"
     return world_text[:m.start(2)] + body + world_text[m.end(2):]
 
 
@@ -185,10 +187,14 @@ def main():
     ap.add_argument("--height", type=float, help="marker centre height, default is the camera height")
     ap.add_argument("--edge-gap", type=float, default=0.05, help="gap between door edge and board")
     ap.add_argument("--camera", nargs=2, type=int, default=[640, 480], metavar=("W", "H"))
+    ap.add_argument("--noise", type=float, default=0.0,
+                    help="Camera noise field: sd of the pixel noise as a fraction of 255")
     ap.add_argument("--robot-pose", nargs=3, type=float, metavar=("X", "Y", "YAW"))
     ap.add_argument("--eval", action="store_true", help="set up the aruco_eval controller and a scan plan")
     ap.add_argument("--standoff", type=float, default=1.5, help="scan distance from the wall centre line")
     args = ap.parse_args()
+    if not 0.0 <= args.noise <= 1.0:
+        sys.exit("--noise must be between 0 and 1")
 
     os.chdir(ROOT)
     height = args.height if args.height is not None else round(CAMERA_MOUNTS[args.robot][2], 3)
@@ -249,7 +255,7 @@ def main():
     if len(markers) > 50:
         sys.exit(f"{len(markers)} markers but DICT_4X4_50 only has 50 ids")
 
-    world = set_camera(world, *args.camera)
+    world = set_camera(world, *args.camera, noise=args.noise)
     stem = os.path.splitext(args.out)[0]
     world = edit_robot_header(world, args.robot, pose=args.robot_pose,
                               controller="aruco_eval" if args.eval else None,
@@ -270,12 +276,12 @@ def main():
         json.dump({str(m["id"]): m["room"] for m in markers}, f, indent=1)
     if args.eval:
         with open(stem + "_scans.json", "w") as f:
-            json.dump({"world": args.out, "robot": args.robot, "rates": [0.5, 1.0],
-                       "settle_s": 1.0, "scans": scans}, f, indent=1)
+            json.dump({"world": args.out, "robot": args.robot, "camera_noise": args.noise,
+                       "rates": [0.5, 1.0], "settle_s": 1.0, "scans": scans}, f, indent=1)
     write_textures(os.path.join(os.path.dirname(args.out) or ".", "textures"),
                    ids=[m["id"] for m in markers])
 
-    print(f"robot {args.robot}, marker height {height} m, {len(markers)} markers")
+    print(f"robot {args.robot}, marker height {height} m, {len(markers)} markers, camera noise {args.noise}")
     for code in outside:
         print(f"no markers on {code}: it leads outside the building")
     for m in markers:

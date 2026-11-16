@@ -230,23 +230,27 @@ class RoomTracker:
 class RoomLocator:
     """Tracks which marked room the robot is in, from door crossings.
 
-    A door is the two mapped markers of one room that sit side by side and
-    face the same way. They face out of the room, so the robot is inside once
-    it has passed between them against their facing direction, and outside
-    again once it passes back. Uses the same pose frame as the marker map.
-    None means not inside any marked room.
+    A door is the two mapped markers of one room either side of the opening.
+    The doorway is the line between them and they face out of the room, so the
+    robot is inside once it has passed between them against their facing
+    direction, and outside again once it passes back. Uses the same pose frame
+    as the marker map. None means not inside any marked room.
     """
 
-    def __init__(self, max_span=3.0, band=0.3):
+    def __init__(self, max_span=3.0, band=0.3, max_facing_err=60.0):
         self.max_span = max_span   # widest marker pair counted as one door, m
+        # mapped facings can be off by tens of degrees with a noisy camera, so
+        # the doorway direction comes from the positions and facing only has
+        # to agree roughly with it
+        self.max_facing_err = max_facing_err
         self.band = band           # how far past the door line counts as through it, m
         self._sides = {}           # (id, id) -> [side, crossed since then]
         self._last = None
         self.current = None
 
     @staticmethod
-    def doors(marker_map, max_span):
-        """Pairs each room's markers into doors: (ids, room, mid, along, facing)."""
+    def doors(marker_map, max_span, max_facing_err=60.0):
+        """Pairs each room's markers into doors: (ids, room, mid, along, normal)."""
         by_room = {}
         for mid, m in marker_map.items():
             by_room.setdefault(m["room"], []).append(mid)
@@ -257,21 +261,26 @@ class RoomLocator:
                 for b in ids[i + 1:]:
                     ma, mb = marker_map[a], marker_map[b]
                     span = math.hypot(mb["x"] - ma["x"], mb["y"] - ma["y"])
-                    if span <= max_span and math.cos(ma["yaw"] - mb["yaw"]) > math.cos(math.radians(30)):
-                        pairs.append((span, a, b))
+                    if not 0 < span <= max_span:
+                        continue
+                    ux, uy = (mb["x"] - ma["x"]) / span, (mb["y"] - ma["y"]) / span
+                    # normal to the doorway, on the side the markers face
+                    nx, ny = -uy, ux
+                    if nx * (math.cos(ma["yaw"]) + math.cos(mb["yaw"])) \
+                            + ny * (math.sin(ma["yaw"]) + math.sin(mb["yaw"])) < 0:
+                        nx, ny = -nx, -ny
+                    lim = math.cos(math.radians(max_facing_err))
+                    if all(math.cos(m["yaw"]) * nx + math.sin(m["yaw"]) * ny > lim for m in (ma, mb)):
+                        pairs.append((span, a, b, (ux, uy), (nx, ny)))
             used = set()
-            for span, a, b in sorted(pairs):
+            for span, a, b, (ux, uy), normal in sorted(pairs):
                 if a in used or b in used:
                     continue
                 used |= {a, b}
                 ma, mb = marker_map[a], marker_map[b]
-                fx = math.cos(ma["yaw"]) + math.cos(mb["yaw"])
-                fy = math.sin(ma["yaw"]) + math.sin(mb["yaw"])
-                n = math.hypot(fx, fy)
                 doors.append((tuple(sorted((a, b))), room,
                               ((ma["x"] + mb["x"]) / 2, (ma["y"] + mb["y"]) / 2),
-                              ((mb["x"] - ma["x"]) / span, (mb["y"] - ma["y"]) / span, span),
-                              (fx / n, fy / n)))
+                              (ux, uy, span), normal))
         return doors
 
     def update(self, marker_map, pose):
@@ -279,7 +288,8 @@ class RoomLocator:
         x, y = pose[0], pose[1]
         last, self._last = self._last, (x, y)
         entered = left = None
-        for key, room, (cx, cy), (ux, uy, span), (fx, fy) in self.doors(marker_map, self.max_span):
+        doors = self.doors(marker_map, self.max_span, self.max_facing_err)
+        for key, room, (cx, cy), (ux, uy, span), (fx, fy) in doors:
             s = float((x - cx) * fx + (y - cy) * fy)   # > 0 on the corridor side
             state = self._sides.get(key)
             if state is None:

@@ -89,9 +89,11 @@ def cases():
 
 def main():
     failures = 0
+    # facing errors up to 32 deg showed up in the map at camera noise 0.20 offline
     maps = {"exact map": load_map(),
             "map off by 5 cm, 3 deg": load_map(pos_err=0.05, yaw_err_deg=3.0),
-            "map off by 5 cm, 3 deg, pose noise 5 cm": load_map(pos_err=0.05, yaw_err_deg=3.0)}
+            "map off by 5 cm, 3 deg, pose noise 5 cm": load_map(pos_err=0.05, yaw_err_deg=3.0),
+            "map facing off by up to 45 deg": load_map(yaw_err_deg=45.0)}
     for label, marker_map in maps.items():
         jitter = 0.05 if "pose noise" in label else 0.0
         print(label)
@@ -111,6 +113,13 @@ def main():
     ok = events == [] and room is None
     failures += not ok
     print(f"one W01 marker mapped: {events or 'no events'}  {'ok' if ok else 'FAIL'}")
+
+    # two markers of one room on walls at right angles are not a door
+    corner = {0: {"room": "X", "x": 0.0, "y": 0.0, "yaw": 0.0, "hits": 5},
+              1: {"room": "X", "x": 1.0, "y": 1.0, "yaw": math.pi / 2, "hits": 5}}
+    ok = RoomLocator.doors(corner, 3.0) == []
+    failures += not ok
+    print(f"markers on walls at right angles: no door  {'ok' if ok else 'FAIL'}")
 
     # every room's markers pair into exactly one door
     doors = RoomLocator.doors(load_map(), 3.0)

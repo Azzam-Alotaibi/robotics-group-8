@@ -4,10 +4,11 @@ For each door in the evaluation scan plan the robot does the door scan
 (240 deg turn in place), turns to face the door using odometry, drives 1.5 m
 into the room and reverses back out. Only the camera and odometry go into
 RoomPerception; the true pose is used to check when entered/left fired.
-Wheels don't slip here, as for Pioneer3dx in Webots.
+Wheels don't slip here, as for Pioneer3dx in Webots. An optional camera
+noise level works like the Webots Camera noise field.
 
 Run from the controller folder:
-    python tests/test_room_entry.py
+    python tests/test_room_entry.py [noise]
 """
 import json
 import math
@@ -40,13 +41,13 @@ def wrap(a):
 
 
 class Run:
-    def __init__(self, robot, markers, scan):
+    def __init__(self, robot, markers, scan, noise=0.0):
         board = 0.15 * 512 / 384
         tex = {m["id"]: cv2.imread(os.path.join(REPO, "worlds", "textures", f"aruco_{m['id']}.png"),
                                    cv2.IMREAD_GRAYSCALE) for m in markers}
         self.drive = DRIVES[robot]
         self.sim = webots_mock.Sim(robot, self.drive, CAMERA_MOUNTS[robot], markers, board,
-                                   tex.__getitem__, fov=FOV[robot], slip=1.0)
+                                   tex.__getitem__, fov=FOV[robot], slip=1.0, noise=noise)
         self.sim.pose = (scan["x"], scan["y"], scan["start_yaw"])
         self.perception = RoomPerception(self.sim.camera, self.sim.timestep, robot=robot)
         self.odom = list(self.sim.pose)
@@ -100,12 +101,13 @@ class Run:
 
 def main():
     failures = 0
+    noise = float(sys.argv[1]) if len(sys.argv) > 1 else 0.0
     for robot in FOV:
         markers = json.load(open(os.path.join(REPO, "worlds", f"aruco_eval_{robot}_markers.json")))["markers"]
         plan = json.load(open(os.path.join(REPO, "worlds", f"aruco_eval_{robot}_scans.json")))
-        print(robot)
+        print(f"{robot}, camera noise {noise}")
         for scan in plan["scans"]:
-            run = Run(robot, markers, scan)
+            run = Run(robot, markers, scan, noise)
             run.turn(-TURN_RATE, math.ceil(scan["sweep"] / TURN_RATE * 1000 / run.sim.timestep))
             mapped = sorted(k for k, v in run.perception.marker_map().items() if v["room"] == scan["room"])
             run.face(math.atan2(-run.facing[1], -run.facing[0]))

@@ -1,4 +1,4 @@
-"""Turns aruco_eval logs into numbers per robot and turn rate.
+"""Turns aruco_eval logs into numbers per robot, camera noise and turn rate.
 
     python tools/analyse_door_scans.py <logs...> --out results/aruco
 
@@ -160,12 +160,14 @@ def analyse(path):
                 true_yaw = math.atan2(m["facing"][1], m["facing"][0])
                 yaw_err.append(abs(math.degrees(wrap(pose[2] + o["yaw"] - true_yaw))))
 
-        map_err = []
+        map_err, map_yaw_err = [], []
         for i in door_ids:
             got = run["end"]["map"].get(str(i))
             if got is not None:
                 m = truth[i]
                 map_err.append(math.hypot(got["x"] - m["x"], got["y"] - m["y"]))
+                true_yaw = math.atan2(m["facing"][1], m["facing"][0])
+                map_yaw_err.append(abs(math.degrees(wrap(got["yaw"] - true_yaw))))
 
         start, end = scan["start_true"], run["end"]["end_true"]
         out.append({
@@ -175,6 +177,7 @@ def analyse(path):
             "detectable": detectable, "detected": detected, "extra": extra, "false_pos": false_pos,
             "pos_err": pos_err, "yaw_err": yaw_err,
             "map_markers": len(map_err), "door_markers": len(door_ids), "map_err": map_err,
+            "map_yaw_err": map_yaw_err,
             "odom_heading_err_deg": abs(math.degrees(wrap(run["end"]["end_odom"][2] - end[2]))),
             "turned_deg": abs(math.degrees(sum(
                 wrap(steps[k]["true"][2] - steps[k - 1]["true"][2])
@@ -196,6 +199,7 @@ def summarise(rows):
     pe = [e for r in rows for e in r["pos_err"]]
     ye = [e for r in rows for e in r["yaw_err"]]
     me = [e for r in rows for e in r["map_err"]]
+    mye = [e for r in rows for e in r["map_yaw_err"]]
     return {
         "doors": len(rows),
         "confirmed": sum(r["confirmed"] for r in rows),
@@ -208,6 +212,7 @@ def summarise(rows):
         "yaw_err_med_deg": pct(ye, 0.5), "yaw_err_max_deg": max(ye) if ye else float("nan"),
         "mapped": f"{sum(r['map_markers'] for r in rows)}/{sum(r['door_markers'] for r in rows)}",
         "map_err_med_cm": pct(me, 0.5) * 100, "map_err_max_cm": max(me) * 100 if me else float("nan"),
+        "map_yaw_err_max_deg": max(mye) if mye else float("nan"),
         "odom_heading_err_med_deg": pct([r["odom_heading_err_deg"] for r in rows], 0.5),
         "max_drift_cm": max(r["drift_m"] for r in rows) * 100,
     }
@@ -224,7 +229,10 @@ def main():
         meta, rows, lag_med = analyse(path)
         all_rows += rows
         best = min(lag_med, key=lag_med.get) if lag_med else None
-        print(f"{os.path.basename(path)}: {meta['robot']}, {len(rows)} runs, "
+        noise = meta.get("camera_noise", 0.0)
+        for r in rows:
+            r["noise"] = noise
+        print(f"{os.path.basename(path)}: {meta['robot']}, camera noise {noise}, {len(rows)} runs, "
               f"perception error by step lag (median cm): "
               + ", ".join(f"{k}: {v * 100:.1f}" for k, v in sorted(lag_med.items()))
               + f"  -> best lag {best}")
@@ -236,11 +244,11 @@ def main():
               f"camera mount used {tuple(round(v, 4) for v in meta['mount'])}")
         for rate in sorted({r["rate"] for r in rows}):
             s = summarise([r for r in rows if r["rate"] == rate])
-            summary.append({"robot": meta["robot"], "rate": rate, **s})
+            summary.append({"robot": meta["robot"], "noise": noise, "rate": rate, **s})
 
-    cols = ["robot", "rate", "doors", "confirmed", "wrong_rooms", "recall", "false_pos",
+    cols = ["robot", "noise", "rate", "doors", "confirmed", "wrong_rooms", "recall", "false_pos",
             "pos_err_med_cm", "pos_err_p95_cm", "yaw_err_med_deg", "yaw_err_max_deg",
-            "mapped", "map_err_med_cm", "map_err_max_cm", "odom_heading_err_med_deg", "max_drift_cm"]
+            "mapped", "map_err_med_cm", "map_err_max_cm", "map_yaw_err_max_deg", "odom_heading_err_med_deg", "max_drift_cm"]
     print()
     print(" | ".join(cols))
     for s in summary:
