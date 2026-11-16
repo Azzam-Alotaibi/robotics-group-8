@@ -7,7 +7,8 @@ perception still only gets the camera image and odometry.
 
 Writes logs/aruco_eval_<robot>_<time>.jsonl, see tools/analyse_door_scans.py.
 On the first turn rate it also saves the camera image when the camera points
-at each door marker, to logs/snaps/<world>/.
+at each door marker, to logs/snaps/<world>/. When done it pauses, or quits
+Webots if ARUCO_EVAL_QUIT=1 is set, for running several worlds in a row.
 """
 import json
 import math
@@ -197,6 +198,10 @@ def main():
 
     log.close()
     print(f"aruco_eval: done, {run} runs, log {log_path}")
+    if os.environ.get("ARUCO_EVAL_QUIT") == "1":
+        sup.simulationQuit(0)
+        sup.step(timestep)
+        return
     sup.simulationSetMode(Supervisor.SIMULATION_MODE_PAUSE)
     while sup.step(timestep) != -1:
         pass
