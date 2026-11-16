@@ -6,6 +6,8 @@ Supervisor is only used here to move the robot and log the true pose;
 perception still only gets the camera image and odometry.
 
 Writes logs/aruco_eval_<robot>_<time>.jsonl, see tools/analyse_door_scans.py.
+On the first turn rate it also saves the camera image when the camera points
+at each door marker, to logs/snaps/<world>/.
 """
 import json
 import math
@@ -95,6 +97,12 @@ def main():
     def write(rec):
         log.write(json.dumps(rec) + "\n")
 
+    # true marker poses, only to pick when to save an image
+    world_stem = os.path.splitext(plan["world"])[0]
+    truth = json.load(open(os.path.join(ROOT, world_stem + "_markers.json")))["markers"]
+    snap_dir = os.path.join(ROOT, "logs", "snaps", os.path.basename(world_stem))
+    os.makedirs(snap_dir, exist_ok=True)
+
     write({"type": "meta", "robot": robot_name, "plan": os.path.relpath(plan_path(), ROOT),
            "timestep_ms": timestep, "camera_period_ms": perception.camera_period,
            "every": perception.every, "width": camera.getWidth(), "height": camera.getHeight(),
@@ -136,6 +144,14 @@ def main():
                    "rate": rate, "step": step_no, "time": sup.getTime(),
                    "start_true": true_pose(me), "plan": scan})
 
+            # direction from the camera to each door marker, to save one image of each
+            mx, my = true_pose(me)[:2]
+            snaps = {}
+            if rate == plan["rates"][0]:
+                for m in truth:
+                    if m["door"] == scan["door"]:
+                        snaps[m["id"]] = math.atan2(m["y"] - my, m["x"] - mx)
+
             # turn clockwise on the spot
             wheel = rate * drive["axle"] / 2 / drive["radius"]
             left.setVelocity(wheel)
@@ -160,6 +176,15 @@ def main():
                     rec = upd.to_dict()
                     rec.update({"type": "frame", "run": run, "step": step_no})
                     write(rec)
+                    # first frame just past pointing at a marker, so at most one frame of turn off
+                    for mid, bearing in list(snaps.items()):
+                        if wrap(tth - bearing) <= 0:
+                            path = os.path.join(snap_dir, f"{scan['door']}_{mid}.png")
+                            camera.saveImage(path, 100)
+                            write({"type": "snap", "run": run, "step": step_no, "marker": mid,
+                                   "path": os.path.relpath(path, ROOT),
+                                   "off_marker_deg": math.degrees(wrap(tth - bearing))})
+                            del snaps[mid]
                     if upd.new_door_room:
                         print(f"  run {run} {scan['door']} @ {rate} rad/s: at door of {upd.new_door_room}")
 

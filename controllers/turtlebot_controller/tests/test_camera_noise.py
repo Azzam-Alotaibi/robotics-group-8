@@ -95,7 +95,7 @@ def run_level(noise):
     except SystemExit:
         pass
     sys.path.pop(0)
-    log = os.path.join(tmp, "logs", os.listdir(os.path.join(tmp, "logs"))[0])
+    log = next(os.path.join(tmp, "logs", f) for f in os.listdir(os.path.join(tmp, "logs")) if f.endswith(".jsonl"))
     sys.path.insert(0, os.path.join(tmp, "tools"))
     sys.modules.pop("analyse_door_scans", None)
     import analyse_door_scans as ana

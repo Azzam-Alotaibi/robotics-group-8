@@ -146,7 +146,9 @@ Offline results:
 `--eval` builds an evaluation world: the robot runs `aruco_eval`, which moves
 to a start pose 1.5 m in front of every marked door, settles for 1 s, and turns
 240 deg clockwise in place through the door direction, at 0.5 and then 1.0 rad/s.
-It logs the true pose, body pitch, odometry and every processed frame to `logs/`.
+It logs the true pose, body pitch, odometry and every processed frame to `logs/`,
+and on the first rate saves the camera image when it points at each door marker
+to `logs/snaps/<world>/`.
 Odometry starts from the true start pose of each scan, as a localiser would.
 Supervisor access is used only by this harness, to move the robot and log the
 true pose; perception still only sees the camera image and odometry.

@@ -69,6 +69,10 @@ class _Camera(_Device):
     def getImage(self):
         return self.image
 
+    def saveImage(self, path, quality):
+        img = np.frombuffer(self.image, np.uint8).reshape(self.h, self.w, 4)
+        return 0 if cv2.imwrite(path, img[:, :, :3]) else -1
+
     def _tick(self):
         if self.every is None:
             return

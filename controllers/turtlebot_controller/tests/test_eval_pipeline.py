@@ -142,7 +142,7 @@ def run_robot(tmp, robot, image_lag_steps=0, rates=None, mount_error=0.0):
         mod.main()
     except SystemExit:
         pass
-    new = sorted(set(os.listdir(log_dir)) - before)
+    new = sorted(f for f in set(os.listdir(log_dir)) - before if f.endswith(".jsonl"))
     assert len(new) == 1, f"expected one new log, got {new}"
     return os.path.join(log_dir, new[0])
 
@@ -159,6 +159,19 @@ def main():
         path = run_robot(tmp, robot)
         meta, rows, lag_med = ana.analyse(path)
         base_bias[robot] = meta["bias"]["forward_cm"]
+
+        # one image per door marker on the first rate, within a frame of pointing at it
+        snaps = [json.loads(line) for line in open(path) if '"type": "snap"' in line]
+        first = json.load(open(os.path.join(tmp, meta["plan"])))["rates"][0]
+        turn_per_frame = math.degrees(first * meta["camera_period_ms"] / 1000)
+        n_markers = sum(r["door_markers"] for r in rows if r["rate"] == first)
+        ok = (len(snaps) == n_markers
+              and all(os.path.exists(os.path.join(tmp, s["path"])) for s in snaps)
+              and all(-turn_per_frame - 1 <= s["off_marker_deg"] <= 0 for s in snaps))
+        failures += not ok
+        print(f"{robot:<10} marker images: {len(snaps)} for {n_markers} markers, "
+              f"{min(s['off_marker_deg'] for s in snaps):.1f} to {max(s['off_marker_deg'] for s in snaps):.1f} deg "
+              f"off pointing at them  {'ok' if ok else 'FAIL'}")
         best = min(lag_med, key=lag_med.get)
         for rate in sorted({r["rate"] for r in rows}):
             sel = [r for r in rows if r["rate"] == rate]
