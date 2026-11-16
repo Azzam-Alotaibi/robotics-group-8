@@ -33,7 +33,7 @@ module and break each other if mixed. Any one of them works here.
 ```python
 from room_perception import RoomPerception
 
-perception = RoomPerception(robot.getDevice("camera"), timestep, robot="turtlebot3")  # or "pioneer3dx"
+perception = RoomPerception(robot.getDevice("camera"), timestep)  # Pioneer3dx; robot="turtlebot3" for that one
 
 while robot.step(timestep) != -1:                 # call step() on every time step
     update = perception.step(robot.getTime(), pose=(x, y, theta))
@@ -65,7 +65,8 @@ perception.marker_map()               # {id: {room, x, y, yaw, hits}}
   the basic time step) and processes a frame only on the steps the camera
   renders, so each image is paired with the pose of the same moment. This only
   works if `step()` is called on every time step.
-- Camera mounts per robot are in `CAMERA_MOUNTS` in `room_perception.py`. The
+- The project uses Pioneer3dx, which is the default. Camera mounts per robot
+  are in `CAMERA_MOUNTS` in `room_perception.py`. The
   Pioneer3dx mount includes the body's resting nose-up pitch (see results).
 
 ## Files

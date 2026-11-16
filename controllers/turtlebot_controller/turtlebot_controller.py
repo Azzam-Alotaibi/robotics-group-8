@@ -47,7 +47,7 @@ right_encoder.enable(timestep)
 lidar = get_device("LDS-01")
 lidar.enable(timestep)
 # camera mount and frame timing are handled in room_perception.py
-perception = RoomPerception(get_device("camera"), timestep)
+perception = RoomPerception(get_device("camera"), timestep, robot="turtlebot3")
 print("camera:", perception.describe())
 mapped = set()  # marker ids already printed once they made it onto the map
 

@@ -100,7 +100,7 @@ def main():
 
     # no pose: still detects, but the map stays empty
     cam = FakeCamera(synth.W, synth.H, synth.FOV)
-    perception = RoomPerception(cam, TIMESTEP)
+    perception = RoomPerception(cam, TIMESTEP, robot="turtlebot3")
     img, _, _ = synth.render(ArucoDetector(synth.W, synth.H, synth.FOV, synth.SIZE), 0, 1.5, 0, 0)
     cam.frame = img
     seen = 0
@@ -113,11 +113,16 @@ def main():
     print(f"no pose: {seen} detections, map {perception.marker_map()}  {'ok' if no_pose_ok else 'FAIL'}")
 
     # a frame is processed on every 6th step (6 x 32 ms = 192 ms) and nowhere else
-    p2 = RoomPerception(cam, TIMESTEP)
+    p2 = RoomPerception(cam, TIMESTEP, robot="turtlebot3")
     got = [i + 1 for i in range(13) if p2.step(i * TIMESTEP / 1000) is not None]
     rate_ok = got == [6, 12] and cam.period == 192
     failures += not rate_ok
     print(f"rate: processed on steps {got}, camera period {cam.period} ms  {'ok' if rate_ok else 'FAIL'}")
+
+    # the project robot is the default
+    default_ok = RoomPerception(cam, TIMESTEP).robot == "pioneer3dx"
+    failures += not default_ok
+    print(f"default robot: {RoomPerception(cam, TIMESTEP).robot}  {'ok' if default_ok else 'FAIL'}")
 
     # unknown robot names are refused rather than silently using a wrong mount
     try:

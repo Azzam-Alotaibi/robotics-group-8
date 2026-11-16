@@ -64,7 +64,7 @@ class PerceptionUpdate:
 
 
 class RoomPerception:
-    def __init__(self, camera, timestep, robot="turtlebot3", marker_size=MARKER_SIZE,
+    def __init__(self, camera, timestep, robot="pioneer3dx", marker_size=MARKER_SIZE,
                  period=PERIOD, min_hits=MIN_HITS):
         if robot not in CAMERA_MOUNTS:
             raise ValueError(f"unknown robot {robot!r}, expected one of {sorted(CAMERA_MOUNTS)}")
