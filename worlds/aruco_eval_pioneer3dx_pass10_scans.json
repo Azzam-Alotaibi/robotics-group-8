@@ -1,0 +1,122 @@
+{
+ "world": "worlds/aruco_eval_pioneer3dx_pass10.wbt",
+ "robot": "pioneer3dx",
+ "camera_noise": 0.0,
+ "settle_s": 1.0,
+ "scans": [
+  {
+   "room": "ARC",
+   "door": "ARC_internal",
+   "kind": "pass",
+   "x": 42.0,
+   "y": -0.5,
+   "start_yaw": 1.570796,
+   "length": 7.0,
+   "standoff": 1.0,
+   "wall_clearance": 0.91
+  },
+  {
+   "room": "CTS",
+   "door": "CTS_internal",
+   "kind": "pass",
+   "x": 42.0,
+   "y": 4.0,
+   "start_yaw": 1.570796,
+   "length": 7.0,
+   "standoff": 1.0,
+   "wall_clearance": 0.91
+  },
+  {
+   "room": "RCV",
+   "door": "RCV_internal",
+   "kind": "pass",
+   "x": -42.0,
+   "y": 19.5,
+   "start_yaw": -1.570796,
+   "length": 7.0,
+   "standoff": 1.0,
+   "wall_clearance": 0.91
+  },
+  {
+   "room": "REJ",
+   "door": "REJ_internal",
+   "kind": "pass",
+   "x": -42.0,
+   "y": 6.5,
+   "start_yaw": -1.570796,
+   "length": 7.0,
+   "standoff": 1.0,
+   "wall_clearance": 0.91
+  },
+  {
+   "room": "RTN",
+   "door": "RTN_internal",
+   "kind": "pass",
+   "x": -42.0,
+   "y": 11.0,
+   "start_yaw": -1.570796,
+   "length": 7.0,
+   "standoff": 1.0,
+   "wall_clearance": 0.91
+  },
+  {
+   "room": "W01",
+   "door": "W01_entry",
+   "kind": "pass",
+   "x": -30.5,
+   "y": 12.0,
+   "start_yaw": -3.141593,
+   "length": 7.0,
+   "standoff": 1.0,
+   "wall_clearance": 0.91
+  },
+  {
+   "room": "W02",
+   "door": "W02_entry",
+   "kind": "pass",
+   "x": -18.5,
+   "y": 12.0,
+   "start_yaw": -3.141593,
+   "length": 7.0,
+   "standoff": 1.0,
+   "wall_clearance": 0.91
+  },
+  {
+   "room": "W03",
+   "door": "W03_entry",
+   "kind": "pass",
+   "x": -6.5,
+   "y": 12.0,
+   "start_yaw": -3.141593,
+   "length": 7.0,
+   "standoff": 1.0,
+   "wall_clearance": 0.91
+  },
+  {
+   "room": "W04",
+   "door": "W04_entry",
+   "kind": "pass",
+   "x": 6.5,
+   "y": 12.0,
+   "start_yaw": -3.141593,
+   "length": 7.0,
+   "standoff": 1.0,
+   "wall_clearance": 0.91
+  },
+  {
+   "room": "W05",
+   "door": "W05_entry",
+   "kind": "pass",
+   "x": 21.0,
+   "y": 12.0,
+   "start_yaw": -3.141593,
+   "length": 7.0,
+   "standoff": 1.0,
+   "wall_clearance": 0.91
+  }
+ ],
+ "speeds": [
+  0.3,
+  0.6
+ ]
+}
