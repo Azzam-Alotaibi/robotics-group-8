@@ -7,20 +7,11 @@ ICP, wheel-odometry constraints, pose-graph optimisation, loop closure and
 ray-traced occupancy mapping. It does not use a SLAM library or simulator pose.
 
 ```bash
-python3 -m pip install -r requirements-slam.txt
-python3 scripts/slam_demo.py --show
+python3 -m pip install -r requirements.txt
 ```
 
-The default recording is Letian's longer room run. To map another recording:
-
-```bash
-python3 scripts/slam_demo.py --log logs/robot_data_TIMESTAMP.jsonl --resolution 0.1
-```
-
-Each run creates a new `logs/slam_TIMESTAMP/` directory containing `map.png`,
-`map.json`, `trajectory.json`, `graph.json` and `summary.json`. `--output PATH`
-selects a new output directory; existing directories are never overwritten.
-Omit `--show` to save the plot without opening a window.
+The shared requirements file covers SLAM, localisation and plotting. Webots
+supplies its own `controller` module.
 
 The map uses metres, radians and a frame anchored at the first observed robot
 pose. It follows the occupancy schema in [the localisation handoff](docs/localisation.md).
@@ -34,6 +25,11 @@ the Python interpreter configured in Webots. W/S and A/D retain manual control.
 Press M to stop and save a map snapshot. Save before resetting or closing Webots,
 because forced controller termination can bypass Python cleanup. Without the
 argument, the original sensor and driving controller needs no extra dependencies.
+
+Each saved snapshot creates a new `logs/slam_TIMESTAMP_N/` directory containing
+`map.json`, `trajectory.json`, `graph.json` and `summary.json`. Recording replay
+and plotting remain available through `replay`, `save_run` and `plot_run` in
+`slam/io.py`.
 
 For later reading, follow the files in this order:
 
@@ -124,6 +120,6 @@ are available as separate components; full-factory integration remains pending.
 
 Configure a working Python 3 interpreter in Webots. The baseline sensor controller
 uses the standard library and Webots' controller module; SLAM and localisation
-also need their listed dependencies. SLAM was exercised with Python 3.15.2.
+also need the dependencies in `requirements.txt`. SLAM was exercised with Python 3.15.2.
 Official PROTO URLs are pinned to R2025a and need internet access or a cache.
 Generated recordings, GUI settings and Python build files are ignored.
