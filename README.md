@@ -1,5 +1,80 @@
 # Robotics Group 8
 
+## SLAM
+
+The `slam/` package implements 2D LiDAR SLAM with NumPy. It uses point-to-line
+ICP, wheel-odometry constraints, pose-graph optimisation, loop closure and
+ray-traced occupancy mapping. It does not use a SLAM library or simulator pose.
+
+```bash
+python3 -m pip install -r requirements-slam.txt
+python3 scripts/slam_demo.py --show
+```
+
+The default recording is Letian's longer room run. To map another recording:
+
+```bash
+python3 scripts/slam_demo.py --log logs/robot_data_TIMESTAMP.jsonl --resolution 0.1
+```
+
+Each run creates a new `logs/slam_TIMESTAMP/` directory containing `map.png`,
+`map.json`, `trajectory.json`, `graph.json` and `summary.json`. `--output PATH`
+selects a new output directory; existing directories are never overwritten.
+Omit `--show` to save the plot without opening a window.
+
+The map uses metres, radians and a frame anchored at the first observed robot
+pose. It follows the occupancy schema in [the localisation handoff](docs/localisation.md).
+`summary.json` contains the final pose, approximate covariance and suggested
+initialisation widths for Grid Markov localisation. These uncertainty estimates
+depend on configured noise assumptions and are not calibrated accuracy bounds.
+
+To enable live mapping, keep `robot_interface` as the Pioneer controller and
+set its Webots `controllerArgs` to `[ "--slam" ]`. Install the requirements into
+the Python interpreter configured in Webots. W/S and A/D retain manual control.
+Press M to stop and save a map snapshot. Save before resetting or closing Webots,
+because forced controller termination can bypass Python cleanup. Without the
+argument, the original sensor and driving controller needs no extra dependencies.
+
+For later reading, follow the files in this order:
+
+1. `geometry.py` converts scans and poses between coordinate frames.
+2. `matching.py` estimates motion by aligning scan points with local wall lines.
+3. `pipeline.py` selects keyframes, rejects unreliable matches and checks revisits.
+4. `graph.py` adjusts the trajectory to satisfy odometry, scan and loop constraints.
+5. `mapping.py` rebuilds free, occupied and unknown cells using the corrected poses.
+
+Keyframes require 8 cm of movement or 0.08 radians of rotation. Missing readings
+are ignored; finite maximum-range readings clear space without adding an
+obstacle. A rejected scan uses odometry and does not add occupancy evidence.
+Webots R2025a uses bin-centre ray angles, verified against
+[its LiDAR source](https://raw.githubusercontent.com/cyberbotics/webots/R2025a/src/webots/nodes/WbLidar.cpp).
+
+Loop closure searches nearby older poses with similar headings and requires
+forward and reverse scan agreement. It cannot recover arbitrary lost positions,
+and repeated room geometry can still be ambiguous. Long featureless walls may
+provide too little information to correct every motion direction. The dense
+graph has a configurable 600-keyframe limit, and map creation rejects more than
+four million cells. Full-factory scale and autonomous navigation are not validated.
+
+Validation on 17 November 2026 used 11 SLAM checks, the nine existing localisation
+tests, both retained recordings and four synthetic closed routes. Synthetic
+position RMSE was 0.033-0.037 m versus 0.283-0.306 m for biased odometry.
+Temporary SLAM test scripts and simulation fixtures were removed after validation.
+
+Three live Webots R2025a room runs exercised the production controller and M-key
+map export. A separate supervisor supplied ground truth only to the evaluator.
+The saved, optimised trajectories had these timestamp-matched position errors:
+
+| Encoder input | Keyframes | SLAM RMSE | Odometry RMSE |
+| --- | ---: | ---: | ---: |
+| Clean | 113 | 0.0096 m | 0.0412 m |
+| 12% encoder scale bias | 126 | 0.0364 m | 0.4324 m |
+| Integrated medium odometry noise | 118 | 0.0184 m | 0.1887 m |
+
+Each run detected one loop closure, with no unmatched timestamps or elevated
+obstacle contacts. The final medium-noise map also loaded and initialised the
+existing Grid Markov filter. These are small-room results, not factory accuracy.
+
 ## Localisation component
 
 The fixed-map Grid Markov component and its tests are described in
@@ -42,13 +117,13 @@ an automatic 90-degree turn test. Old samples are not recordings of the factory.
 
 ## Scope and setup
 
-The proposal calls for noisy odometry, a local temperature sensor and a hidden
-static 2D temperature field. These remain future work, as do ArUco, SLAM,
-Grid Markov localisation, autonomous navigation and sampling policies.
-This branch integrates the existing scene and sensors only.
+Odometry noise is configurable in `config/noise.json`. A local temperature
+sensor and hidden static 2D temperature field remain future work, as do ArUco,
+autonomous navigation and sampling policies. SLAM and fixed-map localisation
+are available as separate components; full-factory integration remains pending.
 
-Configure a working Python 3 interpreter in Webots. The controllers use only
-the standard library and Webots' controller module. `.python-version` retains
-the inherited 3.15.2 pin; it is not evidence that this interpreter was validated.
+Configure a working Python 3 interpreter in Webots. The baseline sensor controller
+uses the standard library and Webots' controller module; SLAM and localisation
+also need their listed dependencies. SLAM was exercised with Python 3.15.2.
 Official PROTO URLs are pinned to R2025a and need internet access or a cache.
 Generated recordings, GUI settings and Python build files are ignored.
