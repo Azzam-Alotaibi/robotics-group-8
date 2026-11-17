@@ -6,6 +6,7 @@ so it can be tested on its own.
 import json
 import math
 import os
+import warnings
 from dataclasses import dataclass
 
 import cv2
@@ -25,8 +26,10 @@ ROOM_TABLE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mark
 
 def load_room_table(path=ROOM_TABLE_FILE):
     if not os.path.exists(path):
-        # old single-marker test world
-        return {0: "CORRIDOR", 1: "W01", 2: "W02"}
+        # place_markers.py imports this before it has written the table;
+        # with no table every marker is ignored rather than given a room
+        warnings.warn(f"{path} not found, no marker ids known")
+        return {}
     with open(path) as f:
         return {int(k): v for k, v in json.load(f).items()}
 
@@ -193,7 +196,7 @@ class MarkerMap:
     (a flat marker's pose has two near solutions), and the median ignores them.
     """
 
-    def __init__(self, min_hits=5):
+    def __init__(self, min_hits=3):
         self.min_hits = min_hits
         self._obs = {}  # id -> list of (x, y, yaw) in the map frame
 
