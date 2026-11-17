@@ -37,3 +37,6 @@ Thumbs.db
 /controllers/robot_interface/runtime.ini
 /controllers/grid_localisation/runtime.ini
 /controllers/localisation_evaluator/runtime.ini
+
+# Extra ArUco evaluation worlds (noise, standoff, pass), rebuilt with tools/place_markers.py
+/worlds/aruco_eval_*_*.wbt
