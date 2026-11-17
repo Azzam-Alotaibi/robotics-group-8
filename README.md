@@ -19,12 +19,13 @@ pose. It follows the occupancy schema in [the localisation handoff](docs/localis
 initialisation widths for Grid Markov localisation. These uncertainty estimates
 depend on configured noise assumptions and are not calibrated accuracy bounds.
 
-To enable live mapping, keep `robot_interface` as the Pioneer controller and
-set its Webots `controllerArgs` to `[ "--slam" ]`. Install the requirements into
-the Python interpreter configured in Webots. W/S and A/D retain manual control.
+SLAM is enabled in `worlds/temperature_mapping.wbt` and
+`worlds/pharmaceutical_plant.wbt` through the `robot_interface` controller's
+`--slam` argument. Install the requirements into the Python interpreter configured
+in Webots. Start the simulation and click the 3D view. W/S and A/D provide manual control.
 Press M to stop and save a map snapshot. Save before resetting or closing Webots,
-because forced controller termination can bypass Python cleanup. Without the
-argument, the original sensor and driving controller needs no extra dependencies.
+because forced controller termination can bypass Python cleanup. With the
+`--slam` argument removed, the sensor and driving controller needs no extra dependencies.
 
 Each saved snapshot creates a new `logs/slam_TIMESTAMP_N/` directory containing
 `map.json`, `trajectory.json`, `graph.json` and `summary.json`. Recording replay

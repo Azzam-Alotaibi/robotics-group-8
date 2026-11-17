@@ -200,6 +200,7 @@ Pioneer3dx {
   rotation 0 0 1 1.5707963267948966
   name "inspection_robot"
   controller "robot_interface"
+  controllerArgs [ "--slam" ]
   extensionSlot [
     Camera {
       translation 0.15 0 0.25
