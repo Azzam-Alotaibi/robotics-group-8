@@ -12239,5 +12239,21 @@ DEF INSPECTION_ROBOT Pioneer3dx {
       name "lidar"
       enablePhysics FALSE
     }
+    Receiver {
+      name "temperature receiver"
+      channel 7
+    }
+  ]
+}
+
+Robot {
+  name "environment_supervisor"
+  controller "environment_supervisor"
+  supervisor TRUE
+  children [
+    Emitter {
+      name "temperature emitter"
+      channel 7
+    }
   ]
 }

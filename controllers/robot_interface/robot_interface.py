@@ -45,6 +45,11 @@ for motor in (left_motor, right_motor):
     motor.setPosition(float("inf"))
     motor.setVelocity(0.0)
 
+temperature_receiver = robot.getDevice("temperature receiver")
+if temperature_receiver is not None:
+    temperature_receiver.enable(timestep)
+temperature_c = None
+
 # Robot geometry and manual control settings.
 WHEEL_RADIUS = 0.0975
 AXLE_LENGTH = 0.33
@@ -171,6 +176,12 @@ try:
                 math.cos(theta + dtheta),
             )
 
+            if temperature_receiver is not None:
+                while temperature_receiver.getQueueLength() > 0:
+                    message = json.loads(temperature_receiver.getString())
+                    temperature_c = message["temperature_c"]
+                    temperature_receiver.nextPacket()
+
             # Preserve scan indices; encode invalid ranges as JSON null.
             raw_ranges = lidar.getRangeImage()
             ranges = [
@@ -216,6 +227,7 @@ try:
                         "right_wheel_rad_s": right_speed,
                     },
                     "proximity_stop": blocked,
+                    "temperature_c": temperature_c,
                 })
                 sample_count += 1
 
@@ -224,9 +236,11 @@ try:
             if now >= next_print:
                 log_file.flush()
                 state = "PROXIMITY STOP" if blocked else "READY"
+                temp_text = "n/a" if temperature_c is None else f"{temperature_c:.1f} C"
                 print(
                     f"x={x:.3f} m | y={y:.3f} m | "
                     f"heading={math.degrees(theta):.1f} deg | "
+                    f"temp={temp_text} | "
                     f"samples={sample_count} | {state}",
                     flush=True,
                 )

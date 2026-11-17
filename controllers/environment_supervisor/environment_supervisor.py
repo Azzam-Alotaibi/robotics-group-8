@@ -1,0 +1,70 @@
+# Supervisor: reads the robot's true pose, sends only the temperature to the robot, and logs the true pose for evaluation.
+import json
+import math
+import random
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from controller import Supervisor
+from simulated_sensors import TemperatureField
+
+supervisor = Supervisor()
+timestep = int(supervisor.getBasicTimeStep())
+
+robot_node = supervisor.getFromDef("INSPECTION_ROBOT")
+if robot_node is None:
+    raise RuntimeError("Cannot find DEF INSPECTION_ROBOT in the world")
+
+emitter = supervisor.getDevice("temperature emitter")
+field = TemperatureField.from_config(ROOT / "config" / "temperature_field.json")
+rng = random.Random(field.seed)   # fixed seed so runs can be repeated
+
+
+def true_pose():
+    """Robot's true x, y (m) and heading (rad) in the world frame."""
+    x, y, _ = robot_node.getPosition()
+    r = robot_node.getOrientation()   # 3x3 rotation matrix, row by row
+    theta = math.atan2(r[3], r[0])
+    return x, y, theta
+
+
+log_dir = ROOT / "logs"
+log_dir.mkdir(parents=True, exist_ok=True)
+run_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+log_path = log_dir / f"ground_truth_{run_id}.jsonl"
+
+print(f"Ground-truth log: {log_path}", flush=True)
+print(f"Temperature field: {len(field.hotspots)} hotspots, "
+      f"sensor noise {field.sensor_noise_c} C", flush=True)
+
+with log_path.open("x", encoding="utf-8") as log_file:
+    log_file.write(json.dumps({
+        "type": "metadata",
+        "frame": "world",
+        "temperature_field": json.loads(
+            (ROOT / "config" / "temperature_field.json").read_text(encoding="utf-8")),
+    }) + "\n")
+
+    step_count = 0
+    while supervisor.step(timestep) != -1:
+        now = supervisor.getTime()
+        x, y, theta = true_pose()
+
+        true_temperature = field.temperature_at(x, y)
+        measured_temperature = true_temperature + rng.gauss(0.0, field.sensor_noise_c)
+        emitter.send(json.dumps({"temperature_c": measured_temperature}).encode("utf-8"))
+
+        log_file.write(json.dumps({
+            "type": "sample",
+            "simulation_time_s": now,
+            "true_pose": {"x_m": x, "y_m": y, "theta_rad": theta},
+            "true_temperature_c": true_temperature,
+            "measured_temperature_c": measured_temperature,
+        }) + "\n")
+
+        step_count += 1
+        if step_count % 30 == 0:   # flush about once per second
+            log_file.flush()
