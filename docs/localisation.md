@@ -25,7 +25,7 @@ Existing controllers, scenes and teammates' assets are unchanged.
 From the project root, using a Python interpreter with NumPy:
 
 ```powershell
-python -m pip install -r requirements-localisation.txt
+python -m pip install -r requirements.txt
 python scripts/test_localisation.py
 python scripts/evaluate_localisation.py
 python scripts/configure_localisation_python.py
