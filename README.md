@@ -72,6 +72,15 @@ Each run detected one loop closure, with no unmatched timestamps or elevated
 obstacle contacts. The final medium-noise map also loaded and initialised the
 existing Grid Markov filter. These are small-room results, not factory accuracy.
 
+## ArUco room identification
+
+Door markers, their detection and the room labels are described in
+[docs/aruco/README.md](docs/aruco/README.md). `worlds/pharmaceutical_plant.wbt`
+has two ArUco markers beside each internal warehouse and quarantine door, 22 in
+all. They are thin textured boards with no physics, and nothing else in the
+scene was changed. The `perception` package is not yet called from
+`robot_interface`.
+
 ## Localisation component
 
 The fixed-map Grid Markov component and its tests are described in
@@ -115,7 +124,7 @@ an automatic 90-degree turn test. Old samples are not recordings of the factory.
 ## Scope and setup
 
 Odometry noise is configurable in `config/noise.json`. A local temperature
-sensor and hidden static 2D temperature field remain future work, as do ArUco,
+sensor and hidden static 2D temperature field remain future work, as do
 autonomous navigation and sampling policies. SLAM and fixed-map localisation
 are available as separate components; full-factory integration remains pending.
 
