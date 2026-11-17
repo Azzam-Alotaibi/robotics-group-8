@@ -141,6 +141,24 @@ metadata = {
     },
 }
 
+slam = None
+slam_save_count = 0
+save_key_down = False
+if '--slam' in sys.argv[1:]:
+    from slam import LidarModel, Slam
+    from slam.io import save_run
+    slam = Slam(LidarModel.from_metadata(metadata))
+    print('SLAM enabled. Press M to stop and save a map snapshot.', flush=True)
+
+
+def save_slam():
+    global slam_save_count
+    if slam is not None and any(frame.mapped for frame in slam.keyframes):
+        destination = log_dir / f'slam_{run_id}_{slam_save_count}'
+        save_run(slam, destination, source=log_path)
+        slam_save_count += 1
+        print(f'SLAM map saved to {destination}', flush=True)
+
 print(f"Log file: {log_path}", flush=True)
 print("Click the 3D view to enable keyboard control.", flush=True)
 print("W/S: forward/backward | A/D: turn | SPACE: stop", flush=True)
@@ -205,6 +223,10 @@ try:
             if ord(" ") in pressed or blocked:
                 v, omega = 0.0, 0.0
 
+            save_pressed = slam is not None and ord('M') in pressed
+            if save_pressed:
+                v, omega = 0.0, 0.0
+
             left_speed = (v - omega * AXLE_LENGTH / 2.0) / WHEEL_RADIUS
             right_speed = (v + omega * AXLE_LENGTH / 2.0) / WHEEL_RADIUS
             left_motor.setVelocity(left_speed)
@@ -212,6 +234,8 @@ try:
 
             # Commands apply to the following simulation interval.
             if step_count % LOG_STEPS == 0:
+                if slam is not None:
+                    slam.update(ranges, (x, y, theta), now)
                 write_json(log_file, {
                     "type": "sample",
                     "time_s": now - start_time,
@@ -231,6 +255,10 @@ try:
                 })
                 sample_count += 1
 
+            if save_pressed and not save_key_down:
+                save_slam()
+            save_key_down = save_pressed
+
             step_count += 1
 
             if now >= next_print:
@@ -249,3 +277,4 @@ try:
 finally:
     left_motor.setVelocity(0.0)
     right_motor.setVelocity(0.0)
+    save_slam()
