@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from controller import Robot, Keyboard
 from localisation import GridMap, GridMarkov, relative_motion, wrap_angle
-from simulated_sensors import OdometryNoise
+from simulated_sensors import OdometryNoise, LidarNoise
 
 
 def main():
@@ -27,6 +27,7 @@ def main():
     estimator = GridMarkov(grid, **config.get("filter", {}))
     estimator.initialise(initial_pose, **config.get("initial_uncertainty", {}))
     odometry_noise = OdometryNoise.from_config(ROOT / "config" / "noise.json")
+    lidar_noise = LidarNoise.from_config(ROOT / "config" / "noise.json")
     robot = Robot()
     dt = int(robot.getBasicTimeStep())
     devices = {}
@@ -89,6 +90,7 @@ def main():
                     # Point coordinates remove ambiguity over scan endpoints/bin centres.
                     points = lidar.getPointCloud()
                     ranges = [math.hypot(p.x, p.y) for p in points]
+                    ranges = lidar_noise.apply(ranges)
                     angles = [math.atan2(p.y, p.x) for p in points]
                     estimator.correct(ranges, angles, lidar.getMinRange(), lidar.getMaxRange(), sensor_pose)
                     record = {"type": "estimate", "simulation_time_s": now,

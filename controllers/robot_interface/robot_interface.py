@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from simulated_sensors import OdometryNoise
+from simulated_sensors import OdometryNoise, LidarNoise
 
 robot = Robot()
 timestep = int(robot.getBasicTimeStep())
@@ -59,6 +59,7 @@ STOP_DISTANCE = 0.35
 
 # Odometry noise level is set in config/noise.json.
 odometry_noise = OdometryNoise.from_config(ROOT / "config" / "noise.json")
+lidar_noise = LidarNoise.from_config(ROOT / "config" / "noise.json") 
 
 # Log approximately 10 samples per second, aligned to simulation steps.
 LOG_STEPS = max(1, math.ceil(100.0 / timestep))
@@ -117,6 +118,7 @@ metadata = {
     "wheel_radius_m": WHEEL_RADIUS,
     "axle_length_m": AXLE_LENGTH,
     "odometry_noise": {"level": odometry_noise.level, "seed": odometry_noise.seed},
+    "lidar_noise": {"level": lidar_noise.level, "seed": lidar_noise.seed},
     "basic_time_step_ms": timestep,
     "log_period_ms": LOG_STEPS * timestep,
     "lidar": {
@@ -164,6 +166,7 @@ print("Click the 3D view to enable keyboard control.", flush=True)
 print("W/S: forward/backward | A/D: turn | SPACE: stop", flush=True)
 print("Release all movement keys to stop.", flush=True)
 print(f"Odometry noise level: {odometry_noise.level}", flush=True)
+print(f"LiDAR noise level: {lidar_noise.level}", flush=True)
 
 try:
     with log_path.open("x", encoding="utf-8") as log_file:
@@ -206,6 +209,7 @@ try:
                 r if math.isfinite(r) and r > 0.0 else None
                 for r in raw_ranges
             ]
+            ranges = lidar_noise.apply(ranges)
             valid = [r for r in ranges if r is not None]
             nearest = min(valid) if valid else None
 

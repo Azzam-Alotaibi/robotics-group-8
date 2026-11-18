@@ -25,7 +25,7 @@ class OdometryNoise:
     def from_config(cls, path):
         """Read the level and seed from a JSON file such as config/noise.json."""
         config = json.loads(Path(path).read_text(encoding="utf-8"))
-        return cls(config.get("level", "none"), config.get("seed", 0))
+        return cls(config.get("odometry_level", "none"), config.get("seed", 0))
 
     def apply(self, d_left, d_right):
         """Return noisy wheel distances (m) for one time step."""
