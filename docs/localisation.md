@@ -5,6 +5,8 @@ The shared controller now has an explicit H-key frozen-SLAM-map handoff; see
 The integration accumulates cell/bin-sized motion before histogram prediction
 and propagates pending encoder motion between updates. Small-room live testing
 does not establish full-factory accuracy or recovery from lost localisation.
+The factory configuration adds bounded-window tracking on the global map;
+see [autonomy.md](autonomy.md) for probability-preservation checks and limits.
 
 ## Current status
 
@@ -21,7 +23,8 @@ steps and 2.462 m maximum displacement from the start. Position RMSE was
 0.0702 m; clean encoder odometry alone achieved 0.0119 m. Thus this run verifies
 the live sensor/controller path, not an improvement over clean odometry.
 The 0.2 m grid quantises the reported pose. Full-factory performance and the
-frozen-SLAM-map handoff remain unvalidated. Initial PROTO download failures
+frozen-SLAM-map handoff were outside this 16 November test. Later handoff and
+autonomy tests are reported in the integration/autonomy guides. Initial PROTO download failures
 were resolved by granting network access. Webots also emitted clipboard,
 window-geometry and OpenGL warnings; visual appearance was not verified.
 Existing controllers, scenes and teammates' assets are unchanged.

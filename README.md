@@ -8,9 +8,16 @@ Grid Markov in the same frame. N/B then start uniform/adaptive known-map
 inspection. Manual movement or Space cancels inspection. See the
 [integration instructions](docs/integration.md) for failure states and limitations.
 
+E starts autonomous frontier exploration on the current mapping session.
+`--auto` chains exploration, a stopped map handoff, sampling and return.
+The separate `worlds/pharmaceutical_plant_autonomous.wbt` uses the factory
+configuration; the original factory world keeps manual startup. See
+[autonomy and experiment instructions](docs/autonomy.md) for reproducible paired
+Webots runs and the measured validation limits.
+
 ## SLAM
 
-The `slam/` package implements 2D LiDAR SLAM with NumPy. It uses point-to-line
+The `slam/` package implements 2D LiDAR SLAM with NumPy and sparse SciPy graph solves. It uses point-to-line
 ICP, wheel-odometry constraints, pose-graph optimisation, loop closure and
 ray-traced occupancy mapping. It does not use a SLAM library or simulator pose.
 
@@ -48,7 +55,8 @@ For later reading, follow the files in this order:
 4. `graph.py` adjusts the trajectory to satisfy odometry, scan and loop constraints.
 5. `mapping.py` rebuilds free, occupied and unknown cells using the corrected poses.
 
-Keyframes require 8 cm of movement or 0.08 radians of rotation. Missing readings
+The standalone SLAM defaults require 8 cm of movement or 0.08 radians of rotation;
+the shared controller uses the explicit thresholds in its inspection config. Missing readings
 are ignored; finite maximum-range readings clear space without adding an
 obstacle. A rejected scan uses odometry and does not add occupancy evidence.
 Webots R2025a uses bin-centre ray angles, verified against
@@ -57,9 +65,13 @@ Webots R2025a uses bin-centre ray angles, verified against
 Loop closure searches nearby older poses with similar headings and requires
 forward and reverse scan agreement. It cannot recover arbitrary lost positions,
 and repeated room geometry can still be ambiguous. Long featureless walls may
-provide too little information to correct every motion direction. The dense
-graph has a configurable 600-keyframe limit, and map creation rejects more than
-four million cells. Full-factory scale and autonomous navigation are not validated.
+provide too little information to correct every motion direction. With
+`allow_degenerate`, rank-two corridor matches constrain only observable directions
+and leave corridor-axis motion to odometry. Loop closure keeps strict full-rank
+checks. Graphs over 200 poses use sparse solves. The factory configuration has a
+5,000-keyframe limit, and map creation rejects more than four million cells.
+Full-factory physical coverage requires the separate runtime evidence described
+in the autonomy guide; code and scale tests alone do not establish it.
 
 Validation on 17 November 2026 used 11 SLAM checks, the nine existing localisation
 tests, both retained recordings and four synthetic closed routes. Synthetic

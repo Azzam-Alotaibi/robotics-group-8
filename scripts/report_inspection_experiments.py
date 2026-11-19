@@ -1,0 +1,101 @@
+"""Export all outcomes, including failures, and plot measured recall curves."""
+import argparse
+import csv
+import json
+import hashlib
+from pathlib import Path
+from collections import Counter
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+
+def report(path):
+    report=json.loads(path.read_text(encoding='utf-8'))
+    rows=[]
+    for pair in report['pairs']:
+        # Earlier runner snapshots counted inspection contacts only. Recover
+        # mapping contacts from the retained raw evidence, never assume zero.
+        mapping_contacts=None
+        if pair.get('shared_map'):
+            log_dir=Path(pair['shared_map']).parent
+            truth_files=list(log_dir.glob('ground_truth_*.jsonl'))
+            if truth_files:
+                mapping_contacts=0
+                for line in truth_files[0].read_text().splitlines():
+                    try: value=json.loads(line)
+                    except ValueError: continue
+                    mapping_contacts=max(mapping_contacts,value.get('collision_events',0))
+        for strategy in ('uniform','adaptive'):
+            run=next((r for r in pair['policies'] if r['strategy']==strategy),{})
+            metrics=run.get('metrics',{})
+            if metrics and 'inspection_collisions' not in metrics:
+                metrics['inspection_collisions']=metrics.get('collisions')
+                metrics['mapping_collisions']=mapping_contacts
+                metrics['collisions']=(mapping_contacts+metrics['inspection_collisions']
+                    if mapping_contacts is not None and metrics['inspection_collisions'] is not None else None)
+            errors=metrics.get('position_error_to_region_m',[])
+            rows.append({'layout':pair['layout'],'seed':pair['seed'],'strategy':strategy,
+                         'state':run.get('state',pair['state']), 'reason':run.get('reason'),
+                         'paired_candidates':pair.get('identical_candidates',False),
+                         'mission_time_s':run.get('elapsed_s'),
+                         'distance_estimated_m':run.get('distance_estimated_m'),
+                         'visited':run.get('visited'),
+                         'mean_position_error_to_region_m':sum(errors)/len(errors) if errors else None,
+                         'room_accuracy':metrics.get('room_identification',{}).get('room_accuracy'),
+                         **{k:metrics.get(k) for k in ('hotspot_recall','false_positive_clusters',
+                           'mapping_position_rmse_m','inspection_position_rmse_m','collisions',
+                           'mapping_collisions','inspection_collisions',
+                           'true_return_error_m','return_success')}})
+    if not rows:
+        raise ValueError('No attempted pairs in report')
+    report['offline_report_sha256']=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    report['collision_scope']='Mapping plus inspection; original input is preserved.'
+    path.with_name('evaluated_results.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+    with path.with_suffix('.csv').open('w',newline='',encoding='utf-8') as f:
+        w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+    summary={'scope':report['scope'],'planned_pairs':report['planned_pairs'],
+             'attempted_pairs':len(report['pairs']),
+             'states':dict(Counter(row['state'] for row in rows)),
+             'verified_return_successes':sum(r['return_success'] is True for r in rows),
+             'all_planned_runs_complete':len(report['pairs'])==report['planned_pairs'] and all(r['state']=='complete' for r in rows),
+             'note':'Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.'}
+    summary['contact_free_completed_runs']=sum(r['state']=='complete' and r['collisions']==0 for r in rows)
+    summary['collision_scope']='Mapping plus inspection contact events; phase counts are also included.'
+    summary['strategies']={}
+    for strategy in ('uniform','adaptive'):
+        selected=[r for r in rows if r['strategy']==strategy]
+        recalls=[r['hotspot_recall'] for r in selected if r['hotspot_recall'] is not None]
+        summary['strategies'][strategy]={
+            'completed':sum(r['state']=='complete' for r in selected),
+            'verified_returns':sum(r['return_success'] is True for r in selected),
+            'completion_rate_over_planned_runs':sum(r['state']=='complete' for r in selected)/report['planned_pairs'],
+            'runs_with_recall_metrics':len(recalls),
+            'mean_recall_among_evaluated_runs':sum(recalls)/len(recalls) if recalls else None}
+    path.with_name('summary.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
+    fig,axes=plt.subplots(1,2,figsize=(11,4))
+    colors={'uniform':'#007a9e','adaptive':'#bf641d'}
+    labelled=set()
+    for pair in report['pairs']:
+        for run in pair['policies']:
+            strategy=run['strategy'];curve=run.get('metrics',{}).get('recall_curve',[])
+            curve=[r for r in curve if r['distance_m'] is not None and r['recall'] is not None]
+            if curve:
+                axes[0].step([0]+[r['distance_m'] for r in curve],[0]+[r['recall'] for r in curve],
+                             where='post',color=colors[strategy],alpha=.55,
+                             label=strategy if strategy not in labelled else None)
+                labelled.add(strategy)
+    axes[0].set(xlabel='Estimated travel distance (m)',ylabel='Hotspot region recall',ylim=(0,1.03))
+    if labelled: axes[0].legend()
+    else: axes[0].text(.5,.5,'No confirmed observations available',ha='center',transform=axes[0].transAxes)
+    counts=Counter(r['state'] for r in rows)
+    axes[1].bar(list(counts),list(counts.values()),color='#486878')
+    axes[1].set(ylabel='Number of policy runs',title='All attempted outcomes')
+    fig.suptitle('Webots compact-layout experiments (not full-factory certification)')
+    fig.tight_layout();fig.savefig(path.with_name('results.png'),dpi=160);plt.close(fig)
+    return summary
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('results',type=Path)
+    print(json.dumps(report(p.parse_args().results),indent=2))

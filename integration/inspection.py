@@ -8,17 +8,28 @@ import math
 from collections import deque
 
 import numpy as np
+from scipy.ndimage import distance_transform_edt
 
 
 class InspectionMission:
     def __init__(self, grid, start_pose, strategy='uniform', spacing_m=.8,
                  radius_m=.32, threshold_c=25.0, repeats=3,
-                 sample_period_s=.25, timeout_s=1800.0):
+                 sample_period_s=.25, timeout_s=1800.0,
+                 linear_speed_m_s=.12, angular_speed_rad_s=.5,
+                 allow_start_margin=False, settle_s=.6):
         if strategy not in ('uniform', 'adaptive'):
             raise ValueError('Unknown sampling strategy')
         if spacing_m <= 0 or radius_m <= 0 or repeats < 1 or timeout_s <= 0:
             raise ValueError('Invalid inspection parameters')
         self.grid = grid
+        if not 0 < linear_speed_m_s <= .4 or not 0 < angular_speed_rad_s <= .8:
+            raise ValueError('Inspection speed exceeds supported limits')
+        self.linear_speed = linear_speed_m_s
+        self.angular_speed = angular_speed_rad_s
+        if not math.isfinite(settle_s) or settle_s<0:
+            raise ValueError('Sample settling time must be finite and nonnegative')
+        self.settle_s=settle_s
+        self.arrived_since=None
         self.strategy = strategy
         self.threshold = threshold_c
         self.repeats = repeats
@@ -26,11 +37,15 @@ class InspectionMission:
         self.timeout = timeout_s
         self.radius = radius_m
         self.free = self._inflate(~grid.free)
+        self.clearance_map=distance_transform_edt(np.pad(grid.free,1,constant_values=False))[1:-1,1:-1]*grid.resolution
         self.home = self.cell(start_pose[:2])
-        if not self.is_free(self.home):
+        escape=self.escape_path(self.home,set()) if allow_start_margin else []
+        marginal=bool(escape)
+        if not self.is_free(self.home) and not marginal:
             raise ValueError('Inspection start is not clear of occupied/unknown space')
-        reachable = {self.home}
-        queue = deque([self.home])
+        anchor=self.home if self.is_free(self.home) else escape[-1]
+        reachable = {anchor}
+        queue = deque([anchor])
         while queue:
             for cell, _ in self.neighbours(queue.popleft(), set()):
                 if cell not in reachable:
@@ -39,7 +54,7 @@ class InspectionMission:
         stride = max(1, math.ceil(spacing_m / grid.resolution))
         candidates = sorted((p for p in reachable if p[0] % stride == 0 and p[1] % stride == 0),
                             key=lambda p: (p[1], p[0] if (p[1] // stride) % 2 == 0 else -p[0]))
-        self.candidates = tuple(candidates or [self.home])
+        self.candidates = tuple(candidates or [anchor])
         self.remaining = list(self.candidates)
         self.samples = []
         self.hotspots = []
@@ -93,16 +108,44 @@ class InspectionMission:
                 continue
             yield dest, math.hypot(dx,dy)
 
+    def escape_path(self,start,dynamic):
+        """Exit a known-free inflation margin within 0.6 m, without relocation.
+
+        Each actual prefix step is cardinal, known free and does not decrease
+        clearance to occupied/unknown cells. The driving guard remains active.
+        No unknown cells or synthetic free cells are introduced.
+        """
+        x,y=start
+        if not (0<=y<self.grid.height and 0<=x<self.grid.width and self.grid.free[y,x]):
+            return []
+        if self.is_free(start,dynamic):return [start]
+        queue=deque([[start]]);seen={start}
+        while queue:
+            path=queue.popleft();x,y=path[-1]
+            if (len(path)-1)*self.grid.resolution>=.8-1e-9:continue
+            for dest in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+                xx,yy=dest
+                if dest in seen or dest in dynamic or not (0<=yy<self.grid.height and 0<=xx<self.grid.width):continue
+                if not self.grid.free[yy,xx] or math.dist(dest,start)*self.grid.resolution>.6+1e-9:continue
+                if self.clearance_map[yy,xx]+1e-9<self.clearance_map[y,x]:continue
+                candidate=path+[dest]
+                if self.is_free(dest,dynamic):return candidate
+                seen.add(dest);queue.append(candidate)
+        return []
+
     def plan(self, start, goal, dynamic):
         sx,sy = start
         start_known_free = (0 <= sy < self.grid.height and 0 <= sx < self.grid.width
                             and self.grid.free[sy,sx])
         if not start_known_free or not self.is_free(goal,dynamic):
             return []
-        # A quantised pose can land in the inflation margin beside an otherwise
-        # clear route. Keep the real start pose/cell; allow only an immediate
-        # step into fully inflated-free neighbours. The live braking guard still
-        # checks the complete motion. Never relocate the pose or clear map cells.
+        # A quantised pose can land in the inflation margin beside a clear route.
+        # Keep the real start and execute a bounded, nondecreasing-clearance
+        # prefix through known-free cells before joining the inflated-free A*.
+        # The live braking guard checks the actual movement throughout.
+        escape=self.escape_path(start,dynamic)
+        if not escape:return []
+        start=escape[-1]
         queue = [(0.0,start)]
         costs, previous = {start:0.0}, {}
         while queue:
@@ -112,7 +155,7 @@ class InspectionMission:
                 while current != start:
                     current = previous[current]
                     path.append(current)
-                return path[::-1]
+                return escape[:-1]+path[::-1]
             for dest, step in self.neighbours(current,dynamic):
                 new = costs[current]+step
                 if new < costs.get(dest,math.inf):
@@ -150,6 +193,21 @@ class InspectionMission:
             return math.dist(point,pose[:2])/(1+warmth)
         return min(self.remaining,key=score)
 
+    def waypoint(self, path, pose, dynamic):
+        """Look ahead on a clear segment to avoid braking at every grid cell."""
+        point = self.xy(path[0])
+        for cell in path[1:]:
+            candidate = self.xy(cell)
+            distance = math.dist(candidate,pose[:2])
+            if distance > .8:
+                break
+            points = np.linspace(pose[:2],candidate,max(2,math.ceil(distance/(self.grid.resolution/4))))
+            cells = [self.cell(p) for p in points]
+            if not all(self.is_free(c,dynamic) for c in cells[1:]):
+                break
+            point = candidate
+        return point
+
     def update(self, pose, ranges, angles, temperature, now):
         if self.started is None:
             self.started = now
@@ -168,17 +226,17 @@ class InspectionMission:
             else:
                 self.state,self.target = 'returning',self.home
             self.path,self.readings,self.reading_positions = [],[],[]
+            self.arrived_since=None
             self.progress_time,self.best_distance = now,math.inf
         point = self.xy(self.target)
         target_distance = math.dist(pose[:2],point)
-        if target_distance < self.best_distance-.04:
-            self.best_distance,self.progress_time = target_distance,now
-        if now-self.progress_time > 30:
-            self.state,self.reason = 'incomplete','no_navigation_progress'
-            return 0.0,0.0
         if target_distance < self.arrival_radius:
             if self.state == 'returning':
                 self.state = 'complete'
+                return 0.0,0.0
+            if self.arrived_since is None:
+                self.arrived_since=now
+            if now-self.arrived_since<self.settle_s:
                 return 0.0,0.0
             if temperature is not None and math.isfinite(temperature) and now-self.last_sample_time >= self.period:
                 self.readings.append(float(temperature))
@@ -189,7 +247,8 @@ class InspectionMission:
                 measured_position = np.mean(self.reading_positions,axis=0).tolist()
                 record = {'position_m':measured_position,'target_position_m':point.tolist(),'estimated_pose_m_rad':list(pose),
                           'readings_c':self.readings[:], 'mean_c':sum(self.readings)/len(self.readings),
-                          'confirmed_above_threshold':confirmed,'time_s':now}
+                          'confirmed_above_threshold':confirmed,'time_s':now,
+                          'distance_estimated_m':self.distance}
                 self.samples.append(record)
                 if confirmed:
                     nearby = next((h for h in self.hotspots if math.dist(h['position_m'],measured_position) <= .8),None)
@@ -200,6 +259,9 @@ class InspectionMission:
                 self.remaining.remove(self.target)
                 self.target,self.path = None,[]
             return 0.0,0.0
+        if self.arrived_since is not None:
+            self.arrived_since=None
+            self.readings,self.reading_positions=[],[]
         current = self.cell(pose[:2])
         if not self.path or now-self.last_plan > .5:
             self.path = self.plan(current,self.target,set(self.dynamic))
@@ -214,11 +276,21 @@ class InspectionMission:
         self.blocked_since = None
         while len(self.path)>1 and math.dist(pose[:2],self.xy(self.path[0])) < self.arrival_radius:
             self.path.pop(0)
-        waypoint = self.xy(self.path[0])
+        # A legitimate detour can initially move away from the destination.
+        # Measure progress along the planned route rather than Euclidean goal
+        # distance, which previously timed out a moving robot around partitions.
+        remaining_length = math.dist(pose[:2],self.xy(self.path[0])) + sum(
+            math.dist(a,b)*self.grid.resolution for a,b in zip(self.path,self.path[1:]))
+        if remaining_length < self.best_distance-.04:
+            self.best_distance,self.progress_time = remaining_length,now
+        if now-self.progress_time > 30:
+            self.state,self.reason = 'incomplete','no_navigation_progress'
+            return 0.0,0.0
+        waypoint = self.waypoint(self.path,pose,set(self.dynamic))
         error = math.atan2(waypoint[1]-pose[1],waypoint[0]-pose[0])-pose[2]
         error = math.atan2(math.sin(error),math.cos(error))
-        angular = max(-.5,min(.5,error*1.5))
-        speed = min(.12,math.dist(pose[:2],waypoint)*.8) if abs(error)<.25 else 0.0
+        angular = max(-self.angular_speed,min(self.angular_speed,error*1.5))
+        speed = min(self.linear_speed,math.dist(pose[:2],waypoint)*.8) if abs(error)<.25 else 0.0
         return speed,angular
 
     def cancel(self):

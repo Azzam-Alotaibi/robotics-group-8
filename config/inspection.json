@@ -1,8 +1,10 @@
 {
   "scan_period_s": 0.128,
   "map_resolution_m": 0.2,
-  "max_keyframes": 600,
+  "max_keyframes": 1500,
+  "slam": {"translation_step": 0.16, "rotation_step": 0.16, "allow_degenerate": true},
   "inspection": {
+    "allow_start_margin": true,
     "spacing_m": 0.8,
     "radius_m": 0.32,
     "threshold_c": 25.0,

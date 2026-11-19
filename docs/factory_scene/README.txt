@@ -6,9 +6,13 @@ the learned map and starts Grid Markov localisation. N/B start the known-map
 uniform/adaptive inspection prototype after a successful handoff. See
 docs/integration.md for clearance checks, partial-result states and limitations.
 The temperature field/receiver and adjustable odometry/LiDAR noise are present.
-The old scope/verification sections below describe the original integration,
-not the complete current feature set. Full-factory autonomous exploration and
-multi-layout experiments are not validated.
+E starts frontier exploration. worlds/pharmaceutical_plant_autonomous.wbt
+chains exploration, stopped map handoff, inspection and return. The factory
+configuration uses sparse graph optimisation and a bounded Grid Markov window.
+worlds/inspection_demo_autonomous.wbt provides a smaller automatic example.
+See docs/autonomy.md for paired layout experiments, source manifests, metrics
+and the separately reported full-factory validation outcomes.
+The scope/verification sections below describe the original scene integration.
 
 QUICK START
 Open worlds/pharmaceutical_plant.wbt in Webots R2025a with Python 3 configured.

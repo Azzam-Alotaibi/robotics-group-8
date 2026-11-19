@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .geometry import compose, transform, wrap_angle
+from .geometry import compose, transform, wrap_angle, rotation
 
 
 @dataclass
@@ -12,6 +12,7 @@ class Match:
     rmse: float
     overlap: float
     reason: str
+    information: np.ndarray | None = None
 
 
 def nearest_points(source, target):
@@ -43,10 +44,11 @@ def surface_normals(points):
 
 
 def icp(source, target, initial=(0, 0, 0), max_distance=0.35,
-        min_overlap=0.55, max_rmse=0.04, iterations=35):
+        min_overlap=0.55, max_rmse=0.04, iterations=35, allow_degenerate=False):
     """Estimate the source-to-target pose using point-to-line ICP, in metres/radians."""
     source, target = np.asarray(source), np.asarray(target)
     pose = np.array(initial, dtype=float)
+    partial = False
     if min(len(source), len(target)) < 20:
         return Match(pose, False, float('inf'), 0.0, 'too_few_points')
     normals, normal_valid = surface_normals(target)
@@ -63,9 +65,14 @@ def icp(source, target, initial=(0, 0, 0), max_distance=0.35,
         p, n = moved[keep], n[keep]
         # n dot (R(delta_yaw) p + delta_xy - q) linearises to J delta = -error.
         jacobian = np.column_stack((n, -n[:, 0] * p[:, 1] + n[:, 1] * p[:, 0]))
-        step, _, rank, singular = np.linalg.lstsq(jacobian, -residual[keep], rcond=None)
+        step, _, rank, singular = np.linalg.lstsq(jacobian, -residual[keep],
+                                                 rcond=.01 if allow_degenerate else None)
         if rank < 3 or singular[-1] / singular[0] < 0.01:
-            return Match(pose, False, float('inf'), float(valid.mean()), 'degenerate_geometry')
+            if not allow_degenerate or rank<2:
+                return Match(pose, False, float('inf'), float(valid.mean()), 'degenerate_geometry')
+            # Truncated least squares leaves the unobservable direction at its
+            # encoder prediction instead of inventing a corridor constraint.
+            partial = True
         if np.linalg.norm(step[:2]) > max_distance or abs(step[2]) > 0.35:
             return Match(pose, False, float('inf'), float(valid.mean()), 'large_correction')
         pose = compose(step, pose)
@@ -85,4 +92,16 @@ def icp(source, target, initial=(0, 0, 0), max_distance=0.35,
     elif (np.linalg.norm(pose[:2] - np.asarray(initial[:2])) > max_distance
           or abs(wrap_angle(pose[2] - initial[2])) > 0.35):
         reason = 'large_correction'
-    return Match(pose, reason == 'matched', rmse, overlap, reason)
+    information = None
+    if reason == 'matched' and partial:
+        body_normals = normals[indices][valid] @ rotation(pose[2])
+        points = source[valid]
+        jac = np.column_stack((body_normals,
+                               -body_normals[:,0]*points[:,1]+body_normals[:,1]*points[:,0]))
+        # This PSD scan information has zero information along the corridor.
+        # The independent odometry edge supplies that direction and covariance.
+        _,singular,vh = np.linalg.svd(jac,full_matrices=False)
+        values = np.where(singular >= singular[0]*.01,singular**2,0)
+        information = (vh.T*values) @ vh / max(1,len(jac)) / max(.01,rmse)**2
+        reason = 'matched_partial'
+    return Match(pose, reason in ('matched','matched_partial'), rmse, overlap, reason, information)

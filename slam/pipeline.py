@@ -83,7 +83,8 @@ class Keyframe:
 
 class Slam:
     def __init__(self, lidar, loop_closure=True, translation_step=0.08,
-                 rotation_step=0.08, max_keyframes=600):
+                 rotation_step=0.08, max_keyframes=600, allow_degenerate=False,
+                 allow_odometry_mapping=False):
         if (not np.isfinite([translation_step, rotation_step]).all()
                 or min(translation_step, rotation_step) <= 0
                 or not isinstance(max_keyframes, int) or max_keyframes < 2):
@@ -93,6 +94,8 @@ class Slam:
         self.translation_step = translation_step
         self.rotation_step = rotation_step
         self.max_keyframes = max_keyframes
+        self.allow_degenerate = allow_degenerate
+        self.allow_odometry_mapping = allow_odometry_mapping
         self.graph = PoseGraph()
         self.keyframes = []
         self.reference = None
@@ -123,7 +126,8 @@ class Slam:
         self.samples += 1
         if self.keyframes:
             motion = between(self.keyframes[-1].odometry, odometry)
-            if (self.reference is not None and np.linalg.norm(motion[:2]) < self.translation_step
+            if ((self.reference is not None or len(self.lidar.points(ranges))<20)
+                    and np.linalg.norm(motion[:2]) < self.translation_step
                     and abs(motion[2]) < self.rotation_step):
                 return self.pose
         if len(self.keyframes) >= self.max_keyframes:
@@ -138,7 +142,8 @@ class Slam:
         elif self.reference is not None:
             reference_pose = self.graph.poses[self.reference]
             initial = between(reference_pose, prediction)
-            match = icp(points, self.keyframes[self.reference].points, initial)
+            match = icp(points, self.keyframes[self.reference].points, initial,
+                        allow_degenerate=self.allow_degenerate)
             status, overlap = match.reason, match.overlap
             rmse = match.rmse if np.isfinite(match.rmse) else None
             if match.accepted:
@@ -146,7 +151,8 @@ class Slam:
                 mapped = True
                 sigma = max(0.01, match.rmse)
                 self.graph.add_edge(self.reference, index, match.pose,
-                                    (sigma, sigma, max(0.006, sigma / 2)), 'scan')
+                                    (sigma, sigma, max(0.006, sigma / 2)), 'scan',
+                                    information=match.information)
         self.graph.poses.append(pose)
         if index:
             distance, turn = np.linalg.norm(motion[:2]), abs(motion[2])

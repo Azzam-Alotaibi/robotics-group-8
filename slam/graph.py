@@ -32,15 +32,16 @@ class PoseGraph:
         self.poses = []
         self.edges = []
 
-    def add_edge(self, first, second, measurement, sigma, kind):
+    def add_edge(self, first, second, measurement, sigma, kind, information=None):
         self.edges.append(Edge(first, second, np.array(measurement),
-                               np.diag(1 / np.asarray(sigma) ** 2), kind))
+                               np.diag(1 / np.asarray(sigma) ** 2) if information is None else
+                               np.asarray(information,dtype=float), kind))
 
-    def linearise(self, poses=None):
+    def linearise(self, poses=None, sparse=False):
         """Fix pose zero to remove the graph's unconstrained global translation and rotation."""
         poses = self.poses if poses is None else poses
         size = 3 * (len(poses) - 1)
-        h, gradient, cost = np.zeros((size, size)), np.zeros(size), 0.0
+        h, gradient, cost = ({} if sparse else np.zeros((size, size))), np.zeros(size), 0.0
         for edge in self.edges:
             error, a, b = residual_jacobians(poses[edge.first], poses[edge.second], edge.measurement)
             norm = float(np.sqrt(max(0, error @ edge.information @ error)))
@@ -55,23 +56,42 @@ class PoseGraph:
                 gradient[rows] += jac.T @ info @ error
                 for other, other_jac in blocks:
                     cols = slice(3 * (other - 1), 3 * other)
-                    h[rows, cols] += jac.T @ info @ other_jac
+                    block = jac.T @ info @ other_jac
+                    if sparse:
+                        key = (node-1, other-1)
+                        h[key] = h.get(key, np.zeros((3,3))) + block
+                    else:
+                        h[rows, cols] += block
+        if sparse:
+            from scipy.sparse import coo_matrix
+            rr,cc,values = [],[],[]
+            for (i,j),block in h.items():
+                for a in range(3):
+                    for b in range(3):
+                        rr.append(3*i+a); cc.append(3*j+b); values.append(block[a,b])
+            h = coo_matrix((values,(rr,cc)),shape=(size,size)).tocsc()
         return h, gradient, cost
 
     def optimise(self, iterations=15):
         if len(self.poses) < 2:
             return
         for _ in range(iterations):
-            h, gradient, cost = self.linearise()
+            sparse = len(self.poses) > 200
+            h, gradient, cost = self.linearise(sparse=sparse)
             accepted = False
             for damping in (1e-6, 1e-4, 1e-2, 1.0):
-                step = np.linalg.solve(h + damping * np.diag(np.maximum(np.diag(h), 1)), -gradient)
+                if sparse:
+                    from scipy.sparse import diags
+                    from scipy.sparse.linalg import spsolve
+                    step = spsolve(h + damping * diags(np.maximum(h.diagonal(),1)), -gradient)
+                else:
+                    step = np.linalg.solve(h + damping * np.diag(np.maximum(np.diag(h), 1)), -gradient)
                 trial = [self.poses[0].copy()]
                 for i, pose in enumerate(self.poses[1:]):
                     moved = pose + step[3 * i:3 * i + 3]
                     moved[2] = wrap_angle(moved[2])
                     trial.append(moved)
-                if self.linearise(trial)[2] <= cost + 1e-10:
+                if self.linearise(trial, sparse=sparse)[2] <= cost + 1e-10:
                     self.poses = trial
                     accepted = True
                     break
@@ -81,8 +101,13 @@ class PoseGraph:
     def last_covariance(self):
         if len(self.poses) < 2:
             return np.zeros((3, 3))
-        h, _, _ = self.linearise()
-        rhs = np.zeros((len(h), 3))
+        sparse = len(self.poses) > 200
+        h, _, _ = self.linearise(sparse=sparse)
+        rhs = np.zeros((h.shape[0], 3))
         rhs[-3:] = np.eye(3)
-        covariance = np.linalg.solve(h, rhs)[-3:]
+        if sparse:
+            from scipy.sparse.linalg import spsolve
+            covariance = spsolve(h,rhs)[-3:]
+        else:
+            covariance = np.linalg.solve(h, rhs)[-3:]
         return (covariance + covariance.T) / 2

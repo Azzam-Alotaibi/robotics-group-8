@@ -24,9 +24,10 @@ M does not reset the keyframe count. Configure resolution/state budgets explicit
 in `config/inspection.json` before attempting a full-factory map.
 
 RoomPerception is called every simulation step and gates camera frames itself.
-During mapping it identifies door signs with `pose=None`: loop closure can move
-earlier poses, so accumulating a fixed marker map then would be inconsistent.
-After H its map is reset and uses map-frame localisation estimates. Between
+During mapping it identifies door signs with `pose=None` and retains robot-frame
+observations anchored to SLAM keyframes. After H the optimised graph transforms
+those observations and the crossing history into the final map frame. The
+restored room/marker checkpoint is also retained for paired restarts. Between
 gated filter updates, only unconsumed encoder motion is propagated.
 
 ## Known-map inspection prototype
@@ -54,8 +55,9 @@ Blockage, lack of progress, timeout or manual intervention gives an incomplete
 or cancelled result, never silent coverage. Inspection is refused if the robot
 or entrance lacks known-free clearance. Observing only part of a room does not
 establish complete room coverage.
-If a later quantised pose falls in the inflation margin of a known-free cell,
-planning can exit directly to fully clear neighbours under the live guard.
+With explicit `allow_start_margin`, a pose in a known-free inflation margin can
+exit along a nondecreasing-clearance prefix under the live guard. The prefix is
+bounded to a 0.6 m radius and 0.8 m travelled length, ending in fully clear space.
 It never moves the estimated pose, clears occupied cells or crosses unknown cells.
 
 Results in `logs/inspection_*.json` contain candidate cells, measured samples,
@@ -63,8 +65,12 @@ provisional detections, estimated travel distance, duration and return status.
 They are not ground-truth recall or accuracy. Paired experiments still require
 the same frozen map, initial conditions and controlled sensor-noise seeds.
 
-This prototype requires manual exploration first. Autonomous frontier exploration,
-multi-layout experiment automation and full-factory validation remain pending.
+Manual exploration is optional: E starts frontier exploration, and `--auto`
+chains exploration, handoff and inspection. Automated paired layout experiments
+and offline ground-truth metrics are described in [autonomy.md](autonomy.md).
+Completion covers the conservatively reachable learned component, not a proof
+that every room in the real floor has been found. Full-factory runtime outcomes
+are reported separately from compact-layout results.
 
 ## Logs and checks
 
@@ -95,5 +101,7 @@ was uniformly 27 C for this control-flow test; these are not hotspot-recall or
 policy-efficiency experiments. The factory copy confirmed W01 and completed
 the map handoff, but correctly refused inspection on insufficiently observed
 space. The shipping two-hotspot demo was separately checked for startup only.
-See [runtime evidence](integration_runtime_validation.json). Dynamic detours are
-covered offline, not yet by physical moving-obstacle trials.
+See [earlier integration evidence](integration_runtime_validation.json). This
+paragraph describes the initial keyboard-controlled validation; subsequent
+autonomous and moving-obstacle tests are documented separately in the autonomy
+guide and their experiment reports.

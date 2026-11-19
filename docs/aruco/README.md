@@ -1,8 +1,10 @@
 # ArUco door markers and room identification
 
 The factory shared controller now enables this package with `--rooms` and calls
-it every simulation step. During mapping it detects signs with `pose=None`;
-after the H handoff it resets the marker map and uses the fixed map-frame pose.
+it every simulation step. During mapping it retains robot-frame observations
+anchored to SLAM keyframes. At H it reconstructs their positions and room crossing
+history using the optimised graph, then uses fixed-map localisation estimates.
+The same checkpoint restores room state for paired inspection runs.
 See [shared controller integration](../integration.md) for the operating sequence.
 
 Owner: Kaiyu Feng. Code in `perception/`; the step-by-step history is on the

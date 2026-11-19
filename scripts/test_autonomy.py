@@ -1,0 +1,288 @@
+"""Failure-focused tests for exploration, bounded tracking and evaluation."""
+import math
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+import numpy as np
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from integration.exploration import FrontierExplorer
+from integration.inspection import InspectionMission
+from integration.window_filter import WindowMarkov
+from integration.metrics import accessible_regions, detection_metrics, position_rmse
+from localisation import GridMap
+from slam.graph import PoseGraph
+from slam.matching import icp
+from slam.geometry import transform,between
+from perception import RoomPerception
+from slam import Slam,LidarModel
+from slam.mapping import build_map
+from integration.motion_guard import guard_motion,clearance
+from integration.recovery import ClearanceRecovery
+
+
+class AutonomyTests(unittest.TestCase):
+    def test_blocked_frontier_refresh_turn_is_bounded_and_cancellable(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        nav=InspectionMission(GridMap(data,.2),(.9,.9,0))
+        e=FrontierExplorer();e.state='exploring';e.navigator=nav
+        e.target=np.array([2.5,2.5]);e.progress=0.;e.last_refresh=100.
+        with patch.object(nav,'plan',return_value=[]):
+            v,w=e.update(None,[.9,.9,0],[],[],1.)
+            self.assertEqual(v,0.)
+            self.assertLessEqual(abs(w),.25)
+            self.assertNotEqual(w,0.)
+            self.assertEqual(e.update(None,[.9,.9,0],[],[],26.),(0.,0.))
+        e.cancel()
+        self.assertEqual(e.update(None,[.9,.9,0],[],[],27.),(0.,0.))
+        self.assertEqual(e.summary(27.)['elapsed_s'],26.)
+
+    def test_explicit_start_margin_can_exit_but_never_accepts_unknown(self):
+        data=np.zeros((16,16));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        grid=GridMap(data,.2)
+        with self.assertRaises(ValueError):
+            InspectionMission(grid,(.5,1.1,0))
+        mission=InspectionMission(grid,(.5,1.1,0),allow_start_margin=True)
+        self.assertTrue(mission.plan(mission.home,(6,5),set()))
+        data[5,2]=-1
+        with self.assertRaises(ValueError):
+            InspectionMission(GridMap(data,.2),(.5,1.1,0),allow_start_margin=True)
+
+    def test_measurements_wait_for_settling_and_reset_after_departure(self):
+        data=np.zeros((12,12));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(.9,.9,0))
+        at=[*m.xy(m.remaining[0]),0]
+        for now in (0,.2,.4,.59):m.update(at,[],[],27,now)
+        self.assertFalse(m.readings)
+        m.update(at,[],[],27,.6)
+        self.assertEqual(len(m.readings),1)
+        m.update([at[0]-.4,at[1],0],[],[],27,.7)
+        self.assertFalse(m.readings)
+        self.assertFalse(m.samples)
+        m.update(at,[],[],27,.8)
+        m.update(at,[],[],27,1.)
+        self.assertFalse(m.readings)
+
+    def test_narrow_aisle_scan_has_a_time_budget_and_records_partial_coverage(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        nav=InspectionMission(GridMap(data,.2),(.9,.9,0))
+        e=FrontierExplorer(max_scan_s=1)
+        e.update(None,[.9,.9,0],[],[],0)
+        def refresh(*args):e.navigator=nav;e.last_refresh=1.1
+        with patch.object(e,'_refresh',side_effect=refresh),patch.object(e,'frontiers',return_value=[]):
+            e.update(None,[.9,.9,0],[],[],1.1)
+        self.assertEqual(e.partial_scans,1)
+        self.assertEqual(e.swept,0)
+        self.assertNotEqual(e.state,'scanning')
+
+    def test_scan_recovery_can_move_along_a_parallel_wall(self):
+        points=[(x/20,.31) for x in range(-30,31)]
+        ranges=[math.hypot(x,y) for x,y in points]
+        angles=[math.atan2(y,x) for x,y in points]
+        f=ClearanceRecovery()
+        v,w,state=f.update(ranges,angles,0,.4,5,True,0,0,False,True)
+        self.assertEqual(state,'clearance_recovery')
+        self.assertGreater(v,0)
+        self.assertLessEqual(w,0)
+        for t in np.linspace(0,4,80):
+            yaw=w*t
+            x=v*t if w==0 else v*math.sin(yaw)/w
+            y=0 if w==0 else v*(1-math.cos(yaw))/w
+            c,s=math.cos(yaw),math.sin(yaw)
+            self.assertGreaterEqual(min(clearance(c*(px-x)+s*(py-y),-s*(px-x)+c*(py-y))
+                                        for px,py in points),0)
+
+    def test_map_invalidated_goal_is_reselected_not_blacklisted(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        before=InspectionMission(GridMap(data,.2),(.9,.9,0))
+        data[8,8]=1
+        after=InspectionMission(GridMap(data,.2),(.9,.9,0))
+        e=FrontierExplorer();e.state='exploring';e.navigator=before
+        e.target=np.array([1.7,1.7])
+        def refresh(*args):
+            e.navigator=after;e.last_refresh=1
+        with patch.object(e,'_refresh',side_effect=refresh),patch.object(e,'frontiers',return_value=[]):
+            e.update(None,[.9,.9,0],[],[],1)
+        self.assertEqual(e.invalidated_goals,1)
+        self.assertFalse(e.failed)
+        self.assertEqual(e.state,'complete')
+
+    def test_clearance_recovery_reverses_only_on_a_recent_trail(self):
+        points=[(.31,y/20) for y in range(-20,21)]
+        ranges=[math.hypot(x,y) for x,y in points]
+        angles=[math.atan2(y,x) for x,y in points]
+        f=ClearanceRecovery()
+        f.update(ranges,angles,0,.5,0,True,0,0,False)
+        self.assertEqual(f.update(ranges,angles,0,.5,2,True,0,0,False)[2],'path_blocked')
+        v,w,state=f.update(ranges,angles,0,.5,3,True,0,0,True)
+        self.assertEqual(state,'clearance_recovery')
+        self.assertLess(v,0)
+        self.assertEqual(w,0)
+        self.assertNotEqual(guard_motion(ranges,angles,v,w)[2],'path_blocked')
+        self.assertEqual(f.update(ranges,angles,0,0,3.1,True,0,0,True),(0.,0.,'idle'))
+
+    def test_scan_oscillation_does_not_count_as_a_complete_sweep(self):
+        e=FrontierExplorer(scan_sweep_rad=.8)
+        for i,yaw in enumerate([0,.1,.2,.1,0,-.1,0,.1,.2,.1,0]*3):
+            e.update(None,[0,0,yaw],[],[],i*.1)
+        self.assertEqual(e.state,'scanning')
+        self.assertAlmostEqual(e.swept,.3)
+
+    def test_turn_only_fallback_still_checks_measured_braking_motion(self):
+        points=[(.43,y/20) for y in range(-20,21)]
+        ranges=[math.hypot(x,y) for x,y in points]
+        angles=[math.atan2(y,x) for x,y in points]
+        v,w,state=guard_motion(ranges,angles,.3,.4)
+        self.assertEqual(state,'turn_only')
+        self.assertEqual(v,0)
+        self.assertGreater(w,0)
+        v,w,state=guard_motion(ranges,angles,.3,.4,True,.4,0)
+        self.assertEqual((v,w,state),(0.,0.,'path_blocked'))
+
+    def test_window_refuses_to_drop_a_separated_mode(self):
+        data=np.zeros((80,600));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        f=WindowMarkov(GridMap(data,.2),window_m=12)
+        f.initialise((25,8,0),.1,.1)
+        f.local.belief.fill(0)
+        f.local.belief[30,1,18]=.5
+        f.local.belief[30,-2,18]=.5
+        with self.assertRaisesRegex(RuntimeError,'uncertainty'):
+            f.predict(.2,0,0)
+
+    def test_open_space_fallback_clears_without_inventing_obstacle_hits(self):
+        angles=np.linspace(-math.pi,math.pi,120,endpoint=False)
+        model=LidarModel(angles,.06,4.,np.zeros(3))
+        slam=Slam(model,allow_odometry_mapping=True,rotation_step=.1)
+        for i in range(5):
+            slam.update(np.full(120,4.),[0,0,i*.2],i+1.)
+        count=len(slam.keyframes)
+        slam.update(np.full(120,4.),[0,0,.8],7.)
+        self.assertEqual(len(slam.keyframes),count)
+        grid=build_map(slam,.2)
+        data=np.array(grid['data'])
+        self.assertFalse((data>=.65).any())
+        self.assertTrue(((data>=0)&(data<=.35)).any())
+        # Exploration may use measured open space. The frozen localisation map
+        # still refuses to initialise until occupied landmarks have been seen.
+        GridMap(data,.2,grid['origin_xy_m'],require_occupied=False)
+        with self.assertRaises(ValueError):
+            GridMap(data,.2,grid['origin_xy_m'])
+
+    def test_room_crossing_survives_slam_handoff_and_checkpoint_restore(self):
+        history=[]
+        correction=np.array([4.,-2.,.3])
+        for i,y in enumerate((-1.5,-1.,-.5,0.,.5,1.)):
+            pose=np.array([0.,y,math.pi/2])
+            observations=[]
+            if i<3:
+                for mid,x in ((12,-.8),(13,.8)):
+                    observations.append({'marker_id':mid,'room':'W01','x':-y,'y':-x,
+                                         'yaw':-math.pi,'dist':math.hypot(x,y),
+                                         'err':.1,'side_px':60.})
+            from slam.geometry import compose
+            history.append({'pose':compose(correction,pose).tolist(),'observations':observations})
+        p=object.__new__(RoomPerception);p.min_hits=3
+        p.restore_history(history)
+        self.assertEqual(p.room,'W01')
+        self.assertEqual(len(p.marker_map()),2)
+        # A fresh controller restores the same state using no simulator data.
+        q=object.__new__(RoomPerception);q.min_hits=3
+        q.restore_history(history)
+        self.assertEqual(q.room,p.room)
+
+    def test_parallel_walls_keep_encoder_direction_without_fake_information(self):
+        xs=np.linspace(-3,3,150)
+        target=np.concatenate([np.column_stack((xs,np.ones(len(xs)))),
+                               np.column_stack((xs,-np.ones(len(xs))))])
+        source=transform(target,between([.6,.12,.03],[0,0,0]))
+        strict=icp(source,target,[.7,.08,.02])
+        self.assertFalse(strict.accepted)
+        partial=icp(source,target,[.7,.08,.02],allow_degenerate=True)
+        self.assertTrue(partial.accepted,partial.reason)
+        self.assertEqual(partial.reason,'matched_partial')
+        self.assertAlmostEqual(partial.pose[0],.7,delta=.01)
+        self.assertAlmostEqual(partial.pose[1],.12,delta=.005)
+        self.assertAlmostEqual(partial.pose[2],.03,delta=.005)
+        eigenvalues=np.linalg.eigvalsh(partial.information)
+        self.assertLess(abs(eigenvalues[0]),1e-6)
+        self.assertGreater(eigenvalues[1],1)
+
+    def test_frontier_does_not_chase_unknown_behind_a_wall(self):
+        data=np.full((30,40),-1.)
+        data[3:27,3:37]=0
+        data[3,:]=data[26,:]=1
+        data[:,3]=data[:,36]=1
+        nav=InspectionMission(GridMap(data,.2),(2,2,0))
+        e=FrontierExplorer();e.navigator=nav
+        self.assertFalse(e.frontiers((2,2,0)))
+
+    def test_frontier_detects_open_unknown_boundary_and_never_targets_it(self):
+        data=np.full((30,40),-1.)
+        data[3:27,3:25]=0
+        data[3,:]=data[26,:]=1;data[:,3]=1
+        nav=InspectionMission(GridMap(data,.2),(2,2,0))
+        e=FrontierExplorer();e.navigator=nav
+        goals=e.frontiers((2,2,0))
+        self.assertTrue(goals)
+        self.assertTrue(all(nav.is_free(p) for _,p in goals))
+
+    def test_window_recenter_keeps_global_pose_and_probability(self):
+        data=np.zeros((280,560));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        grid=GridMap(data,.2,(-56,-28))
+        self.assertGreater(data.size*36,2_000_000)
+        f=WindowMarkov(grid,window_m=12,translation_noise=0,rotation_noise=0)
+        f.initialise((-40,0,0),.08,.04)
+        initial=f.estimate()
+        for _ in range(80):
+            f.predict(.2,0,0)
+        estimate=f.estimate()
+        self.assertAlmostEqual(estimate['x_m']-initial['x_m'],16,places=6)
+        self.assertGreater(f.recentres,0)
+        self.assertLess(f.local.belief.size,200000)
+        self.assertAlmostEqual(f.local.belief.sum(),1)
+        self.assertLess(f.discarded_mass,1e-6)
+
+    def test_broad_uncertainty_is_rejected_not_silently_cropped(self):
+        data=np.zeros((80,600));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        f=WindowMarkov(GridMap(data,.2),window_m=12)
+        with self.assertRaisesRegex(ValueError,'uncertainty'):
+            f.initialise((20,5,0),2,.3)
+
+    def test_sparse_graph_matches_dense_system_and_covariance(self):
+        g=PoseGraph()
+        for i in range(205):
+            g.poses.append(np.array([i*.2,.001*(i%2),0.]))
+            if i:
+                g.add_edge(i-1,i,[.2,0,0],[.03,.03,.01],'odometry')
+        h,b,c=g.linearise()
+        sparse,sb,sc=g.linearise(sparse=True)
+        np.testing.assert_allclose(h,sparse.toarray(),atol=1e-10)
+        np.testing.assert_allclose(b,sb,atol=1e-10)
+        self.assertAlmostEqual(c,sc)
+        g.optimise()
+        self.assertLess(abs(g.poses[-1][1]),1e-4)
+        covariance=g.last_covariance()
+        self.assertTrue(np.isfinite(covariance).all())
+        self.assertTrue((np.linalg.eigvalsh(covariance)>0).all())
+
+    def test_threshold_regions_and_duplicate_detections(self):
+        field={'base_temperature_c':20,'threshold_c':25,'hotspots':[
+            {'x_m':2,'y_m':2,'peak_rise_c':8,'radius_m':.4}]}
+        regions=accessible_regions(field,[0,4,0,4],[],[1,1,0])
+        self.assertEqual(len(regions),1)
+        samples=[{'position_m':[2,2],'time_s':1,'confirmed_above_threshold':True},
+                 {'position_m':[2.1,2],'time_s':2,'confirmed_above_threshold':True},
+                 {'position_m':[3.5,3.5],'time_s':3,'confirmed_above_threshold':True}]
+        result=detection_metrics(samples,regions,[0,0,0])
+        self.assertEqual(result['hotspot_recall'],1)
+        self.assertEqual(result['false_positive_clusters'],1)
+
+    def test_rmse_aligns_map_frame_and_interpolates_truth_time(self):
+        rows=[{'simulation_time_s':1,'pose_estimate':{'pose':{'x_m':1,'y_m':0}}}]
+        truth=[{'simulation_time_s':t,'true_pose':{'x_m':5,'y_m':t+3}} for t in (0,2)]
+        self.assertAlmostEqual(position_rmse(rows,truth,[5,3,math.pi/2]),0)
+
+
+if __name__=='__main__':
+    unittest.main(verbosity=2)

@@ -61,6 +61,15 @@ def _obstacle_distances(occupied, resolution):
     This grid approximation slightly overestimates Euclidean distance. It avoids
     a SciPy dependency and is built once, when the map is loaded.
     """
+    if not occupied.any():
+        return np.full(occupied.shape,np.inf)
+    # Exact linear-time EDT is important for repeatedly rebuilt factory maps.
+    # Keep the original NumPy-only fallback for standalone localisation users.
+    try:
+        from scipy.ndimage import distance_transform_edt
+        return distance_transform_edt(~occupied)*resolution
+    except ImportError:
+        pass
     h, w = occupied.shape
     distance = np.full((h, w), np.inf)
     queue = []
@@ -89,7 +98,7 @@ class GridMap:
     Map axes have zero yaw. Rotate/resample an externally rotated grid first.
     """
 
-    def __init__(self, data, resolution_m, origin_xy_m=(0.0, 0.0), frame="map"):
+    def __init__(self, data, resolution_m, origin_xy_m=(0.0, 0.0), frame="map", require_occupied=True):
         self.data = np.asarray(data, dtype=float)
         self.resolution = float(resolution_m)
         self.origin = np.asarray(origin_xy_m, dtype=float)
@@ -106,7 +115,7 @@ class GridMap:
         self.height, self.width = self.data.shape
         self.free = (self.data >= 0) & (self.data <= 0.35)
         self.occupied = self.data >= 0.65
-        if not self.free.any() or not self.occupied.any():
+        if not self.free.any() or (require_occupied and not self.occupied.any()):
             raise ValueError("Map needs both known free cells and occupied cells")
         self.distance = _obstacle_distances(self.occupied, self.resolution)
 

@@ -15,9 +15,11 @@ class PosePipeline:
     def __init__(self, metadata, config):
         self.model = LidarModel.from_metadata(metadata)
         self.config = config
-        self.slam = Slam(self.model, max_keyframes=config.get('max_keyframes', 600))
+        self.slam = Slam(self.model, max_keyframes=config.get('max_keyframes', 600),
+                         **config.get('slam', {}))
         self.mode = 'mapping'
         self.filter = None
+        self.filter_estimate = None
         self.pose = None
         self.last_scan_time = -math.inf
         self.filter_odometry = None
@@ -28,6 +30,8 @@ class PosePipeline:
     def update(self, ranges, odometry, now, force=False):
         """Call every simulation step with observed ranges and encoder odometry."""
         odometry = np.asarray(odometry, dtype=float)
+        if not math.isfinite(now):
+            raise ValueError('Simulation time must be finite')
         if odometry.shape != (3,) or not np.isfinite(odometry).all():
             raise ValueError('Odometry must be a finite pose')
         self.last_odometry = odometry.copy()
@@ -47,13 +51,24 @@ class PosePipeline:
             # repeated fractional shifts otherwise diffuse the belief while
             # its MAP cell stays behind the robot. Pending motion is propagated
             # continuously below, without altering or duplicating the belief.
-            if force or math.hypot(*motion[:2]) >= self.filter.map.resolution or abs(motion[2]) >= self.filter.bin_width:
+            predicted = force or math.hypot(*motion[:2]) >= self.filter.map.resolution or abs(motion[2]) >= self.filter.bin_width
+            if predicted:
                 self.filter.predict(*motion)
-                self.filter.correct(ranges, self.model.angles, self.model.min_range,
-                                    self.model.max_range, self.model.sensor_pose)
                 self.filter_odometry = odometry.copy()
+                motion = np.zeros(3)
+            if predicted or now-self.last_scan_time>=self.config.get('localisation_scan_period_s',.5)-1e-9:
+                # Fresh scans also correct a stopped robot. Otherwise a poor
+                # initial heading can cause a false live obstacle, stopping
+                # motion and therefore preventing the update needed to fix it.
+                # The belief stays at the last predicted odometry epoch: carry
+                # pending motion in the sensor extrinsic during this update,
+                # then propagate it once in the reported robot pose below.
+                sensor_pose=compose(motion,self.model.sensor_pose)
+                self.filter.correct(ranges,self.model.angles,self.model.min_range,
+                                    self.model.max_range,sensor_pose)
                 self.last_scan_time = now
-            estimate = self.filter.estimate()
+                self.filter_estimate = self.filter.estimate()
+            estimate = self.filter_estimate
             # Carry only unconsumed motion between gated filter updates.
             self.pose = compose([estimate['x_m'], estimate['y_m'], estimate['theta_rad']],
                                 relative_motion(self.filter_odometry, odometry))
@@ -78,7 +93,12 @@ class PosePipeline:
             raise ValueError('A running mapping session is required')
         summary = self.snapshot(destination, source)
         grid = GridMap.load(Path(destination) / 'map.json')
-        candidate = GridMarkov(grid, **self.config.get('filter', {}))
+        if 'tracking_window_m' in self.config:
+            from integration.window_filter import WindowMarkov
+            candidate = WindowMarkov(grid, window_m=self.config['tracking_window_m'],
+                                     **self.config.get('filter', {}))
+        else:
+            candidate = GridMarkov(grid, **self.config.get('filter', {}))
         # Include motion since the most recent logged SLAM scan, if any.
         final_pose = compose(self.slam.pose, relative_motion(self.slam.last_odometry, self.last_odometry))
         uncertainty = summary['localisation_initialisation']
@@ -90,8 +110,33 @@ class PosePipeline:
                    'note': 'Pose is in the learned map frame, not the Webots world frame.'}
         (Path(destination) / 'handoff.json').write_text(json.dumps(handoff, indent=2), encoding='utf-8')
         self.filter = candidate
+        self.filter_estimate = candidate.estimate()
         self.filter_odometry = self.last_odometry.copy()
         self.frozen_directory = Path(destination)
         self.pose = final_pose
         self.mode = 'localising'
+        self.last_scan_time = -math.inf
         return handoff
+
+    def resume(self, directory):
+        """Resume at the saved physical checkpoint, never at an arbitrary spawn.
+
+        The experiment runner restores the same physical start for both policies.
+        A real/manual restart must restore that checkpoint separately.
+        """
+        directory = Path(directory)
+        handoff = json.loads((directory/'handoff.json').read_text())
+        grid = GridMap.load(directory/'map.json')
+        if 'tracking_window_m' in self.config:
+            from integration.window_filter import WindowMarkov
+            candidate = WindowMarkov(grid,window_m=self.config['tracking_window_m'],
+                                     **self.config.get('filter',{}))
+        else:
+            candidate = GridMarkov(grid,**self.config.get('filter',{}))
+        candidate.initialise(handoff['pose'],**handoff['initial_uncertainty'])
+        self.filter, self.mode = candidate,'localising'
+        self.filter_estimate = candidate.estimate()
+        self.filter_odometry = np.zeros(3)
+        self.last_odometry = np.zeros(3)
+        self.pose = np.array(handoff['pose'])
+        self.frozen_directory = directory

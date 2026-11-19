@@ -1,0 +1,219 @@
+"""Reachable frontier exploration using only the current learned occupancy map."""
+import math
+from collections import deque
+import numpy as np
+from integration.inspection import InspectionMission
+from localisation import GridMap
+from slam.mapping import build_map
+from slam.mapping import ray_cells
+
+
+class FrontierExplorer:
+    def __init__(self, timeout_s=3600, refresh_s=4, radius_m=.32,
+                 linear_speed_m_s=.12, angular_speed_rad_s=.5,
+                 scan_sweep_rad=2*math.pi+.1, viewpoint_separation_m=.4,
+                 max_scan_s=30.):
+        if not 0 < linear_speed_m_s <= .4 or not 0 < angular_speed_rad_s <= .8:
+            raise ValueError('Exploration speed exceeds supported limits')
+        self.linear_speed = linear_speed_m_s
+        self.angular_speed = angular_speed_rad_s
+        if not 0<scan_sweep_rad<=2*math.pi+.2 or viewpoint_separation_m<=0:
+            raise ValueError('Invalid exploration sweep or viewpoint separation')
+        self.scan_sweep = scan_sweep_rad
+        self.separation = viewpoint_separation_m
+        if not math.isfinite(max_scan_s) or max_scan_s<=0:
+            raise ValueError('Scan time budget must be positive and finite')
+        self.max_scan_s=max_scan_s
+        self.scan_started=None
+        self.partial_views=[]
+        self.partial_scans=0
+        self.timeout = timeout_s
+        self.refresh = refresh_s
+        self.radius = radius_m
+        self.state = 'scanning'
+        self.reason = None
+        self.started = None
+        self.last_refresh = -math.inf
+        self.navigator = None
+        self.target = None
+        self.path = []
+        self.last_yaw = None
+        self.swept = 0.0
+        self.sweep_yaw = self.sweep_low = self.sweep_high = 0.
+        self.scan_direction = 1
+        self.scan_last_progress=None
+        self.best_sweep=0.
+        self.failed = []
+        self.visited = []
+        self.progress = None
+        self.best = math.inf
+        self.empty_checks = 0
+        self.invalidated_goals = 0
+
+    def cancel(self):
+        self.state, self.reason = 'cancelled', 'manual_override'
+
+    def _refresh(self, slam, pose, now, resolution):
+        value = build_map(slam, resolution)
+        grid = GridMap(value['data'], resolution, value['origin_xy_m'],require_occupied=False)
+        # Use the same inflated map and no-corner-cut planner as inspection.
+        nav = InspectionMission(grid, pose, spacing_m=2, radius_m=self.radius,
+                                allow_start_margin=True)
+        self.navigator = nav
+        self.last_refresh = now
+
+    def frontiers(self, pose):
+        nav = self.navigator
+        start = nav.cell(pose[:2])
+        reachable, queue = {start}, deque([start])
+        while queue:
+            for dest, _ in nav.neighbours(queue.popleft(), set()):
+                if dest not in reachable:
+                    reachable.add(dest); queue.append(dest)
+        unknown = nav.grid.data < 0
+        frontier = np.zeros_like(unknown)
+        frontier[1:,:] |= unknown[:-1,:]
+        frontier[:-1,:] |= unknown[1:,:]
+        frontier[:,1:] |= unknown[:,:-1]
+        frontier[:,:-1] |= unknown[:,1:]
+        frontier &= nav.grid.free
+        # Goals stay in inflated known-free space, within sensor sight of
+        # unknown space. Never drive onto an unknown frontier cell itself.
+        reach = max(1, math.ceil(.8 / nav.grid.resolution))
+        choices = []
+        for cell in reachable:
+            x, y = cell
+            xa,ya = max(0,x-reach),max(0,y-reach)
+            patch = frontier[ya:y+reach+1, xa:x+reach+1]
+            visible = []
+            for fy,fx in np.argwhere(patch):
+                target = (int(fx+xa),int(fy+ya))
+                if all(nav.grid.free[cy,cx] for cx,cy in ray_cells(cell,target)):
+                    visible.append(target)
+            gain = len(visible)
+            point = nav.xy(cell)
+            if gain < 2 or math.dist(point, pose[:2]) < .3:
+                continue
+            if any(math.dist(point, p) < .65 for p in self.failed):
+                continue
+            if any(math.dist(point,p)<(.3 if p in self.partial_views else self.separation)
+                   for p in self.visited):
+                continue
+            choices.append((math.dist(point, pose[:2]) / math.sqrt(gain), cell))
+        return sorted(choices)
+
+    def update(self, slam, pose, ranges, angles, now, resolution=.2, scan_yaw=None):
+        if self.started is None:
+            self.started = now
+            self.scan_last_progress = now
+            self.scan_started = now
+        if self.state in ('complete', 'incomplete', 'cancelled'):
+            return 0., 0.
+        if now-self.started > self.timeout:
+            self.state, self.reason = 'incomplete', 'exploration_timeout'
+            return 0., 0.
+        yaw=pose[2] if scan_yaw is None else scan_yaw
+        if self.last_yaw is not None and self.state == 'scanning':
+            delta = math.atan2(math.sin(yaw-self.last_yaw), math.cos(yaw-self.last_yaw))
+            if abs(delta)<.2:
+                self.sweep_yaw+=delta
+                self.sweep_low=min(self.sweep_low,self.sweep_yaw)
+                self.sweep_high=max(self.sweep_high,self.sweep_yaw)
+                self.swept=self.sweep_high-self.sweep_low
+                if self.swept>self.best_sweep+.05:
+                    self.best_sweep,self.scan_last_progress=self.swept,now
+        self.last_yaw = yaw
+        if self.state=='scanning' and now-self.scan_started>self.max_scan_s:
+            # A narrow aisle need not permit an in-place revolution. Keep its
+            # unobserved cells unknown, and seek the next reachable viewpoint.
+            # This records a partial sweep, never fabricated angular coverage.
+            anchor=self.visited[-1] if self.visited else list(map(float,pose[:2]))
+            if anchor not in self.partial_views:
+                self.partial_views.append(anchor)
+            self.partial_scans+=1
+            self.state='exploring'
+            self.last_refresh=-math.inf
+        if self.state == 'scanning' and self.swept < self.scan_sweep:
+            return 0., self.angular_speed*self.scan_direction
+        if self.state == 'scanning':
+            self.state = 'exploring'
+            self.last_refresh = -math.inf
+        if now-self.last_refresh >= self.refresh:
+            try:
+                self._refresh(slam, pose, now, resolution)
+            except ValueError as error:
+                # Incomplete scans or an unsafe start cannot justify movement.
+                self.state, self.reason = 'incomplete', 'no_clear_learned_start'
+                self.detail = str(error)
+                return 0., 0.
+            self.path = []
+            if self.target is not None and not self.navigator.is_free(self.navigator.cell(self.target)):
+                # New observations/graph corrections can invalidate an old
+                # viewpoint. Select a new clear viewpoint instead of waiting,
+                # then permanently blacklisting an otherwise reachable doorway.
+                self.target = None
+                self.invalidated_goals += 1
+        nav = self.navigator
+        if self.target is None:
+            choices = self.frontiers(pose)
+            for _, cell in choices:
+                path = nav.plan(nav.cell(pose[:2]), cell, set())
+                if path:
+                    self.target = nav.xy(cell)
+                    self.path = path
+                    self.progress, self.best = now, math.inf
+                    self.empty_checks = 0
+                    break
+            if self.target is None:
+                self.empty_checks += 1
+                self.state = 'complete'
+                self.reason = ('no_reachable_frontiers' if not self.failed else
+                               'unresolved_frontiers')
+                if self.failed:
+                    self.state = 'incomplete'
+                return 0., 0.
+        distance = math.dist(pose[:2], self.target)
+        if distance < .18:
+            self.visited.append(self.target.tolist())
+            self.target = None
+            self.state, self.swept = 'scanning', 0.
+            self.sweep_yaw=self.sweep_low=self.sweep_high=0.
+            self.best_sweep,self.scan_last_progress=0.,now
+            self.scan_started=now
+            return 0., 0.
+        nav.observe_obstacles(pose, ranges, angles, now)
+        if not self.path or now-nav.last_plan >= .5:
+            self.path = nav.plan(nav.cell(pose[:2]), nav.cell(self.target), set(nav.dynamic))
+            nav.last_plan = now
+        if not self.path:
+            if now-self.progress > 25:
+                self.failed.append(self.target.tolist())
+                self.target = None
+                return 0., 0.
+            # A stopped robot may need a fresh view to distinguish a transient
+            # obstacle from an incorrect scan alignment. The independent
+            # braking guard still checks this slow turn on every time step.
+            return 0., .5*self.angular_speed*self.scan_direction
+        while len(self.path)>1 and math.dist(pose[:2], nav.xy(self.path[0])) < nav.arrival_radius:
+            self.path.pop(0)
+        remaining = math.dist(pose[:2],nav.xy(self.path[0])) + sum(
+            math.dist(a,b)*nav.grid.resolution for a,b in zip(self.path,self.path[1:]))
+        if remaining < self.best-.05:
+            self.best,self.progress = remaining,now
+        if now-self.progress>30:
+            self.failed.append(self.target.tolist())
+            self.target,self.path = None,[]
+            return 0.,0.
+        point = nav.waypoint(self.path,pose,set(nav.dynamic))
+        error = math.atan2(point[1]-pose[1],point[0]-pose[0])-pose[2]
+        error = math.atan2(math.sin(error),math.cos(error))
+        return (min(self.linear_speed, math.dist(point,pose[:2])*.8) if abs(error)<.25 else 0.), max(-self.angular_speed,min(self.angular_speed,1.5*error))
+
+    def summary(self, now):
+        return {'state':self.state, 'reason':self.reason, 'visited_frontiers':self.visited,
+                'detail':getattr(self,'detail',None),
+                'failed_frontiers':self.failed, 'elapsed_s':0. if self.started is None else now-self.started,
+                'invalidated_goals':self.invalidated_goals,
+                'partial_scan_viewpoints':self.partial_views,
+                'partial_scans':self.partial_scans,
+                'scope':'reachable observed component; closed or unreachable rooms are not certified explored'}

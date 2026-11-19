@@ -1,0 +1,169 @@
+# Autonomous exploration and paired experiments
+
+Install `requirements.txt` into Webots' configured Python interpreter. The motor
+owner remains `robot_interface`; the robot remains Pioneer3dx with the existing
+wheel, camera and lidar geometry. No ROS setup is required.
+
+## Run a mission
+
+The original factory world still starts in manual mode. E starts reachable-frontier
+exploration; W/S/A/D or Space cancel it. H freezes the map, N/B start uniform or
+adaptive inspection as before. M still exports a stopped mapping snapshot.
+
+Open `worlds/pharmaceutical_plant_autonomous.wbt` for automatic startup. It selects
+`config/inspection_factory.json` and runs exploration, stopped SLAM optimisation,
+map handoff, inspection and return. Default strategy is uniform. Regenerate an
+adaptive variant from the repository root with:
+
+```text
+python scripts/prepare_autonomous_world.py --strategy adaptive
+```
+
+The factory setting allows 0.3 m/s and 0.6 rad/s autonomous commands. Actual speed
+is reduced for turns, arrival and the independent braking guard. Manual speed
+remains 0.12 m/s. Raising speeds beyond the configured supported range is rejected.
+
+For a small demonstration, open `worlds/inspection_demo_autonomous.wbt`. The separate
+environment supervisor supplies only measured temperature to the robot.
+
+## What autonomous completion means
+
+Frontier goals lie in inflated known-free cells within sight of an unknown/free
+boundary. Rays through occupied or unknown cells cannot justify a goal beyond a
+wall. A* and live obstacles are shared with inspection. A failed goal is retained
+as unresolved, and timeout, unsafe map start or estimator failure never becomes a
+successful mission. Navigation progress is remaining planned route length, so a
+valid detour does not time out merely for moving away from its final goal.
+An old viewpoint that becomes unsafe after a map update is discarded and
+reselected; it does not permanently blacklist the surrounding doorway.
+
+If a combined forward/turn sweep is blocked, a separately checked turn-only
+command may still align the robot. Short clearance recovery can select other
+sensor-checked motions; reverse is restricted to the recently traversed trail.
+Map-frame corrections invalidate that trail. Stops/manual overrides cancel
+recovery immediately. Scan coverage uses unwrapped encoder yaw extent, so
+reversing/oscillating cannot falsely count as a full sweep.
+Sweeps have a time budget (12 s for the factory, 30 s by default). A narrow aisle
+can end with a recorded partial sweep; unobserved cells remain unknown. A missing
+route triggers a slow guarded observation turn for at most 25 s before the
+frontier is recorded as unresolved.
+
+An explicit positive-infinity lidar no-return clears to the sensor's maximum
+range. NaN/null stays invalid. Finite/max-range returns are distinguished in the
+recording so replay reconstructs the same observation. Rank-two parallel-wall scan matches are optionally
+accepted with rank-two information: along-wall motion remains the encoder
+prediction, with its own odometry uncertainty. No synthetic scan constraint or
+world-coordinate correction is introduced.
+
+The factory explicitly enables `allow_odometry_mapping` for open areas and
+rejected scans: measured ray interiors may accumulate free-space evidence at
+35% weight, but those scans never add occupied endpoints. This is an explicit
+dead-reckoning fallback with growing pose uncertainty, not a claimed successful
+ICP correction. The standalone SLAM default keeps this option disabled. An
+exploration map may temporarily have no occupied landmarks, but frozen-map
+localisation still requires occupied landmarks before a handoff can succeed.
+
+Door observations recorded while mapping are anchored to keyframes. At the
+stopped handoff, the optimised graph rebuilds their map and the robot's crossing
+history. `perception_checkpoint.json` restores that same room state for paired
+inspection restarts, including when exploration ended inside a storage room.
+
+Factory sweeps cover 2.25 radians: together with the 240-degree lidar this covers
+all headings without a complete extra revolution. Compact layouts retain full
+revolution sweeps. Room-perception camera processing continues on its own cadence.
+
+The explorer certifies only its conservatively reachable observed component.
+Closed doors, missing sensor returns, SLAM drift and unobservable low obstacles
+can leave rooms unvisited. `no_reachable_frontiers` is not independent proof of
+complete factory coverage. Compare with offline truth coverage where available.
+
+## Large maps and local tracking
+
+The learned navigation map remains global and at 0.2 m resolution. Factory
+localisation maintains a 24 m square Grid Markov window at that same resolution,
+not a silently downsampled navigation map. The global distance field is reused.
+Recentring transfers the current belief in global coordinates and records any
+discarded probability. Probability at an artificial boundary, an excessive
+odometry jump or a broad initial SLAM prior stops tracking rather than silently
+reinitialising or claiming global relocalisation. Window size and state budget
+are explicit config values. It is local pose tracking, not kidnapped-robot recovery.
+Fresh LiDAR scans also correct the belief while stopped, at a default 0.5 s
+period. Pending subcell encoder motion is included in the sensor transform and
+propagated once in the output pose; it is not repeatedly diffused into the grid.
+
+Graphs above 200 poses use sparse Hessians and solves. Small graphs retain the
+original dense path. Occupancy ray traversal deduplicates identical integer rays.
+SciPy's exact distance transform accelerates repeated map loading; standalone
+NumPy-only localisation retains its earlier chamfer fallback.
+
+## Reproducible experiments
+
+Run from the repository root, using the same Python interpreter as Webots:
+
+```text
+python scripts/run_inspection_experiments.py --webots "D:/Webots/msys64/mingw64/bin/webots.exe" --output logs/experiments_static --layouts 0 1 2 --seeds 5 --noise low --speed 0.25 --spacing 1.2
+python scripts/report_inspection_experiments.py logs/experiments_static/results.json
+```
+
+Each layout has a corridor, door opening, storage space, three-level shelf and
+ArUco signs. Partitions and obstacles differ between layouts. These are compact
+layout experiments; the 112 by 56 m factory is a separate validation case.
+
+The runner freezes a source/config/template snapshot and writes a SHA-256
+manifest before starting. Each layout/seed maps once. Both policies load the
+same frozen map, SLAM uncertainty, true physical checkpoint and noise seed in
+separate copied projects. Ground truth restores physical experiment state and
+is used offline for evaluation; it is never passed to robot decisions. The
+vertical position and full axis-angle rotation are restored, preserving
+the settled body tilt rather than resetting the checkpoint to a level spawn.
+Both
+policies must produce identical candidate sets before a pair is considered
+comparable. Failed mapping, missing results and incomplete navigation are kept
+in the report, including skipped policy runs; they do not disappear from totals.
+
+The hidden temperature field contains two Gaussian sources and independent
+temperature noise. Sampling waits 0.6 s for the wheels to settle and then requires
+three fresh readings. Leaving the arrival region clears partial readings. Evaluation labels
+connected accessible above-threshold regions from the *summed* field, rather
+than assuming every Gaussian centre is a distinct accessible hotspot. Matching
+uses a fixed 0.35 m region tolerance, with one-to-one final cluster assignment.
+Outputs include recall versus estimated distance, false-positive clusters,
+distance to matched regions, mapping/inspection position RMSE, mission duration,
+estimated distance, mapping/inspection contact events and independent physical return success.
+The offline report includes `evaluated_results.json`, preserving the raw input
+and recording its reporting implementation hash. Earlier snapshots that counted
+only inspection contacts are corrected from retained mapping truth logs; absent
+evidence stays null. Low shelves below the LiDAR scan plane remain a known
+perception limitation and can produce contact despite a completed route.
+No-hotspot recall is null, not a fabricated 100%. Position error is distance to
+the true above-threshold region; source-centre error is not the same metric.
+
+```text
+python scripts/run_inspection_experiments.py --webots "D:/Webots/msys64/mingw64/bin/webots.exe" --output logs/experiments_dynamic --layouts 0 --seeds 1 --noise none --speed 0.25 --spacing 1.2 --dynamic
+```
+
+The dynamic case uses a physical 20 kg cart at 0.15 m/s. It yields to a robot
+ahead within 0.75 m. This is a reciprocal-yield scenario, not an adversarial cart
+or a claim of avoidance of an object that deliberately rams a stopped robot.
+Actor yield steps and collision events are logged in the truth stream. Actor
+routes and true robot positions are never sent to the navigation controller.
+
+`--load-map PATH` is an experimental checkpoint restart. Outside the runner,
+the operator must restore the matching physical pose before using it. It does
+not magically localise a robot spawned elsewhere on the floor.
+
+## Checks and evidence
+
+```text
+python scripts/test_autonomy.py
+python scripts/test_integration.py
+python scripts/test_localisation.py
+python scripts/validate_factory_integration.py
+```
+
+The autonomy tests include corridor observability, an actual factory-sized grid
+exceeding the old full-belief state budget, repeated window transfers, sparse vs
+dense graph equivalence, inaccessible wall-frontiers, region matching and map
+frame alignment. They are component checks, not proof of a complete factory run.
+The experiment report must be inspected for unsuccessful seeds before drawing
+conclusions about policy efficiency or reliability.

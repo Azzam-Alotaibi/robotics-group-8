@@ -5,17 +5,25 @@ import json
 import math
 import sys
 import argparse
+from dataclasses import asdict
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from simulated_sensors import OdometryNoise, LidarNoise
 from integration.motion_guard import guard_motion
+from integration.recovery import ClearanceRecovery
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--slam', action='store_true')
 parser.add_argument('--rooms', action='store_true')
+parser.add_argument('--auto', action='store_true', help='Explore, freeze and inspect without keyboard input')
+parser.add_argument('--strategy', choices=('uniform','adaptive'), default='uniform')
+parser.add_argument('--mapping-only', action='store_true', help='Stop after autonomous map handoff')
+parser.add_argument('--load-map', help='Resume at the matching saved physical checkpoint')
 parser.add_argument('--inspection-config', default='config/inspection.json')
 args = parser.parse_args()
+if args.auto or args.load_map:
+    args.slam = True
 
 robot = Robot()
 timestep = int(robot.getBasicTimeStep())
@@ -156,10 +164,15 @@ slam = None
 pose_pipeline = None
 perception = None
 perception_update = None
+perception_history = []
 slam_save_count = 0
 pending_action = None
 integration_fault = None
 mission = None
+explorer = None
+recovery = ClearanceRecovery()
+recent_trail = []
+auto_inspection_pending = False
 mission_saved = False
 mission_key_down = set()
 previous_action_keys = set()
@@ -170,10 +183,20 @@ if args.slam:
     settings = json.loads((ROOT / args.inspection_config).read_text(encoding='utf-8'))
     pose_pipeline = PosePipeline(metadata, settings)
     slam = pose_pipeline.slam
+    if args.load_map:
+        pose_pipeline.resume(ROOT / args.load_map)
+        auto_inspection_pending = args.auto
+    elif args.auto:
+        from integration.exploration import FrontierExplorer
+        explorer = FrontierExplorer(**settings.get('exploration', {}))
     print('SLAM enabled. M: save snapshot. H: freeze map and start localisation.', flush=True)
 if args.rooms:
     from perception import RoomPerception
     perception = RoomPerception(camera, timestep, robot='pioneer3dx')
+    if args.load_map:
+        checkpoint = (ROOT/args.load_map)/'perception_checkpoint.json'
+        if checkpoint.exists():
+            perception.restore_history(json.loads(checkpoint.read_text(encoding='utf-8')))
     print('Room perception enabled. Door mapping starts after the frozen-map handoff.', flush=True)
 metadata['integration'] = {'slam': args.slam, 'rooms': args.rooms,
                          'map_frame': 'first_SLAM_observation', 'guard': 'directional_braking_sweep'}
@@ -205,6 +228,7 @@ print("Click the 3D view to enable keyboard control.", flush=True)
 print("W/S: forward/backward | A/D: turn | SPACE: stop", flush=True)
 print("Release all movement keys to stop.", flush=True)
 print("After H handoff: N starts uniform inspection; B starts adaptive inspection. Movement keys or Space cancel.", flush=True)
+print('E: autonomous frontier exploration. --auto also freezes and inspects on successful exploration.', flush=True)
 print(f"Odometry noise level: {odometry_noise.level}", flush=True)
 print(f"LiDAR noise level: {lidar_noise.level}", flush=True)
 
@@ -252,12 +276,29 @@ try:
                 for r in raw_ranges
             ]
             ranges = lidar_noise.apply(ranges)
+            # Positive infinity is an explicit no-return beam: it clears space
+            # to the sensor limit without creating a wall. NaN/null stays invalid.
+            # Preserve this distinction in the log so offline replay agrees.
+            ranges = [lidar.getMaxRange() if raw == math.inf else
+                      (min(r, lidar.getMaxRange()) if r is not None else None)
+                      for raw,r in zip(raw_ranges,ranges)]
             valid = [r for r in ranges if r is not None]
             nearest = min(valid) if valid else None
 
             pose_state = None
             if pose_pipeline is not None:
-                pose_state = pose_pipeline.update(ranges, (x, y, theta), now)
+                try:
+                    pose_state = pose_pipeline.update(ranges, (x, y, theta), now)
+                except (ValueError, RuntimeError) as error:
+                    if integration_fault != str(error):
+                        write_json(log_file, {'type':'estimation_error','simulation_time_s':now,
+                                             'error':str(error)})
+                    integration_fault = str(error)
+                    if mission is not None and mission.state in ('inspecting','returning'):
+                        mission.state,mission.reason = 'incomplete','estimation_error'
+                        save_mission(now)
+                    if explorer is not None:
+                        explorer.state,explorer.reason = 'incomplete','estimation_error'
 
             # Call every simulation step; the module gates camera frames itself.
             # Mapping poses can change at loop closure, so do not accumulate a
@@ -267,6 +308,11 @@ try:
                                    and pose_pipeline.mode == 'localising' else None)
                 perception_update = perception.step(now, pose=perception_pose)
                 if perception_update is not None:
+                    if pose_pipeline is not None and pose_pipeline.mode == 'mapping' and slam.keyframes:
+                        from slam.geometry import between
+                        perception_history.append((len(slam.keyframes)-1,
+                            between(slam.keyframes[-1].odometry,[x,y,theta]),
+                            [asdict(o) for o in perception_update.observations]))
                     write_json(log_file, {'type': 'perception', 'simulation_time_s': now,
                                          'frame': 'map' if perception_pose is not None else None,
                                          **perception_update.to_dict()})
@@ -281,12 +327,34 @@ try:
             omega = ANGULAR_SPEED * turn
 
             mission_keys = pressed & {ord('N'), ord('B')}
+            if auto_inspection_pending:
+                mission_keys = {ord('B') if args.strategy == 'adaptive' else ord('N')}
+                auto_inspection_pending = False
             manual_override = bool(pressed & {ord('W'), ord('S'), ord('A'), ord('D'), ord(' '), ord('M'), ord('H')})
             if pressed & {ord('M'), ord('H')}:
                 v, omega = 0.0, 0.0
             if mission is not None and mission.state in ('inspecting','returning') and manual_override:
                 mission.cancel()
                 save_mission(now)
+            if explorer is not None and manual_override:
+                explorer.cancel()
+            if ord('E') in pressed and ord('E') not in previous_action_keys and pose_pipeline is not None and pose_pipeline.mode == 'mapping':
+                from integration.exploration import FrontierExplorer
+                explorer = FrontierExplorer(**settings.get('exploration', {}))
+            if explorer is not None and explorer.state not in ('complete','incomplete','cancelled'):
+                if pose_pipeline.mapping_limit:
+                    explorer.state,explorer.reason = 'incomplete','mapping_limit'
+                v,omega = explorer.update(slam, pose_pipeline.pose, ranges, ray_angles, now,
+                                         settings.get('map_resolution_m',.2),scan_yaw=theta)
+                if explorer.state in ('complete','incomplete'):
+                    if explorer.navigator is not None:
+                        explorer.navigator.grid.save(log_dir/f'mapping_view_{run_id}.json')
+                    (log_dir/f'exploration_{run_id}.json').write_text(
+                        json.dumps(explorer.summary(now),indent=2),encoding='utf-8')
+                    write_json(log_file, {'type':'exploration_finished', 'simulation_time_s':now,
+                                         **explorer.summary(now)})
+                    if args.auto and explorer.state == 'complete':
+                        pending_action = ('freeze',now)
             if mission_keys - mission_key_down and (mission is None or mission.state in ('complete','cancelled','incomplete')):
                 if pose_pipeline is None or pose_pipeline.mode != 'localising':
                     print('INSPECTION refused: first freeze a learned map using H.', flush=True)
@@ -323,7 +391,7 @@ try:
                 if mission.state in ('complete','incomplete'):
                     save_mission(now)
 
-            action_keys = pressed & {ord('M'), ord('H')}
+            action_keys = pressed & {ord('M'), ord('H'), ord('E')}
             if pose_pipeline is not None and pose_pipeline.mode == 'mapping' and pending_action is None:
                 if ord('H') in action_keys - previous_action_keys:
                     pending_action = ('freeze', now)
@@ -344,11 +412,23 @@ try:
                             # Reserve each path even if loading/initialising rejects it.
                             slam_save_count += 1
                             handoff = pose_pipeline.freeze(destination, source=log_path)
+                            recent_trail.clear()
+                            recovery.cancel()
                             if perception is not None:
-                                perception.reset()
+                                from slam.geometry import compose
+                                corrected = [{'pose':compose(slam.graph.poses[index],motion).tolist(),
+                                              'observations':observations}
+                                             for index,motion,observations in perception_history]
+                                perception.restore_history(corrected)
+                                (destination/'perception_checkpoint.json').write_text(
+                                    json.dumps(corrected,allow_nan=False),encoding='utf-8')
+                                perception_history.clear()
+                                handoff['restored_room'] = perception.room
+                                handoff['confirmed_markers'] = len(perception.marker_map())
                             write_json(log_file, {'type': 'handoff', 'simulation_time_s': now,
                                                  'directory': str(destination), **handoff})
                             print(f'LOCALISATION enabled using {destination}', flush=True)
+                            auto_inspection_pending = args.auto and not args.mapping_only
                         else:
                             save_slam()
                         integration_fault = None
@@ -362,9 +442,35 @@ try:
             scan_ready = len(raw_ranges) == ray_count and any(
                 r > 0 and not math.isnan(r) for r in raw_ranges)
             dt = timestep / 1000.0
-            v, omega, guard_state = guard_motion(ranges, ray_angles, v, omega, scan_ready,
-                                                (raw_dl + raw_dr) / (2 * dt),
-                                                (raw_dr - raw_dl) / (AXLE_LENGTH * dt))
+            measured_v=(raw_dl+raw_dr)/(2*dt)
+            measured_w=(raw_dr-raw_dl)/(AXLE_LENGTH*dt)
+            autonomous=((explorer is not None and explorer.state in ('exploring','scanning')) or
+                        (mission is not None and mission.state in ('inspecting','returning')))
+            if autonomous and pose_pipeline.pose is not None and pending_action is None:
+                p=pose_pipeline.pose
+                recent_trail=[(t,q) for t,q in recent_trail if now-t<15]
+                if recent_trail and math.dist(p[:2],recent_trail[-1][1][:2])>.2:
+                    recent_trail.clear()
+                if not recent_trail or math.dist(p[:2],recent_trail[-1][1][:2])>.05:
+                    recent_trail.append((now,p.copy()))
+                behind=(p[0]-.2*math.cos(p[2]),p[1]-.2*math.sin(p[2]))
+                reverse_known=any(math.dist(behind,q[:2])<.12 for _,q in recent_trail)
+                scan_stalled=(explorer is not None and explorer.state=='scanning' and
+                              explorer.scan_last_progress is not None and now-explorer.scan_last_progress>4)
+                v,omega,guard_state=recovery.update(ranges,ray_angles,v,omega,now,
+                                                    scan_ready,measured_v,measured_w,reverse_known,scan_stalled)
+                if (guard_state=='clearance_recovery' and omega!=0 and
+                        explorer is not None and explorer.state=='scanning'):
+                    explorer.scan_direction=1 if omega>0 else -1
+                if (guard_state=='path_blocked' and explorer is not None and explorer.state=='scanning'):
+                    _,alternative,state=guard_motion(ranges,ray_angles,0.,-explorer.angular_speed*explorer.scan_direction,
+                                                    scan_ready,measured_v,measured_w)
+                    if state not in ('path_blocked','scan_not_ready'):
+                        explorer.scan_direction*=-1
+                        v,omega,guard_state=0.,alternative,'scan_turn_reversed'
+            else:
+                recovery.cancel()
+                v,omega,guard_state=guard_motion(ranges,ray_angles,v,omega,scan_ready,measured_v,measured_w)
             blocked = guard_state in ('path_blocked', 'scan_not_ready')
             if ord(' ') in pressed:
                 integration_fault = None
@@ -405,6 +511,8 @@ try:
                     "guard_state": guard_state,
                     "nearest_visible_return_m": nearest,
                     "inspection_state": mission.state if mission is not None else None,
+                    "exploration_state": explorer.state if explorer is not None else None,
+                    "clearance_recovery_events": recovery.events,
                 })
                 sample_count += 1
 

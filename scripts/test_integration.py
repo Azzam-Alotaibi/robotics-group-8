@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 import warnings
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -19,6 +20,16 @@ from slam.io import replay
 
 
 class IntegrationTests(unittest.TestCase):
+    def test_nonfinite_time_is_rejected_before_mapping_or_localisation(self):
+        pipeline=self.replay_pipeline()
+        for now in (math.inf,-math.inf,math.nan):
+            with self.assertRaisesRegex(ValueError,'time must be finite'):
+                pipeline.update(pipeline.slam.keyframes[-1].ranges,pipeline.last_odometry,now)
+        with tempfile.TemporaryDirectory() as folder:
+            pipeline.freeze(Path(folder)/'frozen')
+            with self.assertRaisesRegex(ValueError,'time must be finite'):
+                pipeline.update(pipeline.slam.keyframes[-1].ranges,pipeline.last_odometry,math.nan)
+
     def test_policies_visit_identical_candidates_confirm_and_return(self):
         data = np.zeros((12,12))
         data[[0,-1],:] = 1
@@ -99,7 +110,7 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(pipeline.mode, 'localising')
             np.testing.assert_allclose(handoff['pose'], before, atol=.03)
             odom = pipeline.last_odometry.copy()
-            state = pipeline.update(pipeline.slam.keyframes[-1].ranges, odom, pipeline.last_scan_time+.032)
+            state = pipeline.update(pipeline.slam.keyframes[-1].ranges, odom, pipeline.slam.last_timestamp+.032)
             estimate = pipeline.filter.estimate()
             np.testing.assert_allclose(pipeline.pose[:2], [estimate['x_m'],estimate['y_m']])
             self.assertEqual(state['frame'], 'map')
@@ -136,11 +147,11 @@ class IntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             pipeline.freeze(Path(folder)/'frozen')
             base = pipeline.filter_odometry.copy()
-            belief = pipeline.filter.belief.copy()
             odom = base.copy()
             odom[0] += .03
-            pipeline.update(pipeline.slam.keyframes[-1].ranges,odom,pipeline.last_scan_time+.032)
-            np.testing.assert_array_equal(pipeline.filter.belief,belief)
+            with patch.object(pipeline.filter,'predict',wraps=pipeline.filter.predict) as predict:
+                pipeline.update(pipeline.slam.keyframes[-1].ranges,odom,pipeline.slam.last_timestamp+.032)
+                predict.assert_not_called()
             np.testing.assert_array_equal(pipeline.filter_odometry,base)
             self.assertGreater(np.linalg.norm(pipeline.pose[:2]-np.array([
                 pipeline.filter.estimate()['x_m'],pipeline.filter.estimate()['y_m']])),.02)

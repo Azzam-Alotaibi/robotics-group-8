@@ -11,7 +11,7 @@ def clearance(x, y):
 
 
 def guard_motion(ranges, angles, linear, angular, scan_ready=True,
-                 measured_linear=0.0, measured_angular=0.0):
+                 measured_linear=0.0, measured_angular=0.0, _turn_fallback=True):
     if linear == angular == 0:
         return 0.0, 0.0, 'idle'
     if not scan_ready:
@@ -37,5 +37,10 @@ def guard_motion(ranges, angles, linear, angular, scan_ready=True,
                 dx, dy = px - x, py - y
                 future = clearance(c * dx + s * dy, -s * dx + c * dy)
                 if (initial > 0 and future <= 0) or (initial <= 0 and future < initial - .002):
+                    if _turn_fallback and linear != 0 and angular != 0:
+                        _,turn,state = guard_motion(ranges,angles,0.,angular,scan_ready,
+                                                   measured_linear,measured_angular,False)
+                        if state != 'path_blocked':
+                            return 0.,turn,'turn_only'
                     return 0.0, 0.0, 'path_blocked'
     return linear, angular, 'reverse_slow' if linear < 0 else 'ready'
