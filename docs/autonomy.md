@@ -116,6 +116,8 @@ separate copied projects. Ground truth restores physical experiment state and
 is used offline for evaluation; it is never passed to robot decisions. The
 vertical position and full axis-angle rotation are restored, preserving
 the settled body tilt rather than resetting the checkpoint to a level spawn.
+This restores the body transform, not a complete physics-engine checkpoint;
+wheel/caster dynamics settle again at restart, and any contact is retained.
 Both
 policies must produce identical candidate sets before a pair is considered
 comparable. Failed mapping, missing results and incomplete navigation are kept
@@ -142,7 +144,8 @@ the true above-threshold region; source-centre error is not the same metric.
 python scripts/run_inspection_experiments.py --webots "D:/Webots/msys64/mingw64/bin/webots.exe" --output logs/experiments_dynamic --layouts 0 --seeds 1 --noise none --speed 0.25 --spacing 1.2 --dynamic
 ```
 
-The dynamic case uses a physical 20 kg cart at 0.15 m/s. It yields to a robot
+The dynamic case uses a physical 20 kg cart at 0.15 m/s across the return corridor
+at y = -1.5 m. It yields to a robot
 ahead within 0.75 m. This is a reciprocal-yield scenario, not an adversarial cart
 or a claim of avoidance of an object that deliberately rams a stopped robot.
 Actor yield steps and collision events are logged in the truth stream. Actor

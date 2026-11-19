@@ -36,7 +36,8 @@ def report(path):
                     if mapping_contacts is not None and metrics['inspection_collisions'] is not None else None)
             errors=metrics.get('position_error_to_region_m',[])
             rows.append({'layout':pair['layout'],'seed':pair['seed'],'strategy':strategy,
-                         'state':run.get('state',pair['state']), 'reason':run.get('reason'),
+                         'state':run.get('state',pair['state'] if pair['state']!='evaluated' else 'no_result'),
+                         'reason':run.get('reason'),
                          'paired_candidates':pair.get('identical_candidates',False),
                          'mission_time_s':run.get('elapsed_s'),
                          'distance_estimated_m':run.get('distance_estimated_m'),

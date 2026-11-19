@@ -81,7 +81,7 @@ def layout_world(layout, dynamic=False):
     text += marker_node(12,-.95,-.705,.3475,-math.pi/2)+'\n'
     text += marker_node(13,.95,-.705,.3475,-math.pi/2)+'\n'
     if dynamic:
-        text += 'DEF DYNAMIC_OBSTACLE Solid { translation -1 .9 .4 children [ Shape { appearance PBRAppearance { baseColor .9 .4 .1 } geometry Box { size .35 .35 .8 } } ] boundingObject Box { size .35 .35 .8 } physics Physics { density -1 mass 20 } }\n'
+        text += 'DEF DYNAMIC_OBSTACLE Solid { translation -1 -1.5 .4 children [ Shape { appearance PBRAppearance { baseColor .9 .4 .1 } geometry Box { size .35 .35 .8 } } ] boundingObject Box { size .35 .35 .8 } physics Physics { density -1 mass 20 } }\n'
     text += robot+'\nRobot { name "environment_supervisor" supervisor TRUE controller "environment_supervisor" controllerArgs [ "--field" "config/experiment_field.json" '+('"--dynamic"' if dynamic else '')+' ] children [ Emitter { name "temperature emitter" channel 7 } ] }\n'
     text += '\nRobot { name "experiment_observer" supervisor TRUE controller "experiment_observer" }\n'
     return text,obstacles
@@ -197,6 +197,11 @@ def run_pair(args, layout, seed):
     # Map in the static world; introduce the actor only during inspection.
     if args.dynamic:
         text=text.replace('"--dynamic"','')
+        # This fixture writes the actor as one complete line. Remove its body
+        # as well as its controller argument: otherwise the supposedly static
+        # mapping run learns a parked cart as a permanent wall.
+        text='\n'.join(line for line in text.split('\n')
+                       if not line.startswith('DEF DYNAMIC_OBSTACLE '))
     project(mapping,text,field,noise,True,args.limit,args.speed,args.spacing)
     mapping_ok=launch(mapping,args.webots,args.port,args.wall_timeout)
     handoff=latest(mapping/'logs','slam_*/handoff.json')

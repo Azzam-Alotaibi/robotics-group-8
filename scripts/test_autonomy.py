@@ -1,5 +1,7 @@
 """Failure-focused tests for exploration, bounded tracking and evaluation."""
 import math
+import json
+import tempfile
 from pathlib import Path
 import sys
 import unittest
@@ -23,6 +25,26 @@ from integration.recovery import ClearanceRecovery
 
 
 class AutonomyTests(unittest.TestCase):
+    def test_report_counts_mapping_contacts_and_retains_missing_policies(self):
+        from scripts.report_inspection_experiments import report
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);logs=root/'mapping/logs';logs.mkdir(parents=True)
+            (logs/'ground_truth_test.jsonl').write_text(json.dumps(
+                {'type':'sample','collision_events':1})+'\n')
+            raw={'scope':'test','planned_pairs':2,'pairs':[
+                {'layout':0,'seed':0,'state':'evaluated','shared_map':str(logs/'slam_test'),
+                 'policies':[{'strategy':'uniform','state':'complete','metrics':{'collisions':0}}]},
+                {'layout':1,'seed':0,'state':'mapping_failed','policies':[]}]}
+            path=root/'results.json';path.write_text(json.dumps(raw))
+            result=report(path)
+            self.assertEqual(result['states'],{'complete':1,'no_result':1,'mapping_failed':2})
+            self.assertEqual(result['contact_free_completed_runs'],0)
+            evaluated=json.loads((root/'evaluated_results.json').read_text())
+            metrics=evaluated['pairs'][0]['policies'][0]['metrics']
+            self.assertEqual(metrics['collisions'],1)
+            self.assertEqual(metrics['inspection_collisions'],0)
+            self.assertEqual(json.loads(path.read_text()),raw)
+
     def test_blocked_frontier_refresh_turn_is_bounded_and_cancellable(self):
         data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
         nav=InspectionMission(GridMap(data,.2),(.9,.9,0))
