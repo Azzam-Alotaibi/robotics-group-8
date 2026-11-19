@@ -65,6 +65,7 @@ with log_path.open("x", encoding="utf-8") as log_file:
         now = supervisor.getTime()
         x, y, theta = true_pose()
         actor_yielding = False
+        actor_command = None
         if actor is not None:
             # A physical cart patrols and yields when a robot is ahead. Do not
             # teleport a kinematic box through a stationary/braking robot.
@@ -74,7 +75,8 @@ with log_path.open("x", encoding="utf-8") as log_file:
             if ax<=-1: actor_direction=1
             ahead = actor_direction*(x-ax)>-.1
             actor_yielding = ahead and math.hypot(x-ax,y-ay)<.75
-            actor.setVelocity([0 if actor_yielding else actor_direction*.15,0,0,0,0,0])
+            actor_command = 0. if actor_yielding else actor_direction*.15
+            actor.setVelocity([actor_command,0,0,0,0,0])
         contact = any(p.point[2] > .05 for p in robot_node.getContactPoints(True))
         collision_events += int(contact and not previous_contact)
         previous_contact = contact
@@ -92,6 +94,7 @@ with log_path.open("x", encoding="utf-8") as log_file:
             "body_contact": contact,
             "collision_events": collision_events,
             "actor_yielding": actor_yielding,
+            "actor_command_m_s": actor_command,
             "actor_position_m": actor.getPosition() if actor is not None else None,
         }) + "\n")
 

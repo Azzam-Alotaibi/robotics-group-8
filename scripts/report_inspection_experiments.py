@@ -36,6 +36,7 @@ def report(path):
                     if mapping_contacts is not None and metrics['inspection_collisions'] is not None else None)
             errors=metrics.get('position_error_to_region_m',[])
             rows.append({'layout':pair['layout'],'seed':pair['seed'],'strategy':strategy,
+                         'cart_route_y_m':report.get('cart_route_y_m'),
                          'state':run.get('state',pair['state'] if pair['state']!='evaluated' else 'no_result'),
                          'reason':run.get('reason'),
                          'paired_candidates':pair.get('identical_candidates',False),
@@ -47,6 +48,8 @@ def report(path):
                          'actor_distance_m':metrics.get('dynamic_actor',{}).get('distance_m'),
                          'actor_x_span_m':metrics.get('dynamic_actor',{}).get('x_span_m'),
                          'actor_patrol_observed':metrics.get('dynamic_actor',{}).get('patrol_observed'),
+                         'actor_drive_tracking_verified':metrics.get('dynamic_actor',{}).get('drive_tracking_verified'),
+                         'actor_longest_commanded_stall_s':metrics.get('dynamic_actor',{}).get('longest_commanded_stall_s'),
                          **{k:metrics.get(k) for k in ('hotspot_recall','false_positive_clusters',
                            'mapping_position_rmse_m','inspection_position_rmse_m','collisions',
                            'mapping_collisions','inspection_collisions',
@@ -66,7 +69,12 @@ def report(path):
              'note':'Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.'}
     summary['contact_free_completed_runs']=sum(r['state']=='complete' and r['collisions']==0 for r in rows)
     summary['collision_scope']='Mapping plus inspection contact events; phase counts are also included.'
-    summary['dynamic_actor_motion_verified']=(all(r['actor_patrol_observed'] is True for r in rows)
+    summary['dynamic_actor_patrol_observed']=(all(r['actor_patrol_observed'] is True for r in rows)
+                                             if report.get('dynamic') else None)
+    summary['dynamic_actor_drive_verified']=(all(r['actor_drive_tracking_verified'] is True for r in rows)
+                                            if report.get('dynamic') else None)
+    summary['dynamic_actor_motion_verified']=(summary['dynamic_actor_patrol_observed']
+                                             and summary['dynamic_actor_drive_verified']
                                              if report.get('dynamic') else None)
     summary['strategies']={}
     for strategy in ('uniform','adaptive'):

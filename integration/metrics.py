@@ -15,11 +15,30 @@ def actor_motion_metrics(truth):
     span=float(np.ptp(positions[:,0]))
     distances=[math.hypot(r['true_pose']['x_m']-p[0],r['true_pose']['y_m']-p[1])
                for r,p in zip(samples,positions)]
+    # A cart may complete a lap, then sleep permanently after yielding.
+    # Aggregate span/distance alone cannot detect that fixture failure.
+    # Compare each displacement with the command active over that interval.
+    longest_stall=stall=commanded_duration=0.
+    for previous,current,p0,p1 in zip(samples,samples[1:],positions,positions[1:]):
+        command=previous.get('actor_command_m_s')
+        dt=current.get('simulation_time_s',0)-previous.get('simulation_time_s',0)
+        if command is None or not 0<dt<=.5:
+            stall=0.;continue
+        if abs(command)>=.05:
+            commanded_duration+=dt
+            speed=float(np.linalg.norm(p1[:2]-p0[:2]))/dt
+            stall=stall+dt if speed<.02 else 0.
+            longest_stall=max(longest_stall,stall)
+        else:
+            stall=0.
     return {'samples':len(samples),'distance_m':travelled,'x_span_m':span,
             'centre_height_min_m':float(positions[:,2].min()),
             'centre_height_max_m':float(positions[:,2].max()),
             'nearest_robot_centre_m':min(distances),
             'yield_steps':sum(bool(r.get('actor_yielding')) for r in samples),
+            'commanded_motion_s':commanded_duration,
+            'longest_commanded_stall_s':longest_stall if commanded_duration else None,
+            'drive_tracking_verified':longest_stall<=2. if commanded_duration>=2. else None,
             'patrol_observed':span>=1.5 and travelled>=2.}
 
 

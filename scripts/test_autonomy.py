@@ -25,6 +25,74 @@ from integration.recovery import ClearanceRecovery
 
 
 class AutonomyTests(unittest.TestCase):
+    def test_stalled_staging_prefix_cannot_starve_a_clear_yielding_route(self):
+        data=np.zeros((24,24));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0))
+        m.target=(14,10);m.remaining=[m.target]
+        m.dynamic={(x,8):100. for x in range(1,23)}
+        m.dynamic[(4,5)]=100.
+        start=m.cell((1.1,1.1))
+        self.assertFalse(m.plan(start,m.target,set(m.dynamic)))
+        self.assertTrue(m.plan(start,m.target,set()))
+        self.assertTrue(m.holding_path(start,set(m.dynamic)))
+        m.update((1.1,1.1,0),[],[],None,0.)
+        self.assertIsNone(m.holding_cell)
+        m.update((1.1,1.1,0),[],[],None,4.)
+        self.assertIsNotNone(m.holding_cell)
+        self.assertEqual(m.backoffs,1)
+        self.assertFalse(m.samples)
+        self.assertEqual(m.remaining,[(14,10)])
+
+    def test_overlapping_wall_and_live_margins_allow_only_a_joint_clearance_exit(self):
+        data=np.zeros((24,24));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        data[:,4]=1
+        m=InspectionMission(GridMap(data,.2),(2.1,2.1,0))
+        start=(5,10);hit=(5,8)
+        dynamic={(x,y) for x in range(3,8) for y in range(6,11)
+                 if math.dist((x,y),hit)<=2.1}
+        m.dynamic_hits={hit:10.}
+        self.assertFalse(m.is_free(start))
+        self.assertIn(start,dynamic)
+        path=m.escape_path(start,dynamic)
+        self.assertTrue(path)
+        self.assertEqual(path[0],start)
+        self.assertTrue(m.is_free(path[-1],dynamic))
+        static=[m.clearance_map[y,x] for x,y in path]
+        live=[math.dist(p,hit) for p in path]
+        self.assertEqual(static,sorted(static))
+        self.assertEqual(live,sorted(live))
+        self.assertTrue(all(data[y,x]==0 and (x,y)!=hit for x,y in path))
+        self.assertLessEqual((len(path)-1)*.2,.8)
+        m.dynamic_hits.clear()
+        self.assertFalse(m.escape_path(start,dynamic))
+
+    def test_patrol_span_does_not_hide_a_sleeping_cart_after_yield(self):
+        rows=[]
+        for i in range(100):
+            x=-1+i*.05 if i<41 else 1.
+            rows.append({'simulation_time_s':i*.1,'actor_position_m':[x,0,.4],
+                         'actor_command_m_s':.15 if i<41 or i>=51 else 0.,
+                         'actor_yielding':41<=i<51,'true_pose':{'x_m':3,'y_m':0}})
+        result=actor_motion_metrics(rows)
+        self.assertTrue(result['patrol_observed'])
+        self.assertFalse(result['drive_tracking_verified'])
+        self.assertGreater(result['longest_commanded_stall_s'],4.)
+        from scripts.report_inspection_experiments import report
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'results.json'
+            path.write_text(json.dumps({'scope':'stalled cart regression','planned_pairs':1,
+                'dynamic':True,'pairs':[{'layout':0,'seed':0,'state':'evaluated',
+                'policies':[{'strategy':s,'state':'incomplete','metrics':{'dynamic_actor':result}}
+                            for s in ('uniform','adaptive')]}]}))
+            summary=report(path)
+            self.assertTrue(summary['dynamic_actor_patrol_observed'])
+            self.assertFalse(summary['dynamic_actor_motion_verified'])
+        # A resumed patrol passes, while intentional yielding is not a stall.
+        for i in range(52,100):rows[i]['actor_position_m'][0]=1-(i-51)*.015
+        self.assertTrue(actor_motion_metrics(rows)['drive_tracking_verified'])
+        for row in rows:row.pop('actor_command_m_s')
+        self.assertIsNone(actor_motion_metrics(rows)['drive_tracking_verified'])
+
     def test_autonomous_site_boundary_is_physical_and_preserves_the_base_world(self):
         from scripts.prepare_autonomous_world import prepare
         base=ROOT/'worlds/pharmaceutical_plant.wbt'

@@ -176,7 +176,10 @@ python scripts/run_inspection_experiments.py --webots "D:/Webots/msys64/mingw64/
 ```
 
 The dynamic case uses a physical 20 kg cart at 0.15 m/s across the return corridor
-at y = -1.5 m. It yields to a robot
+at y = -1.5 m by default. `--cart-y -1.95` explicitly selects a separate
+passing-lane scenario. The default remains the central-blockage stress case;
+passing-lane success must never be reported as resolving the central case.
+The selected lane is included in the raw report and CSV. It yields to a robot
 ahead within 0.75 m. This is a reciprocal-yield scenario, not an adversarial cart
 or a claim of avoidance of an object that deliberately rams a stopped robot.
 Actor yield steps and collision events are logged in the truth stream. Actor
@@ -185,6 +188,29 @@ The cart's low centre of mass and 0.02 floor-contact friction approximate a
 rolling base. Actual motion is verified from observed displacement and patrol
 span; a velocity command alone is not dynamic-test evidence. Earlier high-friction
 box tests could leave the actor parked and must not be called moving-cart tests.
+The dynamic fixture also extends `physicsDisableTime` beyond the experiment
+duration: a cart that sleeps while yielding may otherwise remain parked despite
+later velocity commands. This changes only generated dynamic experiments.
+The truth log records `actor_command_m_s`, and the offline audit checks physical
+displacement during commanded movement. `drive_tracking_verified` rejects
+continuous stalls longer than two seconds; intentional yielding is excluded.
+Older recordings without commands have an unknown drive-tracking result.
+`patrol_observed` alone only establishes aggregate span/distance, not uninterrupted
+operation or successful resumption after yielding. Neither metric establishes
+successful robot navigation; mission completion and contacts are scored separately.
+
+When live and static inflation margins overlap at a doorway, the bounded escape
+prefix may cross both margins only through known-free cells, with nondecreasing
+clearance to mapped obstacles and observed live hits. It never crosses an actual
+hit cell, and the braking guard checks each movement. This is a way out of
+conservative margins, not permission to traverse occupied or unknown space.
+After three seconds of blockage, an available holding route takes priority over
+a short staging prefix. Staging uses the same arrival tolerance as navigation,
+so repeatedly turning toward an already-reached grid cell cannot indefinitely
+prevent yielding. Backoff budgets, sample requirements and failure timeouts remain.
+Increasing live inflation and selecting more distant holding points were both
+tested without resolving the central blockage. Those experimental changes were
+rejected; the original inflation radius and bounded holding search are retained.
 
 `--load-map PATH` is an experimental checkpoint restart. Outside the runner,
 the operator must restore the matching physical pose before using it. It does

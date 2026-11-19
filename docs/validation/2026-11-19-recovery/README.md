@@ -1,5 +1,12 @@
 # Recovery follow-up
 
+**Later audit:** the aggregate patrol span/distance below does not establish
+resumption after yielding. The cart could enter physics sleep after a stop.
+The [yielding follow-up](../2026-11-19-yielding/README.md) records that defect,
+the corrected experiment fixture, command-versus-displacement checks and
+separate central-blockage and passing-lane scenarios. Earlier mission failures
+and measured travel remain unchanged.
+
 This follows commit `c12ac51`. The earlier 15-pair experiment is historical
 evidence for that version; it has not been repeated in full for this follow-up.
 All measurements below use Webots R2025a and the same Python environment.

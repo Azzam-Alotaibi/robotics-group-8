@@ -41,7 +41,9 @@ def box(name, x,y,sx,sy,z=1.25,sz=2.5):
  appearance PBRAppearance {{ baseColor .65 .72 .78 roughness 1 metalness 0 }} }}\n'''
 
 
-def layout_world(layout, dynamic=False):
+def layout_world(layout, dynamic=False, cart_y=-1.5):
+    if not math.isfinite(cart_y) or not -2.1<=cart_y<=-1.0:
+        raise ValueError('Cart lane must remain within the corridor')
     source = (ROOT/'worlds/inspection_demo.wbt').read_text()
     head = source[:source.index('Floor {')]
     start = source.index('DEF INSPECTION_ROBOT')
@@ -69,7 +71,11 @@ def layout_world(layout, dynamic=False):
     if dynamic:
         # Approximate a trolley's rolling base with a low-friction contact.
         # Default box/floor friction can cancel the imposed velocity entirely.
-        text=text.replace('WorldInfo {','WorldInfo {\n  contactProperties [ ContactProperties { material1 "cart_rollers" material2 "default" coulombFriction [ 0.02 ] bounce 0 } ]',1)
+        # A yielding body can enter ODE sleep; velocity commands alone may
+        # then leave it parked after the robot moves away. An idle timeout
+        # longer than the experiment keeps this driven fixture awake without resetting physics
+        # or teleporting it. Static experiments retain the normal settings.
+        text=text.replace('WorldInfo {','WorldInfo {\n  physicsDisableTime 1000000000\n  contactProperties [ ContactProperties { material1 "cart_rollers" material2 "default" coulombFriction [ 0.02 ] bounce 0 } ]',1)
     for i,(xa,xb,ya,yb) in enumerate(obstacles):
         text += box('wall_'+str(i),(xa+xb)/2,(ya+yb)/2,xb-xa,yb-ya)
     # A three-level shelf with posts visible at the lidar plane.
@@ -85,7 +91,7 @@ def layout_world(layout, dynamic=False):
     text += marker_node(12,-.95,-.705,.3475,-math.pi/2)+'\n'
     text += marker_node(13,.95,-.705,.3475,-math.pi/2)+'\n'
     if dynamic:
-        text += 'DEF DYNAMIC_OBSTACLE Solid { translation -1 -1.5 .4 contactMaterial "cart_rollers" children [ Shape { appearance PBRAppearance { baseColor .9 .4 .1 } geometry Box { size .45 .45 .8 } } ] boundingObject Box { size .45 .45 .8 } physics Physics { density -1 mass 20 centerOfMass [ 0 0 -.25 ] } }\n'
+        text += 'DEF DYNAMIC_OBSTACLE Solid { translation -1 '+str(cart_y)+' .4 contactMaterial "cart_rollers" children [ Shape { appearance PBRAppearance { baseColor .9 .4 .1 } geometry Box { size .45 .45 .8 } } ] boundingObject Box { size .45 .45 .8 } physics Physics { density -1 mass 20 centerOfMass [ 0 0 -.25 ] } }\n'
     text += robot+'\nRobot { name "environment_supervisor" supervisor TRUE controller "environment_supervisor" controllerArgs [ "--field" "config/experiment_field.json" '+('"--dynamic"' if dynamic else '')+' ] children [ Emitter { name "temperature emitter" channel 7 } ] }\n'
     text += '\nRobot { name "experiment_observer" supervisor TRUE controller "experiment_observer" }\n'
     return text,obstacles
@@ -189,7 +195,7 @@ def launch(project_dir, webots, port, timeout):
 def run_pair(args, layout, seed):
     pair=args.output/f'layout_{layout}_seed_{seed}'
     pair.mkdir(parents=True,exist_ok=False)
-    world,obstacles=layout_world(layout,args.dynamic)
+    world,obstacles=layout_world(layout,args.dynamic,args.cart_y)
     spawn=[0,-1.5,math.pi/2]
     field={'base_temperature_c':20,'threshold_c':25,'sensor_noise_c':.1,
            'seed':seed,'hotspots':[{'x_m':1.6,'y_m':1.5,'peak_rise_c':9,'radius_m':.65},
@@ -276,6 +282,8 @@ def main():
     parser.add_argument('--seed-start',type=int,default=0)
     parser.add_argument('--noise',choices=('none','low','medium','high'),default='low')
     parser.add_argument('--dynamic',action='store_true')
+    parser.add_argument('--cart-y',type=float,default=-1.5,
+                        help='Cart lane: -1.5 is the central-blockage stress case; -1.95 leaves a passing lane')
     parser.add_argument('--limit',type=float,default=1800)
     parser.add_argument('--wall-timeout',type=float,default=1800)
     parser.add_argument('--port',type=int,default=1300)
@@ -288,6 +296,8 @@ def main():
         parser.error('Require positive seeds and simulation limit > 20 seconds')
     if not 0<args.speed<=.4 or args.spacing<=0:
         parser.error('Require 0 < speed <= .4 and positive spacing')
+    if not math.isfinite(args.cart_y) or not -2.1<=args.cart_y<=-1.0:
+        parser.error('Require -2.1 <= cart-y <= -1.0')
     args.output.mkdir(parents=True,exist_ok=False)
     # Freeze code/config/templates once so later edits to the working tree
     # cannot silently change the implementation between seeds or policies.
@@ -311,6 +321,7 @@ def main():
     ROOT=snapshot
     report={'scope':'Webots compact room/corridor experiment suite; not full-factory certification',
             'noise':args.noise,'dynamic':args.dynamic,'speed_m_s':args.speed,
+            'cart_route_y_m':args.cart_y if args.dynamic else None,
             'spacing_m':args.spacing,'source_fingerprint':fingerprint,
             'runtime_implementation_fingerprint':runtime_fingerprint,
             'planned_pairs':len(args.layouts)*args.seeds,'pairs':[]}

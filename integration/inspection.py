@@ -49,6 +49,7 @@ class InspectionMission:
         self.period = sample_period_s
         self.timeout = timeout_s
         self.radius = radius_m
+        self.dynamic_hits = {}
         self.free = self._inflate(~grid.free)
         self.clearance_map=distance_transform_edt(np.pad(grid.free,1,constant_values=False))[1:-1,1:-1]*grid.resolution
         self.home = self.cell(start_pose[:2])
@@ -75,7 +76,6 @@ class InspectionMission:
         self.target = None
         self.path = []
         self.dynamic = {}
-        self.dynamic_hits = {}
         self.blocked_since = None
         self.readings = []
         self.reading_positions = []
@@ -133,33 +133,25 @@ class InspectionMission:
         if not (0<=y<self.grid.height and 0<=x<self.grid.width and self.grid.free[y,x]):
             return []
         if self.is_free(start,dynamic):return [start]
-        if self.is_free(start) and start in dynamic and self.dynamic_hits:
-            # Quantisation/live inflation can cover the current robot cell.
-            # Exit that margin through statically clear cells, monotonically
-            # increasing distance to actual observed hits. Do not treat the
-            # whole inflated margin as an impenetrable physical obstacle.
-            distance=lambda cell:min(math.dist(cell,p) for p in self.dynamic_hits)
-            queue=deque([[start]]);seen={start}
-            while queue:
-                path=queue.popleft();x,y=path[-1]
-                if (len(path)-1)*self.grid.resolution>=.8-1e-9:continue
-                for dest in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
-                    if dest in seen or not self.is_free(dest):continue
-                    if math.dist(dest,start)*self.grid.resolution>.6+1e-9:continue
-                    if distance(dest)+1e-9<distance((x,y)):continue
-                    candidate=path+[dest]
-                    if dest not in dynamic:return candidate
-                    seen.add(dest);queue.append(candidate)
-            return []
+        # At a doorway both inflation margins can cover the current cell.
+        # Requiring the first step to leave either entire margin deadlocks
+        # an otherwise clear exit. Require nondecreasing clearance to BOTH
+        # measured hits and mapped obstacles throughout the bounded prefix.
+        live_margin=start in dynamic
+        if live_margin and not self.dynamic_hits:return []
+        distance=lambda cell:min((math.dist(cell,p) for p in self.dynamic_hits),default=math.inf)
         queue=deque([[start]]);seen={start}
         while queue:
             path=queue.popleft();x,y=path[-1]
             if (len(path)-1)*self.grid.resolution>=.8-1e-9:continue
             for dest in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
                 xx,yy=dest
-                if dest in seen or dest in dynamic or not (0<=yy<self.grid.height and 0<=xx<self.grid.width):continue
+                if dest in seen or not (0<=yy<self.grid.height and 0<=xx<self.grid.width):continue
+                if dest in dynamic and not live_margin:continue
+                if dest in self.dynamic_hits:continue
                 if not self.grid.free[yy,xx] or math.dist(dest,start)*self.grid.resolution>.6+1e-9:continue
                 if self.clearance_map[yy,xx]+1e-9<self.clearance_map[y,x]:continue
+                if live_margin and distance(dest)+1e-9<distance((x,y)):continue
                 candidate=path+[dest]
                 if self.is_free(dest,dynamic):return candidate
                 seen.add(dest);queue.append(candidate)
@@ -370,6 +362,19 @@ class InspectionMission:
                     choices.remove(alternative)
             if self.blocked_since is None:
                 self.blocked_since = now
+            if (static_path and now-self.blocked_since>3.
+                  and self.backoffs_since_sample<self.max_backoffs):
+                # A short staging prefix can end at the current grid cell.
+                # Do not keep rotating towards that cell ahead of a needed
+                # yielding retreat: it prevents both actors from making room.
+                retreat=self.holding_path(current,set(self.dynamic))
+                if retreat:
+                    self.holding_cell=retreat[-1]
+                    self.holding_started=now
+                    self.hold_until=None
+                    self.backoffs+=1
+                    self.backoffs_since_sample+=1
+                    return self.drive_path(retreat,pose)
             if static_path:
                 # A blocked destination must not stop us far from a doorway.
                 # Follow only the contiguous live-clear prefix, retaining the
@@ -379,22 +384,12 @@ class InspectionMission:
                     if cell!=current and not self.is_free(cell,self.dynamic):break
                     if prefix and cell not in dict(self.neighbours(prefix[-1],self.dynamic)):break
                     prefix.append(cell)
-                if (len(prefix)>1 and math.dist(pose[:2],self.xy(prefix[-1]))>.08
+                if (len(prefix)>1 and math.dist(pose[:2],self.xy(prefix[-1]))>self.arrival_radius
                         and now-self.blocked_since<=self.dynamic_wait):
                     if target_distance<self.best_distance-.04:
                         self.best_distance=target_distance
                         self.blocked_since=now
                     return self.drive_path(prefix,pose)
-            if (static_path and now-self.blocked_since>3.
-                  and self.backoffs_since_sample<self.max_backoffs):
-                retreat=self.holding_path(current,set(self.dynamic))
-                if retreat:
-                    self.holding_cell=retreat[-1]
-                    self.holding_started=now
-                    self.hold_until=None
-                    self.backoffs+=1
-                    self.backoffs_since_sample+=1
-                    return self.drive_path(retreat,pose)
             if now-self.blocked_since > (self.dynamic_wait if static_path else 15):
                 # Never silently mark a blocked candidate as inspected.
                 self.state,self.reason = 'incomplete',('dynamic_obstacle_timeout' if static_path else 'path_blocked')
