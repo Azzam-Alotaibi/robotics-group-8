@@ -45,10 +45,16 @@ def report(run,output):
     complete=bool(missions) and missions[-1]['state']=='complete'
     state='complete' if complete else ('incomplete' if exploration and exploration[-1]['state']=='incomplete' else 'not_finished')
     fingerprint={p.relative_to(run).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
-                 for sub in ('integration','slam','localisation','perception','config')
+                 for sub in ('integration','slam','localisation','perception','config','controllers')
                  for p in (run/sub).rglob('*') if p.suffix in ('.py','.json')}
+    original=run/'controllers/robot_interface/implementation.txt'
+    if original.exists():
+        fingerprint['controllers/robot_interface/robot_interface.py']=hashlib.sha256(original.read_bytes()).hexdigest()
+    termination={}
+    for filename in ('observer_result.json','launcher_outcome.json'):
+        if (run/filename).exists():termination[filename]=json.loads((run/filename).read_text())
     result={'scope':'Single real Webots factory run, not compact-layout evidence',
-            'state':state,'last_simulation_time_s':samples[-1]['simulation_time_s'],
+            'state':state,'termination':termination,'last_simulation_time_s':samples[-1]['simulation_time_s'],
             'exploration':exploration,'inspection_outcomes':missions,
             'observed_door_rooms':sorted(doors),'entered_marked_rooms':sorted(entered),
             'world_trajectory_bounds_m':{'minimum':true_xy.min(axis=0).tolist(),

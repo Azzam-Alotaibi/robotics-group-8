@@ -15,6 +15,9 @@ configuration; the original factory world keeps manual startup. See
 [autonomy and experiment instructions](docs/autonomy.md) for reproducible paired
 Webots runs and the measured validation limits.
 
+Measured outcomes and remaining failures are recorded in the
+[19 November validation report](docs/validation/2026-11-19/README.md).
+
 ## SLAM
 
 The `slam/` package implements 2D LiDAR SLAM with NumPy and sparse SciPy graph solves. It uses point-to-line

@@ -81,12 +81,19 @@ def report(path):
         for run in pair['policies']:
             strategy=run['strategy'];curve=run.get('metrics',{}).get('recall_curve',[])
             curve=[r for r in curve if r['distance_m'] is not None and r['recall'] is not None]
-            if curve:
-                axes[0].step([0]+[r['distance_m'] for r in curve],[0]+[r['recall'] for r in curve],
+            final_recall=run.get('metrics',{}).get('hotspot_recall')
+            final_distance=run.get('distance_estimated_m')
+            if curve or (final_recall is not None and final_distance is not None):
+                distances=[0]+[r['distance_m'] for r in curve]
+                recalls=[0]+[r['recall'] for r in curve]
+                if final_distance is not None and final_distance>=distances[-1]:
+                    distances.append(final_distance);recalls.append(final_recall if final_recall is not None else recalls[-1])
+                axes[0].step(distances,recalls,
                              where='post',color=colors[strategy],alpha=.55,
                              label=strategy if strategy not in labelled else None)
                 labelled.add(strategy)
-    axes[0].set(xlabel='Estimated travel distance (m)',ylabel='Hotspot region recall',ylim=(0,1.03))
+    axes[0].set(xlabel='Estimated travel distance (m)',ylabel='Hotspot region recall',ylim=(0,1.03),
+                title='Individual runs, including zero detections')
     if labelled: axes[0].legend()
     else: axes[0].text(.5,.5,'No confirmed observations available',ha='center',transform=axes[0].transAxes)
     counts=Counter(r['state'] for r in rows)
