@@ -1,5 +1,11 @@
 # Grid Markov localisation
 
+The shared controller now has an explicit H-key frozen-SLAM-map handoff; see
+[integration.md](integration.md). The estimator implementation below is retained.
+The integration accumulates cell/bin-sized motion before histogram prediction
+and propagates pending encoder motion between updates. Small-room live testing
+does not establish full-factory accuracy or recovery from lost localisation.
+
 ## Current status
 
 The fixed-map histogram filter, sensor-log replay and synthetic evaluation are implemented.

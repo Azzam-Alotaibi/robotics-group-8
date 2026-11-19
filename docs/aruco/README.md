@@ -1,5 +1,10 @@
 # ArUco door markers and room identification
 
+The factory shared controller now enables this package with `--rooms` and calls
+it every simulation step. During mapping it detects signs with `pose=None`;
+after the H handoff it resets the marker map and uses the fixed map-frame pose.
+See [shared controller integration](../integration.md) for the operating sequence.
+
 Owner: Kaiyu Feng. Code in `perception/`; the step-by-step history is on the
 branch `kaiyu/aruco-room-id`.
 

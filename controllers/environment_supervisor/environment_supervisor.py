@@ -3,6 +3,7 @@ import json
 import math
 import random
 import sys
+import argparse
 from datetime import datetime
 from pathlib import Path
 
@@ -10,6 +11,11 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from controller import Supervisor
 from simulated_sensors import TemperatureField
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--field', default='config/temperature_field.json')
+args = parser.parse_args()
+field_path = ROOT / args.field
 
 supervisor = Supervisor()
 timestep = int(supervisor.getBasicTimeStep())
@@ -19,7 +25,7 @@ if robot_node is None:
     raise RuntimeError("Cannot find DEF INSPECTION_ROBOT in the world")
 
 emitter = supervisor.getDevice("temperature emitter")
-field = TemperatureField.from_config(ROOT / "config" / "temperature_field.json")
+field = TemperatureField.from_config(field_path)
 rng = random.Random(field.seed)   # fixed seed so runs can be repeated
 
 
@@ -45,7 +51,7 @@ with log_path.open("x", encoding="utf-8") as log_file:
         "type": "metadata",
         "frame": "world",
         "temperature_field": json.loads(
-            (ROOT / "config" / "temperature_field.json").read_text(encoding="utf-8")),
+            field_path.read_text(encoding="utf-8")),
     }) + "\n")
 
     step_count = 0

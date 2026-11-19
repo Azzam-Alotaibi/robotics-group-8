@@ -3,6 +3,7 @@
 import json
 import math
 import random
+import warnings
 from pathlib import Path
 
 NOISE_LEVELS = {
@@ -25,7 +26,9 @@ class OdometryNoise:
     def from_config(cls, path):
         """Read the level and seed from a JSON file such as config/noise.json."""
         config = json.loads(Path(path).read_text(encoding="utf-8"))
-        return cls(config.get("odometry_level", "none"), config.get("seed", 0))
+        if 'level' in config and 'odometry_level' not in config:
+            warnings.warn('Legacy noise key level; use odometry_level instead.', FutureWarning)
+        return cls(config.get("odometry_level", config.get("level", "none")), config.get("seed", 0))
 
     def apply(self, d_left, d_right):
         """Return noisy wheel distances (m) for one time step."""

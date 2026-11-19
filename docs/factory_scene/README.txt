@@ -1,12 +1,22 @@
 PHARMACEUTICAL PLANT WITH PIONEER3DX
 
+CURRENT SHARED CONTROLLER
+The factory now runs --slam --rooms. M saves a stopped SLAM snapshot; H freezes
+the learned map and starts Grid Markov localisation. N/B start the known-map
+uniform/adaptive inspection prototype after a successful handoff. See
+docs/integration.md for clearance checks, partial-result states and limitations.
+The temperature field/receiver and adjustable odometry/LiDAR noise are present.
+The old scope/verification sections below describe the original integration,
+not the complete current feature set. Full-factory autonomous exploration and
+multi-layout experiments are not validated.
+
 QUICK START
 Open worlds/pharmaceutical_plant.wbt in Webots R2025a with Python 3 configured.
 The active robot is Pioneer3dx with the robot_interface controller.
 Wait one second, click the 3D view, hold W/S to move and A/D to turn.
 Release keys or press Space to stop. Speed is 0.12 m/s and turn rate 0.5 rad/s.
 A always commands counterclockwise yaw, including while reversing.
-There are no Shift/Ctrl speed modes or directional braking sweeps.
+There are no Shift/Ctrl speed modes. Directional braking protection is enabled.
 Camera overlay: Overlays > Camera Devices > camera.
 Logs are timestamped schema-v1 JSONL files in the ignored logs/ directory.
 

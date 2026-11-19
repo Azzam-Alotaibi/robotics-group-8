@@ -1,0 +1,144 @@
+{
+  "scope": "Small-room controller integration, not full-factory validation.",
+  "temperature_fixture": "Uniform 27 C, no noise; verifies repeated sampling, not hotspot recall.",
+  "keyboard_fixture": "Only keyboard input was replaced; estimators and motor controller were shipping modules.",
+  "policies": [
+    {
+      "strategy": "uniform",
+      "state": "complete",
+      "visited": 11,
+      "candidate_cells": [
+        [
+          12,
+          8
+        ],
+        [
+          12,
+          12
+        ],
+        [
+          8,
+          16
+        ],
+        [
+          12,
+          16
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          16,
+          20
+        ],
+        [
+          12,
+          20
+        ],
+        [
+          8,
+          20
+        ],
+        [
+          8,
+          24
+        ],
+        [
+          12,
+          24
+        ],
+        [
+          16,
+          24
+        ]
+      ],
+      "elapsed_simulation_s": 147.488,
+      "estimated_distance_m": 17.074704312452596,
+      "world_return_error_m": 0.22655028557350768,
+      "elevated_contacts": 0,
+      "handoff_events": 1,
+      "three_fresh_readings_per_sample": true
+    },
+    {
+      "strategy": "adaptive",
+      "state": "complete",
+      "visited": 11,
+      "candidate_cells": [
+        [
+          12,
+          8
+        ],
+        [
+          12,
+          12
+        ],
+        [
+          8,
+          16
+        ],
+        [
+          12,
+          16
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          16,
+          20
+        ],
+        [
+          12,
+          20
+        ],
+        [
+          8,
+          20
+        ],
+        [
+          8,
+          24
+        ],
+        [
+          12,
+          24
+        ],
+        [
+          16,
+          24
+        ]
+      ],
+      "elapsed_simulation_s": 140.8,
+      "estimated_distance_m": 16.365309887709316,
+      "world_return_error_m": 0.18333377078651322,
+      "elevated_contacts": 0,
+      "handoff_events": 1,
+      "three_fresh_readings_per_sample": true
+    }
+  ],
+  "factory_perception": {
+    "frames": 561,
+    "frames_with_observations": 19,
+    "confirmed_door_rooms": [
+      "W01"
+    ],
+    "handoff_events": 1,
+    "inspection_refusal": [
+      "Inspection start is not clear of occupied/unknown space"
+    ],
+    "elevated_contacts": 0
+  },
+  "shipping_demo_startup": {
+    "selected_hotspots": 2,
+    "ground_truth_samples": 250,
+    "scope": "Startup of the shipping demo and --field option only."
+  },
+  "pending": [
+    "autonomous frontier exploration",
+    "full-factory inspection validation",
+    "physical dynamic-obstacle trials",
+    "multi-layout paired experiments and final metrics"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "scan_period_s": 0.128,
+  "map_resolution_m": 0.2,
+  "max_keyframes": 600,
+  "inspection": {
+    "spacing_m": 0.8,
+    "radius_m": 0.32,
+    "threshold_c": 25.0,
+    "repeats": 3,
+    "sample_period_s": 0.25,
+    "timeout_s": 1800.0
+  },
+  "filter": {
+    "heading_bins": 36,
+    "sensor_sigma_m": 0.2,
+    "max_beams": 24,
+    "robot_radius_m": 0.25,
+    "max_states": 2000000
+  }
+}

@@ -11,6 +11,11 @@ def baseline(ref, path):
     return subprocess.check_output(['git', 'show', f'{ref}:{path}'])
 
 
+def preserved_text(ref, path):
+    # Git blobs use LF; Windows working trees may use CRLF.
+    return Path(path).read_text(encoding='utf-8') == baseline(ref, path).decode('utf-8').replace('\r\n', '\n')
+
+
 factory_ref = '403badaff1a1cf63c90efefd41103a7199eb235d'
 letian_ref = 'd1ec416dca69ba4e67ef13827fa780092fea6edb'
 world_path = 'worlds/pharmaceutical_plant.wbt'
@@ -57,13 +62,23 @@ old_layout = json.loads(baseline(factory_ref, layout_path))
 assert layout.pop('robot_start') == [-34, -13.5, 0.0975]
 old_layout.pop('robot_start')
 assert layout == old_layout
-for path in ['controllers/robot_interface/robot_interface.py',
-             'controllers/sensor_check/sensor_check.py', 'docs/letian-handoff.txt',
-             'worlds/temperature_mapping.wbt']:
-    assert Path(path).read_bytes() == baseline(letian_ref, path), path
+for path in ['controllers/sensor_check/sensor_check.py', 'docs/letian-handoff.txt']:
+    assert preserved_text(letian_ref, path), path
+# Preserve the robot/device contract while allowing reviewed controller features.
+controller = Path('controllers/robot_interface/robot_interface.py').read_text()
+tree = ast.parse(controller)
+constants = {node.targets[0].id: ast.literal_eval(node.value) for node in tree.body
+             if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+             and node.targets[0].id in ('WHEEL_RADIUS', 'AXLE_LENGTH')}
+assert constants == {'WHEEL_RADIUS': .0975, 'AXLE_LENGTH': .33}
+for name in ('lidar', 'camera', 'left wheel sensor', 'right wheel sensor', 'left wheel', 'right wheel'):
+    assert f'"{name}"' in controller, name
+assert not any(isinstance(node, ast.Name) and node.id == 'Supervisor' for node in ast.walk(tree))
+small_world = Path('worlds/temperature_mapping.wbt').read_text()
+assert 'Pioneer3dx {' in small_world and 'controller "robot_interface"' in small_world
 for path in Path('data/samples').glob('*.jsonl'):
-    assert path.read_bytes() == baseline(letian_ref, str(path)), str(path)
-assert Path('worlds/robotics.wbt').read_bytes() == baseline(factory_ref, 'worlds/robotics.wbt')
+    assert preserved_text(letian_ref, path.as_posix()), str(path)
+assert preserved_text(factory_ref, 'worlds/robotics.wbt')
 for path in Path('controllers').rglob('*.py'):
     ast.parse(path.read_text(), filename=str(path))
 robot = world.split('DEF INSPECTION_ROBOT')[1]
@@ -106,4 +121,5 @@ print(json.dumps({'collision_shapes_checked': count, 'nearest_shape': nearest[1]
                   'spawn_center_clearance_m': nearest[0],
                   'robot_envelope_radius_m': 0.35,
                   'envelope_clearance_m': nearest[0] - 0.35,
-                  'preservation_and_python_syntax': 'passed'}, indent=2))
+                  'preservation_and_python_syntax': 'passed',
+                  'controller_device_and_geometry_contract': 'passed'}, indent=2))

@@ -1,5 +1,13 @@
 # Robotics Group 8
 
+## Shared controller integration
+
+The factory enables `--slam --rooms` in the Pioneer3dx `robot_interface`.
+M saves a stopped SLAM snapshot; H freezes the learned map and switches to
+Grid Markov in the same frame. N/B then start uniform/adaptive known-map
+inspection. Manual movement or Space cancels inspection. See the
+[integration instructions](docs/integration.md) for failure states and limitations.
+
 ## SLAM
 
 The `slam/` package implements 2D LiDAR SLAM with NumPy. It uses point-to-line
@@ -78,15 +86,16 @@ Door markers, their detection and the room labels are described in
 [docs/aruco/README.md](docs/aruco/README.md). `worlds/pharmaceutical_plant.wbt`
 has two ArUco markers beside each internal warehouse and quarantine door, 22 in
 all. They are thin textured boards with no physics, and nothing else in the
-scene was changed. The `perception` package is not yet called from
-`robot_interface`.
+scene was changed by marker placement. The shared controller now calls
+`RoomPerception` with `--rooms`; marker mapping starts after the H handoff.
 
 ## Localisation component
 
 The fixed-map Grid Markov component and its tests are described in
 [docs/localisation.md](docs/localisation.md). This addition includes synthetic
-evaluation and a separate Webots test scene; factory integration with the
-learned SLAM map remains pending. The baseline integration notes below describe
+evaluation and a separate Webots test scene. The shared controller now supports
+the frozen-map handoff with H; full-factory accuracy remains unvalidated.
+The baseline integration notes below describe
 the original shared scene.
 
 Webots and Python project for autonomous temperature hotspot mapping.
@@ -101,8 +110,8 @@ with the `robot_interface` Python controller.
 Click the 3D view after the one-second settling period. Hold W/S to move at
 0.12 m/s, A/D to turn at 0.5 rad/s, or Space to stop. Releasing keys stops.
 The controller provides wheel encoder odometry, 2D LiDAR, camera access and
-timestamped schema-v1 JSONL logs in `logs/`. The proximity stop is a basic
-manual driving aid with a rear blind sector, not autonomous navigation.
+timestamped schema-v1 JSONL logs in `logs/`. The directional braking guard
+retains a rear blind sector. Known-map inspection is a separate prototype.
 
 See the [factory guide](docs/factory_scene/README.txt),
 [floor plan](docs/factory_scene/factory_floorplan.svg), and
@@ -123,10 +132,10 @@ an automatic 90-degree turn test. Old samples are not recordings of the factory.
 
 ## Scope and setup
 
-Odometry noise is configurable in `config/noise.json`. A local temperature
-sensor and hidden static 2D temperature field remain future work, as do
-autonomous navigation and sampling policies. SLAM and fixed-map localisation
-are available as separate components; full-factory integration remains pending.
+Odometry and LiDAR noise use `odometry_level` and `lidar_level` in
+`config/noise.json`. The hidden 2D temperature field and receiver are implemented
+through `environment_supervisor`. Map-based inspection now has two sampling
+orders; autonomous exploration and full-factory/multi-layout evaluation remain pending.
 
 Configure a working Python 3 interpreter in Webots. The baseline sensor controller
 uses the standard library and Webots' controller module; SLAM and localisation
