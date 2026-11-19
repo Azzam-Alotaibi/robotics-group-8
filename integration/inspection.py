@@ -16,7 +16,8 @@ class InspectionMission:
                  radius_m=.32, threshold_c=25.0, repeats=3,
                  sample_period_s=.25, timeout_s=1800.0,
                  linear_speed_m_s=.12, angular_speed_rad_s=.5,
-                 allow_start_margin=False, settle_s=.6):
+                 allow_start_margin=False, settle_s=.6, dynamic_wait_s=60.,
+                 max_dynamic_backoffs=3):
         if strategy not in ('uniform', 'adaptive'):
             raise ValueError('Unknown sampling strategy')
         if spacing_m <= 0 or radius_m <= 0 or repeats < 1 or timeout_s <= 0:
@@ -29,6 +30,18 @@ class InspectionMission:
         if not math.isfinite(settle_s) or settle_s<0:
             raise ValueError('Sample settling time must be finite and nonnegative')
         self.settle_s=settle_s
+        if not math.isfinite(dynamic_wait_s) or dynamic_wait_s<=0:
+            raise ValueError('Dynamic obstacle waiting time must be positive and finite')
+        self.dynamic_wait=dynamic_wait_s
+        self.target_deferrals=0
+        if not isinstance(max_dynamic_backoffs,int) or max_dynamic_backoffs<0:
+            raise ValueError('Dynamic backoff budget must be a nonnegative integer')
+        self.max_backoffs=max_dynamic_backoffs
+        self.backoffs=0
+        self.backoffs_since_sample=0
+        self.holding_cell=None
+        self.holding_started=None
+        self.hold_until=None
         self.arrived_since=None
         self.strategy = strategy
         self.threshold = threshold_c
@@ -62,6 +75,7 @@ class InspectionMission:
         self.target = None
         self.path = []
         self.dynamic = {}
+        self.dynamic_hits = {}
         self.blocked_since = None
         self.readings = []
         self.reading_positions = []
@@ -119,6 +133,24 @@ class InspectionMission:
         if not (0<=y<self.grid.height and 0<=x<self.grid.width and self.grid.free[y,x]):
             return []
         if self.is_free(start,dynamic):return [start]
+        if self.is_free(start) and start in dynamic and self.dynamic_hits:
+            # Quantisation/live inflation can cover the current robot cell.
+            # Exit that margin through statically clear cells, monotonically
+            # increasing distance to actual observed hits. Do not treat the
+            # whole inflated margin as an impenetrable physical obstacle.
+            distance=lambda cell:min(math.dist(cell,p) for p in self.dynamic_hits)
+            queue=deque([[start]]);seen={start}
+            while queue:
+                path=queue.popleft();x,y=path[-1]
+                if (len(path)-1)*self.grid.resolution>=.8-1e-9:continue
+                for dest in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+                    if dest in seen or not self.is_free(dest):continue
+                    if math.dist(dest,start)*self.grid.resolution>.6+1e-9:continue
+                    if distance(dest)+1e-9<distance((x,y)):continue
+                    candidate=path+[dest]
+                    if dest not in dynamic:return candidate
+                    seen.add(dest);queue.append(candidate)
+            return []
         queue=deque([[start]]);seen={start}
         while queue:
             path=queue.popleft();x,y=path[-1]
@@ -165,6 +197,7 @@ class InspectionMission:
 
     def observe_obstacles(self, pose, ranges, angles, now):
         self.dynamic = {p:t for p,t in self.dynamic.items() if t > now}
+        self.dynamic_hits = {p:t for p,t in self.dynamic_hits.items() if t > now}
         c,s = math.cos(pose[2]),math.sin(pose[2])
         cells = math.ceil(self.radius/self.grid.resolution)
         for r,a in zip(ranges,angles):
@@ -176,14 +209,16 @@ class InspectionMission:
             # turn uncertain boundary returns into permanent occupied cells.
             if not self.is_free(hit):
                 continue
+            self.dynamic_hits[hit]=now+1.5
             for dy in range(-cells,cells+1):
                 for dx in range(-cells,cells+1):
                     if math.hypot(dx,dy)*self.grid.resolution <= self.radius+self.grid.resolution/2:
                         self.dynamic[(hit[0]+dx,hit[1]+dy)] = now+1.5
 
-    def choose_target(self, pose):
+    def choose_target(self, pose, candidates=None):
+        candidates=self.remaining if candidates is None else candidates
         if self.strategy == 'uniform' or not self.samples:
-            return self.remaining[0]
+            return candidates[0]
         # Same candidates and stopping rule as uniform; warm measured areas
         # only change the order, so policies remain directly comparable.
         def score(cell):
@@ -191,7 +226,7 @@ class InspectionMission:
             warmth = max((max(0,s['mean_c']-20.0)/(1+math.dist(point,s['position_m'])**2)
                           for s in self.samples),default=0)
             return math.dist(point,pose[:2])/(1+warmth)
-        return min(self.remaining,key=score)
+        return min(candidates,key=score)
 
     def waypoint(self, path, pose, dynamic):
         """Look ahead on a clear segment to avoid braking at every grid cell."""
@@ -208,6 +243,42 @@ class InspectionMission:
             point = candidate
         return point
 
+    def holding_path(self, start, dynamic):
+        """Find a nearby clear waiting place farther from observed obstacles.
+
+        This uses only the learned map and live returns. It does not assume
+        another actor's position, route, or yielding rule. All movement uses
+        ordinary known-free A* and the independent driving guard.
+        """
+        if not dynamic:return []
+        separation=lambda cell:min(math.dist(cell,p) for p in dynamic)*self.grid.resolution
+        initial=separation(start)
+        # Do not retreat from a distant moving obstacle: approach a clear
+        # staging point first, so a short opening can actually be used.
+        if initial>.35:return []
+        radius=math.ceil(.8/self.grid.resolution)
+        choices=[]
+        for dy in range(-radius,radius+1):
+            for dx in range(-radius,radius+1):
+                cell=(start[0]+dx,start[1]+dy)
+                distance=math.hypot(dx,dy)*self.grid.resolution
+                if not .4<=distance<=.8+1e-9 or not self.is_free(cell,dynamic):continue
+                gain=separation(cell)-initial
+                if gain>=.35:choices.append((distance-.5*gain,cell))
+        for _,cell in sorted(choices):
+            path=self.plan(start,cell,dynamic)
+            if path and (len(path)-1)*self.grid.resolution<=1.2:return path
+        return []
+
+    def drive_path(self,path,pose):
+        while len(path)>1 and math.dist(pose[:2],self.xy(path[0]))<self.arrival_radius:
+            path.pop(0)
+        point=self.waypoint(path,pose,set(self.dynamic))
+        error=math.atan2(point[1]-pose[1],point[0]-pose[0])-pose[2]
+        error=math.atan2(math.sin(error),math.cos(error))
+        return (min(self.linear_speed,math.dist(pose[:2],point)*.8) if abs(error)<.25 else 0.,
+                max(-self.angular_speed,min(self.angular_speed,error*1.5)))
+
     def update(self, pose, ranges, angles, temperature, now):
         if self.started is None:
             self.started = now
@@ -220,6 +291,17 @@ class InspectionMission:
             self.state,self.reason = 'incomplete','mission_timeout'
             return 0.0,0.0
         self.observe_obstacles(pose,ranges,angles,now)
+        if self.holding_cell is not None:
+            if math.dist(pose[:2],self.xy(self.holding_cell))<self.arrival_radius:
+                if self.hold_until is None:self.hold_until=now+3.
+                if now<self.hold_until:return 0.,0.
+                self.holding_cell,self.hold_until=None,None
+                self.blocked_since=None
+                self.progress_time,self.best_distance=now,math.inf
+            else:
+                path=self.plan(self.cell(pose[:2]),self.holding_cell,set(self.dynamic))
+                if path and now-self.holding_started<15.:return self.drive_path(path,pose)
+                self.holding_cell=None
         if self.target is None:
             if self.remaining:
                 self.target = self.choose_target(pose)
@@ -250,6 +332,7 @@ class InspectionMission:
                           'confirmed_above_threshold':confirmed,'time_s':now,
                           'distance_estimated_m':self.distance}
                 self.samples.append(record)
+                self.backoffs_since_sample=0
                 if confirmed:
                     nearby = next((h for h in self.hotspots if math.dist(h['position_m'],measured_position) <= .8),None)
                     if nearby is None:
@@ -267,12 +350,58 @@ class InspectionMission:
             self.path = self.plan(current,self.target,set(self.dynamic))
             self.last_plan = now
         if not self.path:
+            static_path=self.plan(current,self.target,set())
+            if static_path and self.state=='inspecting':
+                # A transient obstacle may cover the next sampling point.
+                # Visit another reachable candidate, retaining every deferred
+                # point and its original sampling requirement for a later try.
+                choices=[p for p in self.remaining if p!=self.target]
+                while choices:
+                    alternative=self.choose_target(pose,choices)
+                    candidate_path=self.plan(current,alternative,set(self.dynamic))
+                    if candidate_path:
+                        self.target,self.path=alternative,candidate_path
+                        self.target_deferrals+=1
+                        self.blocked_since=None
+                        self.progress_time,self.best_distance=now,math.inf
+                        self.arrived_since=None
+                        self.readings,self.reading_positions=[],[]
+                        return 0.,0.
+                    choices.remove(alternative)
             if self.blocked_since is None:
                 self.blocked_since = now
-            elif now-self.blocked_since > 15:
+            if static_path:
+                # A blocked destination must not stop us far from a doorway.
+                # Follow only the contiguous live-clear prefix, retaining the
+                # original logical target and all sampling requirements.
+                prefix=[]
+                for cell in static_path:
+                    if cell!=current and not self.is_free(cell,self.dynamic):break
+                    if prefix and cell not in dict(self.neighbours(prefix[-1],self.dynamic)):break
+                    prefix.append(cell)
+                if (len(prefix)>1 and math.dist(pose[:2],self.xy(prefix[-1]))>.08
+                        and now-self.blocked_since<=self.dynamic_wait):
+                    if target_distance<self.best_distance-.04:
+                        self.best_distance=target_distance
+                        self.blocked_since=now
+                    return self.drive_path(prefix,pose)
+            if (static_path and now-self.blocked_since>3.
+                  and self.backoffs_since_sample<self.max_backoffs):
+                retreat=self.holding_path(current,set(self.dynamic))
+                if retreat:
+                    self.holding_cell=retreat[-1]
+                    self.holding_started=now
+                    self.hold_until=None
+                    self.backoffs+=1
+                    self.backoffs_since_sample+=1
+                    return self.drive_path(retreat,pose)
+            if now-self.blocked_since > (self.dynamic_wait if static_path else 15):
                 # Never silently mark a blocked candidate as inspected.
-                self.state,self.reason = 'incomplete','path_blocked'
+                self.state,self.reason = 'incomplete',('dynamic_obstacle_timeout' if static_path else 'path_blocked')
             return 0.0,0.0
+        if self.blocked_since is not None:
+            # Waiting for an obstacle is not a navigation-progress failure.
+            self.progress_time,self.best_distance=now,math.inf
         self.blocked_since = None
         while len(self.path)>1 and math.dist(pose[:2],self.xy(self.path[0])) < self.arrival_radius:
             self.path.pop(0)
@@ -300,6 +429,8 @@ class InspectionMission:
         return {'strategy':self.strategy,'state':self.state,'reason':self.reason,
                 'frame':'map','candidate_cells':[list(c) for c in self.candidates],
                 'visited':len(self.samples),'remaining':len(self.remaining),
+                'target_deferrals':self.target_deferrals,
+                'dynamic_backoffs':self.backoffs,
                 'samples':self.samples,'hotspots':self.hotspots,
                 'distance_estimated_m':self.distance,
                 'elapsed_s':0 if self.started is None else now-self.started,

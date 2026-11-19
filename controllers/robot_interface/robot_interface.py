@@ -457,8 +457,12 @@ try:
                 reverse_known=any(math.dist(behind,q[:2])<.12 for _,q in recent_trail)
                 scan_stalled=(explorer is not None and explorer.state=='scanning' and
                               explorer.scan_last_progress is not None and now-explorer.scan_last_progress>4)
+                wait_retreat=(mission is not None and mission.state in ('inspecting','returning')
+                              and mission.blocked_since is not None and now-mission.blocked_since>3.
+                              and mission.holding_cell is None)
                 v,omega,guard_state=recovery.update(ranges,ray_angles,v,omega,now,
-                                                    scan_ready,measured_v,measured_w,reverse_known,scan_stalled)
+                                                    scan_ready,measured_v,measured_w,reverse_known,scan_stalled,
+                                                    allow_wait_retreat=wait_retreat)
                 if (guard_state=='clearance_recovery' and omega!=0 and
                         explorer is not None and explorer.state=='scanning'):
                     explorer.scan_direction=1 if omega>0 else -1

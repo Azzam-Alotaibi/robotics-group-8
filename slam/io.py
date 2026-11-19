@@ -57,6 +57,7 @@ def save_run(slam, directory, resolution=0.1, source=None):
               for kind in ('odometry', 'scan', 'loop')}
     summary = {
         'source': str(source) if source is not None else None,
+        'local_tracking_reanchors': slam.reanchors,
         'frame': 'map', 'frame_origin': 'robot pose at first recorded observation',
         'samples': slam.samples, 'keyframes': len(records),
         'mapped_keyframes': sum(frame.mapped for frame in slam.keyframes),

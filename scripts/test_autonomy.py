@@ -12,7 +12,7 @@ sys.path.insert(0,str(ROOT))
 from integration.exploration import FrontierExplorer
 from integration.inspection import InspectionMission
 from integration.window_filter import WindowMarkov
-from integration.metrics import accessible_regions, detection_metrics, position_rmse
+from integration.metrics import accessible_regions, detection_metrics, position_rmse, actor_motion_metrics
 from localisation import GridMap
 from slam.graph import PoseGraph
 from slam.matching import icp
@@ -25,6 +25,156 @@ from integration.recovery import ClearanceRecovery
 
 
 class AutonomyTests(unittest.TestCase):
+    def test_autonomous_site_boundary_is_physical_and_preserves_the_base_world(self):
+        from scripts.prepare_autonomous_world import prepare
+        base=ROOT/'worlds/pharmaceutical_plant.wbt'
+        original=base.read_bytes()
+        with tempfile.TemporaryDirectory() as folder:
+            output=Path(folder)/'bounded.wbt'
+            prepare(base,output,site_size_m=(112,56))
+            text=output.read_text()
+            self.assertEqual(text.count('name "site_boundary_'),4)
+            self.assertIn('translation -56.0 0 .6',text)
+            self.assertEqual(base.read_bytes(),original)
+            with self.assertRaises(ValueError):prepare(base,output,site_size_m=(math.nan,56))
+
+    def test_waiting_retreat_requires_explicit_context_and_recent_trail(self):
+        f=ClearanceRecovery()
+        self.assertEqual(f.update([],[],0,0,0,True,0,0,True),(0.,0.,'idle'))
+        self.assertEqual(f.update([],[],0,0,1,True,0,0,False,
+                                 allow_wait_retreat=True),(0.,0.,'idle'))
+        command=f.update([],[],0,0,2,True,0,0,True,allow_wait_retreat=True)
+        self.assertEqual(command,(-.08,0.,'waiting_trail_retreat'))
+        self.assertEqual(f.update([],[],0,0,3.3,True,0,0,True,
+                                  allow_wait_retreat=True),(0.,0.,'idle'))
+        self.assertEqual(f.wait_retreat_events,1)
+        # Manual stop/sampling immediately revokes the pulse.
+        self.assertEqual(f.update([],[],0,0,3.4,True,0,0,True),(0.,0.,'idle'))
+        # An obstacle in the rear is still checked by the braking guard.
+        g=ClearanceRecovery()
+        v,w,state=g.update([.31],[math.pi],0,0,2,True,0,0,True,allow_wait_retreat=True)
+        self.assertEqual((v,w),(0.,0.))
+        h=ClearanceRecovery()
+        for now in (0.,5.,10.,15.):
+            command=h.update([],[],0,0,now,True,0,0,True,allow_wait_retreat=True)
+        self.assertEqual(command,(0.,0.,'idle'))
+        self.assertEqual(h.wait_retreat_events,3)
+
+    def test_robot_can_exit_live_inflation_margin_only_away_from_observed_hits(self):
+        data=np.zeros((24,24));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0))
+        hit=(10,10);start=(9,10)
+        dynamic={(x,y) for x in range(8,13) for y in range(8,13)
+                 if math.dist((x,y),hit)<=2.1}
+        m.dynamic_hits={hit:10.}
+        path=m.escape_path(start,dynamic)
+        self.assertTrue(path)
+        self.assertEqual(path[0],start)
+        self.assertNotIn(path[-1],dynamic)
+        distances=[math.dist(c,hit) for c in path]
+        self.assertEqual(distances,sorted(distances))
+        self.assertTrue(all(m.is_free(c) for c in path))
+        self.assertLessEqual((len(path)-1)*.2,.8)
+        m.dynamic_hits.clear()
+        self.assertFalse(m.escape_path(start,dynamic))
+
+    def test_weak_corridor_shape_does_not_create_strong_travel_information(self):
+        xs=np.linspace(-3,3,150)
+        target=np.concatenate([np.column_stack((xs,1+.005*xs**2)),
+                               np.column_stack((xs,-1-.005*xs**2))])
+        source=transform(target,between([.6,.12,.03],[0,0,0]))
+        match=icp(source,target,[.7,.08,.02],allow_degenerate=True,min_singular_ratio=.1)
+        self.assertTrue(match.accepted,match.reason)
+        self.assertEqual(match.reason,'matched_partial')
+        self.assertLess(abs(np.linalg.eigvalsh(match.information)[0]),1e-6)
+        self.assertAlmostEqual(match.pose[0],.7,delta=.02)
+
+    def test_dynamic_holding_point_increases_clearance_without_sampling(self):
+        data=np.zeros((24,24));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0))
+        m.target=(14,5);m.remaining=[m.target]
+        m.dynamic={(6,y):100. for y in range(1,23)}
+        start=m.cell((1.1,1.1));path=m.holding_path(start,set(m.dynamic))
+        self.assertTrue(path)
+        self.assertTrue(all(m.is_free(p,m.dynamic) for p in path))
+        self.assertLess(path[-1][0],start[0])
+        m.update([1.1,1.1,0],[],[],None,0.)
+        m.update([1.1,1.1,0],[],[],None,4.)
+        self.assertIsNotNone(m.holding_cell)
+        at=[*m.xy(m.holding_cell),0.]
+        self.assertEqual(m.update(at,[],[],None,5.),(0.,0.))
+        self.assertFalse(m.samples)
+        self.assertEqual(m.remaining,[(14,5)])
+
+    def test_lost_scan_overlap_reanchors_locally_without_resetting_map_frame(self):
+        angles=np.linspace(-1.2,1.2,120)
+        model=LidarModel(angles,.06,4.096,np.zeros(3))
+        s=Slam(model,loop_closure=False,reanchor_after_keyframes=2)
+        first=2+.3*np.sin(angles*5)
+        other=3+.2*np.cos(angles*3)
+        s.update(first,[0,0,0],1.)
+        s.update(other,[5,0,0],2.)
+        self.assertEqual(s.reference,0)
+        s.update(other,[6,0,0],3.)
+        self.assertEqual(s.reference,2)
+        self.assertFalse(s.keyframes[-1].mapped)
+        self.assertTrue(s.keyframes[-1].status.startswith('reanchor_'))
+        s.update(other,[6.1,0,0],4.)
+        self.assertTrue(s.keyframes[-1].mapped)
+        self.assertEqual(s.reanchors,1)
+        self.assertGreater(s.pose[0],5.5)
+        np.testing.assert_array_equal(s.graph.poses[0],np.zeros(3))
+        self.assertTrue(any(e.kind=='odometry' and e.second==2 for e in s.graph.edges))
+
+    def test_obstructed_candidate_is_deferred_without_fabricating_a_sample(self):
+        data=np.zeros((24,24));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0),spacing_m=1.2)
+        original=m.candidates
+        first=m.remaining[0];blocked=m.xy(first)
+        pose=[*m.xy(m.remaining[-1]),0]
+        m.dynamic[first]=100.
+        m.update(pose,[],[],None,0.)
+        self.assertNotEqual(m.target,first)
+        self.assertIn(first,m.remaining)
+        self.assertEqual(m.target_deferrals,1)
+        self.assertEqual(m.candidates,original)
+        self.assertFalse(m.samples)
+
+    def test_dynamic_wait_resumes_and_permanent_obstacle_has_a_deadline(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0),dynamic_wait_s=40,max_dynamic_backoffs=0)
+        m.target=(12,5);m.remaining=[m.target];m.dynamic={(6,y):100. for y in range(1,19)}
+        for t in (0.,20.,35.):self.assertEqual(m.update([1.1,1.1,0],[],[],None,t),(0.,0.))
+        self.assertEqual(m.state,'inspecting')
+        m.dynamic.clear()
+        m.update([1.1,1.1,0],[],[],None,36.)
+        self.assertEqual(m.state,'inspecting')
+        self.assertEqual(m.progress_time,36.)
+        m.dynamic={(6,y):100. for y in range(1,19)}
+        m.path=[]
+        m.update([1.1,1.1,0],[],[],None,37.)
+        m.update([1.1,1.1,0],[],[],None,78.)
+        self.assertEqual(m.reason,'dynamic_obstacle_timeout')
+        self.assertFalse(m.samples)
+
+    def test_blocked_destination_allows_clear_approach_but_never_false_sampling(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0),max_dynamic_backoffs=0)
+        m.target=(12,5);m.remaining=[m.target];m.dynamic[m.target]=100.
+        command=m.update([1.1,1.1,0],[],[],None,0.)
+        self.assertGreater(command[0],0.)
+        self.assertFalse(m.samples)
+        self.assertEqual(m.target,(12,5))
+        m.update([1.1,1.1,0],[],[],None,61.)
+        self.assertEqual(m.reason,'dynamic_obstacle_timeout')
+
+    def test_actor_commands_do_not_substitute_for_observed_movement(self):
+        rows=[{'actor_position_m':[0,0,.4],'true_pose':{'x_m':2,'y_m':0}}
+              for _ in range(10)]
+        self.assertFalse(actor_motion_metrics(rows)['patrol_observed'])
+        for r,x in zip(rows,np.linspace(-1,1,10)):r['actor_position_m'][0]=float(x)
+        self.assertTrue(actor_motion_metrics(rows)['patrol_observed'])
+
     def test_report_counts_mapping_contacts_and_retains_missing_policies(self):
         from scripts.report_inspection_experiments import report
         with tempfile.TemporaryDirectory() as folder:

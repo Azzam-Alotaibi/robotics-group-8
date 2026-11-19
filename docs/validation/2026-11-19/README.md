@@ -1,5 +1,11 @@
 # Webots validation, 19 November 2026
 
+Historical results for runtime at `c12ac51`. A later
+[recovery follow-up](../2026-11-19-recovery/README.md) found that the older
+stable-cart fixture scarcely moved because of floor friction. Treat its runs
+as inserted stationary-obstacle cases, not verified moving-cart avoidance.
+The follow-up preserves that audit and tests an actor whose motion is measured.
+
 This is measured prototype evidence, not acceptance of autonomous whole-factory inspection.
 The integration is based on team main `39eed30`; the source hashes and original
 runner snapshots are retained beside each experiment table. Webots R2025a,

@@ -10,17 +10,39 @@ class ClearanceRecovery:
         self.command=(0.,0.)
         self.events=0
         self.last_attempt=-math.inf
+        self.wait_until=-math.inf
+        self.wait_next=-math.inf
+        self.wait_cycles=0
+        self.wait_retreat_events=0
 
     def cancel(self):
         self.active_until=-math.inf
         self.blocked_since=None
+        self.wait_until=-math.inf
+        self.wait_next=-math.inf
+        self.wait_cycles=0
 
     def update(self,ranges,angles,linear,angular,now,ready,measured_v,measured_w,
-               reverse_on_recent_trail=False,force_recovery=False):
+               reverse_on_recent_trail=False,force_recovery=False,
+               allow_wait_retreat=False):
         guarded=guard_motion(ranges,angles,linear,angular,ready,measured_v,measured_w)
         if linear==angular==0:
+            if allow_wait_retreat and reverse_on_recent_trail and ready:
+                if now>=self.wait_until and now>=self.wait_next and self.wait_cycles<3:
+                    self.wait_cycles+=1
+                    self.wait_retreat_events+=1
+                    self.wait_until=now+1.25
+                    self.wait_next=now+5.
+                if now<self.wait_until:
+                    v,w,state=guard_motion(ranges,angles,-.08,0.,ready,measured_v,measured_w)
+                    if state not in ('path_blocked','scan_not_ready'):
+                        return v,w,'waiting_trail_retreat'
+                return guarded
             self.cancel()
             return guarded
+        self.wait_until=-math.inf
+        self.wait_next=-math.inf
+        self.wait_cycles=0
         if now<self.active_until:
             v,w,state=guard_motion(ranges,angles,*self.command,ready,measured_v,measured_w)
             if state not in ('path_blocked','scan_not_ready'):

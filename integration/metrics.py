@@ -5,6 +5,24 @@ from scipy.ndimage import label, distance_transform_edt
 from scipy.optimize import linear_sum_assignment
 
 
+def actor_motion_metrics(truth):
+    """Verify observed physical motion, never infer it from velocity commands."""
+    samples=[r for r in truth if r.get('actor_position_m') is not None]
+    if not samples:
+        return {'patrol_observed':False,'samples':0}
+    positions=np.asarray([r['actor_position_m'] for r in samples],dtype=float)
+    travelled=float(np.linalg.norm(np.diff(positions[:,:2],axis=0),axis=1).sum())
+    span=float(np.ptp(positions[:,0]))
+    distances=[math.hypot(r['true_pose']['x_m']-p[0],r['true_pose']['y_m']-p[1])
+               for r,p in zip(samples,positions)]
+    return {'samples':len(samples),'distance_m':travelled,'x_span_m':span,
+            'centre_height_min_m':float(positions[:,2].min()),
+            'centre_height_max_m':float(positions[:,2].max()),
+            'nearest_robot_centre_m':min(distances),
+            'yield_steps':sum(bool(r.get('actor_yielding')) for r in samples),
+            'patrol_observed':span>=1.5 and travelled>=2.}
+
+
 def to_world(points, origin):
     points = np.asarray(points,dtype=float)
     c,s = math.cos(origin[2]),math.sin(origin[2])

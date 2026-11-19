@@ -16,7 +16,7 @@ map handoff, inspection and return. Default strategy is uniform. Regenerate an
 adaptive variant from the repository root with:
 
 ```text
-python scripts/prepare_autonomous_world.py --strategy adaptive
+python scripts/prepare_autonomous_world.py --strategy adaptive --site-size 112 56
 ```
 
 The factory setting allows 0.3 m/s and 0.6 rad/s autonomous commands. Actual speed
@@ -25,6 +25,12 @@ remains 0.12 m/s. Raising speeds beyond the configured supported range is reject
 
 For a small demonstration, open `worlds/inspection_demo_autonomous.wbt`. The separate
 environment supervisor supplies only measured temperature to the robot.
+
+The autonomous factory includes four physical perimeter barriers around the
+112 by 56 m site. Webots' floor collision plane continues beyond its visible
+rectangle; an open exterior doorway otherwise permits unbounded exploration.
+The barriers are sensor-visible scene geometry. No site coordinates are passed
+to the robot. The original manual factory world is preserved.
 
 ## What autonomous completion means
 
@@ -47,6 +53,23 @@ Sweeps have a time budget (12 s for the factory, 30 s by default). A narrow aisl
 can end with a recorded partial sweep; unobserved cells remain unknown. A missing
 route triggers a slow guarded observation turn for at most 25 s before the
 frontier is recorded as unresolved.
+
+Inspection can defer a temporarily blocked candidate without deleting it or
+recording a sample. When no complete live-clear route exists, a contiguous clear
+prefix of the static route provides a staging point. Dynamic blockage has a
+60 s waiting budget; static map blockage retains its 15 s budget. Nearby
+obstacles can trigger up to three known-clear waiting-place backoffs between
+samples. A live inflation margin covering the current cell may be exited only
+through statically clear cells with nondecreasing distance to observed hits,
+within a 0.6 m radius and 0.8 m prefix length. Actual motor commands remain guarded.
+
+A blocked autonomous mission can also request at most three 1.25 s reverse
+pulses at 0.08 m/s per uninterrupted wait. Each pulse requires the controller's
+recent-trail check on every step and passes through the braking guard. Manual
+stop, sampling, loss of the trail or missing sensor readiness cancels it.
+These recovery mechanisms have not yet completed the moving-cart mission;
+see the recovery follow-up report rather than assuming a collision-free stop
+is a completed task.
 
 An explicit positive-infinity lidar no-return clears to the sensor's maximum
 range. NaN/null stays invalid. Finite/max-range returns are distinguished in the
@@ -95,6 +118,14 @@ Graphs above 200 poses use sparse Hessians and solves. Small graphs retain the
 original dense path. Occupancy ray traversal deduplicates identical integer rays.
 SciPy's exact distance transform accelerates repeated map loading; standalone
 NumPy-only localisation retains its earlier chamfer fallback.
+
+The factory additionally enables local tracking reanchors after five rejected
+keyframes. A usable new scan can become the next local reference on the same
+odometry graph; that rejected reference itself adds no occupied endpoints.
+Later successful matches resume relative scan constraints, without resetting
+global coordinates or claiming global relocalisation. The factory uses a 0.1
+singular-value observability ratio to leave weak corridor directions to
+odometry. Standalone SLAM keeps reanchoring disabled and its earlier 0.01 ratio.
 
 ## Reproducible experiments
 
@@ -150,6 +181,10 @@ ahead within 0.75 m. This is a reciprocal-yield scenario, not an adversarial car
 or a claim of avoidance of an object that deliberately rams a stopped robot.
 Actor yield steps and collision events are logged in the truth stream. Actor
 routes and true robot positions are never sent to the navigation controller.
+The cart's low centre of mass and 0.02 floor-contact friction approximate a
+rolling base. Actual motion is verified from observed displacement and patrol
+span; a velocity command alone is not dynamic-test evidence. Earlier high-friction
+box tests could leave the actor parked and must not be called moving-cart tests.
 
 `--load-map PATH` is an experimental checkpoint restart. Outside the runner,
 the operator must restore the matching physical pose before using it. It does

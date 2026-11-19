@@ -17,7 +17,7 @@ import hashlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from integration.metrics import accessible_regions, detection_metrics, position_rmse, room_metrics
+from integration.metrics import accessible_regions, detection_metrics, position_rmse, room_metrics, actor_motion_metrics
 
 
 def read_rows(path):
@@ -66,6 +66,10 @@ def layout_world(layout, dynamic=False):
     if layout==2:
         obstacles += [(1.3,2.7,.8,1.0)]
     text = head+'Floor { size 8 7 }\n'
+    if dynamic:
+        # Approximate a trolley's rolling base with a low-friction contact.
+        # Default box/floor friction can cancel the imposed velocity entirely.
+        text=text.replace('WorldInfo {','WorldInfo {\n  contactProperties [ ContactProperties { material1 "cart_rollers" material2 "default" coulombFriction [ 0.02 ] bounce 0 } ]',1)
     for i,(xa,xb,ya,yb) in enumerate(obstacles):
         text += box('wall_'+str(i),(xa+xb)/2,(ya+yb)/2,xb-xa,yb-ya)
     # A three-level shelf with posts visible at the lidar plane.
@@ -81,7 +85,7 @@ def layout_world(layout, dynamic=False):
     text += marker_node(12,-.95,-.705,.3475,-math.pi/2)+'\n'
     text += marker_node(13,.95,-.705,.3475,-math.pi/2)+'\n'
     if dynamic:
-        text += 'DEF DYNAMIC_OBSTACLE Solid { translation -1 -1.5 .4 children [ Shape { appearance PBRAppearance { baseColor .9 .4 .1 } geometry Box { size .45 .45 .8 } } ] boundingObject Box { size .45 .45 .8 } physics Physics { density -1 mass 20 centerOfMass [ 0 0 -.25 ] } }\n'
+        text += 'DEF DYNAMIC_OBSTACLE Solid { translation -1 -1.5 .4 contactMaterial "cart_rollers" children [ Shape { appearance PBRAppearance { baseColor .9 .4 .1 } geometry Box { size .45 .45 .8 } } ] boundingObject Box { size .45 .45 .8 } physics Physics { density -1 mass 20 centerOfMass [ 0 0 -.25 ] } }\n'
     text += robot+'\nRobot { name "environment_supervisor" supervisor TRUE controller "environment_supervisor" controllerArgs [ "--field" "config/experiment_field.json" '+('"--dynamic"' if dynamic else '')+' ] children [ Emitter { name "temperature emitter" channel 7 } ] }\n'
     text += '\nRobot { name "experiment_observer" supervisor TRUE controller "experiment_observer" }\n'
     return text,obstacles
@@ -243,6 +247,8 @@ def run_pair(args, layout, seed):
         metrics=detection_metrics(result['samples'],regions,spawn)
         metrics['room_identification']=room_metrics(result['samples'],truth,
                     [{'code':'W01','bounds':[-3,3,-.6,2.5]}])
+        if args.dynamic:
+            metrics['dynamic_actor']=actor_motion_metrics(truth)
         metrics.update(mapping_position_rmse_m=position_rmse(map_robot,map_truth,spawn),
                        inspection_position_rmse_m=position_rmse(robot,truth,spawn),
                        mapping_collisions=max((r['collision_events'] for r in map_truth),default=0),

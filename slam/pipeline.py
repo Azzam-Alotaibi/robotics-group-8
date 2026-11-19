@@ -84,7 +84,8 @@ class Keyframe:
 class Slam:
     def __init__(self, lidar, loop_closure=True, translation_step=0.08,
                  rotation_step=0.08, max_keyframes=600, allow_degenerate=False,
-                 allow_odometry_mapping=False):
+                 allow_odometry_mapping=False, reanchor_after_keyframes=None,
+                 observability_ratio=.01):
         if (not np.isfinite([translation_step, rotation_step]).all()
                 or min(translation_step, rotation_step) <= 0
                 or not isinstance(max_keyframes, int) or max_keyframes < 2):
@@ -96,6 +97,14 @@ class Slam:
         self.max_keyframes = max_keyframes
         self.allow_degenerate = allow_degenerate
         self.allow_odometry_mapping = allow_odometry_mapping
+        if reanchor_after_keyframes is not None and (
+                not isinstance(reanchor_after_keyframes,int) or reanchor_after_keyframes<2):
+            raise ValueError('Reanchor interval must be an integer of at least two keyframes')
+        self.reanchor_after_keyframes=reanchor_after_keyframes
+        self.reanchors=0
+        if not np.isfinite(observability_ratio) or not 0<observability_ratio<1:
+            raise ValueError('Observability ratio must be between zero and one')
+        self.observability_ratio=observability_ratio
         self.graph = PoseGraph()
         self.keyframes = []
         self.reference = None
@@ -143,7 +152,8 @@ class Slam:
             reference_pose = self.graph.poses[self.reference]
             initial = between(reference_pose, prediction)
             match = icp(points, self.keyframes[self.reference].points, initial,
-                        allow_degenerate=self.allow_degenerate)
+                        allow_degenerate=self.allow_degenerate,
+                        min_singular_ratio=self.observability_ratio)
             status, overlap = match.reason, match.overlap
             rmse = match.rmse if np.isfinite(match.rmse) else None
             if match.accepted:
@@ -161,6 +171,14 @@ class Slam:
             self.graph.add_edge(index - 1, index, motion, (xy_sigma, xy_sigma, yaw_sigma), 'odometry')
         self.keyframes.append(Keyframe(float(timestamp), odometry.copy(), ranges.copy(), points,
                                       mapped, status, rmse, overlap, self.travel))
+        if (not mapped and len(points)>=20 and self.reanchor_after_keyframes is not None
+                and self.reference is not None and index-self.reference>=self.reanchor_after_keyframes):
+            # An old reference can lose all overlap after an open area. Start a
+            # new local tracking reference on the existing odometry chain; do
+            # not relocate the map frame or turn this rejected scan into a wall.
+            self.reference=index
+            self.reanchors+=1
+            self.keyframes[-1].status='reanchor_'+status
         if mapped:
             self.reference = index
             if self.loop_closure and index % 5 == 0 and index - self.last_loop >= 15:

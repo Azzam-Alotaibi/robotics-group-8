@@ -3,9 +3,10 @@ import argparse
 from pathlib import Path
 import re
 import json
+import math
 
 
-def prepare(base,output,strategy='uniform',config='config/inspection_factory.json'):
+def prepare(base,output,strategy='uniform',config='config/inspection_factory.json',site_size_m=None):
     text=base.read_text(encoding='utf-8')
     start=text.index('DEF INSPECTION_ROBOT')
     head,body=text[:start],text[start:]
@@ -13,7 +14,20 @@ def prepare(base,output,strategy='uniform',config='config/inspection_factory.jso
     args='controllerArgs [ '+' '.join(json.dumps(v) for v in values)+' ]'
     body,count=re.subn(r'controllerArgs\s*\[[^\]]*\]',lambda _:args,body,count=1)
     if count!=1: raise ValueError('Expected a robot controllerArgs field')
-    output.write_text(head+body,encoding='utf-8')
+    boundary=''
+    if site_size_m is not None:
+        if len(site_size_m)!=2 or not all(math.isfinite(v) and v>2 for v in site_size_m):
+            raise ValueError('Site dimensions must be two finite lengths above 2 m')
+        if 'name "site_boundary_' in text:raise ValueError('Base world already contains site boundaries')
+        width,height=site_size_m
+        # Visible physical boundaries constrain exploration through sensors.
+        # No site dimensions or world coordinates are sent to the robot.
+        for name,x,y,sx,sy in [('west',-width/2,0,.2,height+.2),
+                              ('east',width/2,0,.2,height+.2),
+                              ('south',0,-height/2,width+.2,.2),
+                              ('north',0,height/2,width+.2,.2)]:
+            boundary+=f'\nSolidBox {{ translation {x} {y} .6 name "site_boundary_{name}" size {sx} {sy} 1.2 appearance PBRAppearance {{ baseColor .35 .4 .45 roughness 1 metalness 0 }} }}\n'
+    output.write_text(head+body+boundary,encoding='utf-8')
 
 
 if __name__=='__main__':
@@ -22,4 +36,6 @@ if __name__=='__main__':
     p.add_argument('--output',type=Path,default=Path('worlds/pharmaceutical_plant_autonomous.wbt'))
     p.add_argument('--strategy',choices=('uniform','adaptive'),default='uniform')
     p.add_argument('--config',default='config/inspection_factory.json')
-    a=p.parse_args();prepare(a.base,a.output,a.strategy,a.config)
+    p.add_argument('--site-size',type=float,nargs=2,metavar=('WIDTH','HEIGHT'),
+                   help='Add physical perimeter barriers around a centred rectangular site')
+    a=p.parse_args();prepare(a.base,a.output,a.strategy,a.config,a.site_size)

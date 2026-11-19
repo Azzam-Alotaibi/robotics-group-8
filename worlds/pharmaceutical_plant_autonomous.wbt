@@ -12676,3 +12676,11 @@ Solid {
     }
   ]
 }
+
+SolidBox { translation -56.0 0 .6 name "site_boundary_west" size 0.2 56.2 1.2 appearance PBRAppearance { baseColor .35 .4 .45 roughness 1 metalness 0 } }
+
+SolidBox { translation 56.0 0 .6 name "site_boundary_east" size 0.2 56.2 1.2 appearance PBRAppearance { baseColor .35 .4 .45 roughness 1 metalness 0 } }
+
+SolidBox { translation 0 -28.0 .6 name "site_boundary_south" size 112.2 0.2 1.2 appearance PBRAppearance { baseColor .35 .4 .45 roughness 1 metalness 0 } }
+
+SolidBox { translation 0 28.0 .6 name "site_boundary_north" size 112.2 0.2 1.2 appearance PBRAppearance { baseColor .35 .4 .45 roughness 1 metalness 0 } }

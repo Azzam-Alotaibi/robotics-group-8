@@ -44,10 +44,13 @@ def surface_normals(points):
 
 
 def icp(source, target, initial=(0, 0, 0), max_distance=0.35,
-        min_overlap=0.55, max_rmse=0.04, iterations=35, allow_degenerate=False):
+        min_overlap=0.55, max_rmse=0.04, iterations=35, allow_degenerate=False,
+        min_singular_ratio=.01):
     """Estimate the source-to-target pose using point-to-line ICP, in metres/radians."""
     source, target = np.asarray(source), np.asarray(target)
     pose = np.array(initial, dtype=float)
+    if not np.isfinite(min_singular_ratio) or not 0<min_singular_ratio<1:
+        raise ValueError('Observability ratio must be between zero and one')
     partial = False
     if min(len(source), len(target)) < 20:
         return Match(pose, False, float('inf'), 0.0, 'too_few_points')
@@ -66,8 +69,8 @@ def icp(source, target, initial=(0, 0, 0), max_distance=0.35,
         # n dot (R(delta_yaw) p + delta_xy - q) linearises to J delta = -error.
         jacobian = np.column_stack((n, -n[:, 0] * p[:, 1] + n[:, 1] * p[:, 0]))
         step, _, rank, singular = np.linalg.lstsq(jacobian, -residual[keep],
-                                                 rcond=.01 if allow_degenerate else None)
-        if rank < 3 or singular[-1] / singular[0] < 0.01:
+                                                 rcond=min_singular_ratio if allow_degenerate else None)
+        if rank < 3 or singular[-1] / singular[0] < min_singular_ratio:
             if not allow_degenerate or rank<2:
                 return Match(pose, False, float('inf'), float(valid.mean()), 'degenerate_geometry')
             # Truncated least squares leaves the unobservable direction at its
@@ -101,7 +104,7 @@ def icp(source, target, initial=(0, 0, 0), max_distance=0.35,
         # This PSD scan information has zero information along the corridor.
         # The independent odometry edge supplies that direction and covariance.
         _,singular,vh = np.linalg.svd(jac,full_matrices=False)
-        values = np.where(singular >= singular[0]*.01,singular**2,0)
+        values = np.where(singular >= singular[0]*min_singular_ratio,singular**2,0)
         information = (vh.T*values) @ vh / max(1,len(jac)) / max(.01,rmse)**2
         reason = 'matched_partial'
     return Match(pose, reason in ('matched','matched_partial'), rmse, overlap, reason, information)

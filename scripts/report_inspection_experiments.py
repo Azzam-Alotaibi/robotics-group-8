@@ -44,6 +44,9 @@ def report(path):
                          'visited':run.get('visited'),
                          'mean_position_error_to_region_m':sum(errors)/len(errors) if errors else None,
                          'room_accuracy':metrics.get('room_identification',{}).get('room_accuracy'),
+                         'actor_distance_m':metrics.get('dynamic_actor',{}).get('distance_m'),
+                         'actor_x_span_m':metrics.get('dynamic_actor',{}).get('x_span_m'),
+                         'actor_patrol_observed':metrics.get('dynamic_actor',{}).get('patrol_observed'),
                          **{k:metrics.get(k) for k in ('hotspot_recall','false_positive_clusters',
                            'mapping_position_rmse_m','inspection_position_rmse_m','collisions',
                            'mapping_collisions','inspection_collisions',
@@ -63,6 +66,8 @@ def report(path):
              'note':'Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.'}
     summary['contact_free_completed_runs']=sum(r['state']=='complete' and r['collisions']==0 for r in rows)
     summary['collision_scope']='Mapping plus inspection contact events; phase counts are also included.'
+    summary['dynamic_actor_motion_verified']=(all(r['actor_patrol_observed'] is True for r in rows)
+                                             if report.get('dynamic') else None)
     summary['strategies']={}
     for strategy in ('uniform','adaptive'):
         selected=[r for r in rows if r['strategy']==strategy]

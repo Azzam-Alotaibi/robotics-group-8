@@ -17,6 +17,8 @@ Webots runs and the measured validation limits.
 
 Measured outcomes and remaining failures are recorded in the
 [19 November validation report](docs/validation/2026-11-19/README.md).
+Later tracking recovery, physical site boundaries and moving-actor checks are
+documented in the [recovery follow-up](docs/validation/2026-11-19-recovery/README.md).
 
 ## SLAM
 
