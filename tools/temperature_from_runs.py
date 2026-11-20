@@ -71,9 +71,11 @@ def plot(hm, world, confirmed, path):
     extent = (BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3])
     lo, hi = COMPACT["base_temperature_c"], COMPACT["base_temperature_c"] + 9
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), constrained_layout=True)
-    for ax, grid, title in ((axes[0], truth, "True field"), (axes[1], hm.mean, "Map from samples")):
+    hot = (truth >= COMPACT["threshold_c"], hm.hot_cells(COMPACT["threshold_c"]))
+    for ax, grid, edge, title in ((axes[0], truth, hot[0], "True field"), (axes[1], hm.mean, hot[1], "Map from samples")):
         im = ax.imshow(grid, origin="lower", extent=extent, vmin=lo, vmax=hi, cmap="inferno")
-        ax.contour(gx, gy, grid, levels=[COMPACT["threshold_c"]], colors="cyan", linewidths=1)
+        if edge.any():
+            ax.contour(gx, gy, edge.astype(float), levels=[0.5], colors="cyan", linewidths=1)
         ax.set_title(title)
         ax.set_xlabel("x (m)")
         ax.set_aspect("equal")

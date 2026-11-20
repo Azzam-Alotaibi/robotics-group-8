@@ -14,7 +14,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from temperature_mapping.evaluate import evaluate_map, hot_radius, true_temperature  # noqa: E402
-from temperature_mapping.heat_map import build_heat_map, connected_regions, sample_arrays  # noqa: E402
+from temperature_mapping.heat_map import build_heat_map, connected_regions, inside_hull, min_distance, sample_arrays  # noqa: E402
 import sampling_spacing  # noqa: E402
 import sampling_layouts  # noqa: E402
 from temperature_mapping.refine import refinement_points  # noqa: E402
@@ -76,6 +76,21 @@ def main():
     # the posterior sd is small next to samples and larger between them
     check("map sd", hm.sd is not None and float(hm.sd.min()) < 0.2 and float(hm.sd.max()) > float(hm.sd.min()),
           f"sd {hm.sd.min():.3f} to {hm.sd.max():.3f} C")
+
+    # one warm sample at the edge of the sampled area: the mean runs on past it
+    # into the corner, but hotspots stay inside the area the samples cover
+    h = sampling_spacing.COMPACT["hotspots"][0]
+    one = dict(sampling_spacing.COMPACT, hotspots=[h])
+    pts = np.array([(1.9, 1.0), (0.7, 0.85), (-0.35, 1.0), (1.75, -1.4), (0.8, -1.5), (-0.4, -1.3), (-1.6, -1.35)])
+    temps = true_temperature(one, pts[:, 0], pts[:, 1])
+    hm = build_heat_map([(x, y, t) for (x, y), t in zip(pts, temps)], (-3, 3, -2.5, 2.5), 0.1, 0.1)
+    peaks = [p["peak_xy"] for p in hm.hotspots(25.0)]
+    far = max((min_distance([p], pts) for p in peaks), default=0.0)
+    inside = inside_hull(np.array(peaks).reshape(-1, 2), pts, tol=0.1).all()
+    check("hotspots stay near samples", bool(peaks) and inside and far <= hm.length_scale,
+          f"{len(peaks)} hotspot(s), furthest peak {far:.2f} m from a sample")
+    hull_test = inside_hull(np.array([[0.0, 0.0], [5.0, 0.0], [0.5, 0.95]]), np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]))
+    check("convex hull test", hull_test.tolist() == [True, False, True], str(hull_test.tolist()))
 
     # fixed hyperparameters are used as given
     hm = build_heat_map(grid_samples(FIELD, bounds, 1.0, rng), bounds, 0.2, 0.2, length_scale=1.0, signal_sd=8.0)

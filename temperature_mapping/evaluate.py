@@ -66,7 +66,7 @@ def evaluate_map(heat_map, field, mask=None, tolerance=0.5):
             used_r.add(j)
             matches.append((i, j))
 
-    est_hot = (heat_map.mean >= threshold) & use
+    est_hot = heat_map.hot_cells(threshold, use)
     true_hot = (truth >= threshold) & use
     union = int((est_hot | true_hot).sum())
     return {

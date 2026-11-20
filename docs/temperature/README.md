@@ -17,6 +17,12 @@ sensor sd above the median). With no warm samples the map is flat.
 `HeatMap.hotspots(threshold)` gives the regions at or above the threshold
 with their peak, centre and area.
 
+Hotspots only count inside the area the samples cover: the convex hull of the
+samples, and within one length scale of one. This came out of the first
+Webots runs, where a layout 0 run had a single warm sample near a wall and
+the fitted mean kept rising past it into the corner, so the map put the
+hotspot peak about a metre beyond the last sample.
+
 ```python
 from temperature_mapping import build_heat_map
 hm = build_heat_map(mission.samples, (x0, x1, y0, y1), resolution=0.1, noise_sd=0.2)
@@ -51,9 +57,9 @@ Compact layout field, sensor noise 0.1 C, 400 grids:
 | --- | --- | --- | --- | --- |
 | 0.75 | 53 | 1.000 | 1.000 | 0.10 / 0.14 |
 | 0.90 | 37 | 0.966 | 1.000 | 0.10 / 0.22 |
-| 1.00 | 30 | 0.930 | 1.000 | 0.14 / 0.63 |
+| 1.00 | 30 | 0.930 | 1.000 | 0.14 / 0.41 |
 | 1.20 | 21 | 0.754 | 0.876 | 0.22 / 0.50 |
-| 1.50 | 13 | 0.540 | 0.591 | 0.41 / 0.92 |
+| 1.50 | 13 | 0.540 | 0.585 | 0.41 / 0.85 |
 
 Factory field, sensor noise 0.2 C, a 10 m square around each of the 3
 hotspots, 100 grids:
@@ -100,12 +106,12 @@ Layouts 0 to 2, 100 random map origins each:
 | --- | --- | --- | --- | --- |
 | 0.6 | grid | 28.3 | 0.958 | 0.960 |
 | 0.6 | snap | 43.9 | 1.000 | 1.000 |
-| 0.8 | grid | 15.9 | 0.923 | 0.933 |
+| 0.8 | grid | 15.9 | 0.923 | 0.932 |
 | 0.8 | snap | 33.4 | 1.000 | 1.000 |
-| 1.0 | grid | 9.9 | 0.777 | 0.772 |
+| 1.0 | grid | 9.9 | 0.777 | 0.800 |
 | 1.0 | snap | 21.2 | 0.953 | 1.000 |
 | 1.0 | refine | 21.3 | 1.000 | 1.000 |
-| 1.2 | grid | 7.1 | 0.637 | 0.628 |
+| 1.2 | grid | 7.1 | 0.637 | 0.653 |
 | 1.2 | snap | 15.3 | 0.863 | 0.925 |
 | 1.2 | refine | 15.6 | 0.988 | 0.997 |
 

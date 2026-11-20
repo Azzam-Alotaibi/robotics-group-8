@@ -4,6 +4,11 @@ The prior mean is the median sample, which is about ambient when most samples
 are away from hotspots. Length scale and signal sd come from the marginal
 likelihood of the samples near warm ones, since samples at ambient don't say
 anything about the shape of a hotspot.
+
+Hotspots are only reported inside the area the samples cover: within the
+convex hull of the samples and within one length scale of one. Outside it the
+mean is extrapolation, and with few samples it can run a peak into a wall or
+a corner nobody measured.
 """
 import math
 from dataclasses import dataclass
@@ -28,12 +33,20 @@ class HeatMap:
     ambient: float
     length_scale: Optional[float]
     signal_sd: Optional[float]
+    support: Optional[np.ndarray] = None   # cells the samples cover, see above
+
+    def hot_cells(self, threshold, mask=None):
+        """Cells at or above threshold that have a sample close enough to back them."""
+        hot = self.mean >= threshold
+        if self.support is not None:
+            hot &= self.support
+        if mask is not None:
+            hot &= mask
+        return hot
 
     def hotspots(self, threshold, mask=None, min_cells=1):
         """Connected regions at or above threshold, hottest first."""
-        hot = self.mean >= threshold
-        if mask is not None:
-            hot &= mask
+        hot = self.hot_cells(threshold, mask)
         out = []
         for cells in connected_regions(hot):
             if len(cells) < min_cells:
@@ -144,15 +157,55 @@ def build_heat_map(samples, bounds, resolution=0.1, noise_sd=0.2, length_scale=N
     cells = np.column_stack([gx.ravel(), gy.ravel()])
     mean = np.empty(len(cells))
     sd = np.empty(len(cells)) if k_inv is not None else None
+    support = np.empty(len(cells), bool)
     for i in range(0, len(cells), BATCH):
         ks = _kernel(cells[i:i + BATCH], xy, length_scale, signal_sd)
         mean[i:i + BATCH] = ambient + ks @ alpha
+        # the kernel drops to exp(-1/2) of its peak at one length scale
+        support[i:i + BATCH] = ks.max(1) >= signal_sd ** 2 * math.exp(-0.5)
         if sd is not None:
             v = signal_sd ** 2 - ((ks @ k_inv) * ks).sum(1)
             sd[i:i + BATCH] = np.sqrt(np.maximum(v, 0))
+    support &= inside_hull(cells, xy, tol=resolution)
     shape = (len(ys), len(xs))
     return HeatMap(xs, ys, mean.reshape(shape), None if sd is None else sd.reshape(shape),
-                   resolution, ambient, float(length_scale), float(signal_sd))
+                   resolution, ambient, float(length_scale), float(signal_sd), support.reshape(shape))
+
+
+def inside_hull(points, xy, tol=0.0):
+    """Which points are in the convex hull of xy, give or take tol.
+    With fewer than 3 distinct samples there is no area, so all pass."""
+    hull = _convex_hull(xy)
+    if len(hull) < 3:
+        return np.ones(len(points), bool)
+    inside = np.ones(len(points), bool)
+    for a, b in zip(hull, np.roll(hull, -1, axis=0)):
+        edge = b - a
+        # hull is anticlockwise, so inside is to the left of every edge
+        cross = edge[0] * (points[:, 1] - a[1]) - edge[1] * (points[:, 0] - a[0])
+        inside &= cross >= -tol * np.hypot(*edge)
+    return inside
+
+
+def _convex_hull(xy):
+    """Anticlockwise hull vertices (monotone chain)."""
+    pts = sorted(set(map(tuple, np.round(xy, 9))))
+    if len(pts) < 3:
+        return np.array(pts)
+
+    def turn(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and turn(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and turn(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return np.array(lower[:-1] + upper[:-1])
 
 
 def min_distance(a, b):
