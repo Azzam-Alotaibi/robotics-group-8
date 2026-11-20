@@ -25,6 +25,48 @@ from integration.recovery import ClearanceRecovery
 
 
 class AutonomyTests(unittest.TestCase):
+    def test_clearance_turn_does_not_preempt_a_reachable_staging_route(self):
+        data=np.zeros((40,40));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        grid=GridMap(data,.2,(-2.,-2.))
+        mission=InspectionMission(grid,(0.,0.,0.))
+        mission.state='returning';mission.remaining=[]
+        mission.home_position=(1.,0.);mission.home=mission.cell((1.,0.))
+        mission.target=mission.home;mission.progress_time=0.
+        with patch.object(mission,'plan',return_value=[]), patch.object(
+                mission,'raw_guide',return_value=[mission.cell((0.,0.)),mission.home]), patch.object(
+                mission,'passage_candidates',return_value=[(1.,0.),(0.,1.)]), patch.object(
+                mission.passage,'update',side_effect=[None,(.1,.2)]) as routes, patch.object(
+                mission.passage,'clearance_turn',return_value=(0.,.3)) as fallback:
+            self.assertEqual(mission.update((0.,0.,0.),[],[],20.,0.),(.1,.2))
+        self.assertEqual(routes.call_count,2)
+        self.assertTrue(all(c.kwargs['allow_clearance_turn'] is False for c in routes.call_args_list))
+        fallback.assert_not_called()
+
+    def test_recorded_arc_escape_keeps_curvature_and_finishes_without_repeated_stops(self):
+        from integration.footprint_search import FootprintPassage
+        value=json.loads((ROOT/'scripts/fixtures/inspection_arc_escape.json').read_text())
+        grid=GridMap(value['grid'],value['resolution'],value['origin'])
+        pose=np.array(value['start']);world=np.array(value['observed_points'])
+        planner=FootprintPassage();target=value['target']
+        command=None
+        from integration.robot_geometry import pioneer_clearance
+        for step in range(400):
+            relative=world-pose[:2]
+            ranges=np.linalg.norm(relative,axis=1)
+            angles=np.arctan2(relative[:,1],relative[:,0])-pose[2]
+            angles=np.arctan2(np.sin(angles),np.cos(angles))
+            if step%5==0 or planner.path:
+                command=planner.update(grid,pose,ranges,angles,target,.25,allow_reverse=True)
+            if command is not None:
+                v,w=command
+                v,w,state=guard_motion(ranges,angles,v,w,clearance_fn=pioneer_clearance)
+                if state=='path_blocked':planner.reset();command=None
+                pose[:2]+=v*.1*np.array([math.cos(pose[2]+w*.05),math.sin(pose[2]+w*.05)])
+                pose[2]+=w*.1
+            if math.dist(pose[:2],target)<.12:break
+        self.arc_replay_result={'elapsed_s':(step+1)*.1,'remaining_error_m':math.dist(pose[:2],target)}
+        self.assertLess(math.dist(pose[:2],target),.12)
+
     def test_return_targets_the_exact_entrance_instead_of_its_cell_centre(self):
         data=np.zeros((40,40));data[[0,-1],:]=1;data[:,[0,-1]]=1
         mission=InspectionMission(GridMap(data,.2,(-1.2,-3.2)),(0.,0.,0.))

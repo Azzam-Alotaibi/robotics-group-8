@@ -5,7 +5,7 @@ establish completion of dynamic avoidance or the whole-factory mission.
 
 ## Component verification
 
-All **90 tests passed**: 67 autonomy, 13 integration and 10 localisation.
+All **92 tests passed**: 69 autonomy, 13 integration and 10 localisation.
 The factory-preservation check passed with 786 collision shapes and the
 existing device/geometry contract. Exact output is retained in
 [`component-checks.txt`](component-checks.txt), with run metadata in
@@ -49,6 +49,15 @@ existing device/geometry contract. Exact output is retained in
   the tracking prior is concentrated. Sparse inconsistent scans retain the
   predicted belief and report `sensor_mismatch`; broad initial beliefs still
   use all observations.
+- Route compression merged curved primitives into straight waypoints, allowing
+  the follower to request a blocked turn instead of following the curve. Arc
+  nodes now retain their type and use bounded pure-pursuit steering. A recorded
+  obstacle-point regression fails at 40 s on commit `09f22de` (0.455 m remaining)
+  and reaches the 0.12 m goal tolerance in 30.7 s after the fix. This replay is
+  distinct from a physical closed-loop acceptance run.
+- A clearance-only turn for the first blocked goal prevented consideration of
+  reachable staging routes. All staging routes are now checked before requesting
+  that fallback. A regression checks that a reachable alternative wins.
 
 The Pioneer envelope is derived from the [official R2025a collision model](https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3dx.proto).
 Sonar mounts and calibration follow that model and the [official distance sensor](https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3DistanceSensor.proto).

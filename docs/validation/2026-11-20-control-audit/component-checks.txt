@@ -12,6 +12,7 @@ test_braked_candidates_cannot_ping_pong_and_reset_progress_forever (__main__.Aut
 test_broad_uncertainty_is_rejected_not_silently_cropped (__main__.AutonomyTests.test_broad_uncertainty_is_rejected_not_silently_cropped) ... ok
 test_clearance_observation_turn_is_bounded_and_improves_measured_space (__main__.AutonomyTests.test_clearance_observation_turn_is_bounded_and_improves_measured_space) ... ok
 test_clearance_recovery_reverses_only_on_a_recent_trail (__main__.AutonomyTests.test_clearance_recovery_reverses_only_on_a_recent_trail) ... ok
+test_clearance_turn_does_not_preempt_a_reachable_staging_route (__main__.AutonomyTests.test_clearance_turn_does_not_preempt_a_reachable_staging_route) ... ok
 test_corrected_pose_follows_remaining_route_not_a_past_corner (__main__.AutonomyTests.test_corrected_pose_follows_remaining_route_not_a_past_corner) ... ok
 test_disconnected_map_component_is_not_reported_as_finished_mapping (__main__.AutonomyTests.test_disconnected_map_component_is_not_reported_as_finished_mapping) ... ok
 test_dynamic_holding_point_increases_clearance_without_sampling (__main__.AutonomyTests.test_dynamic_holding_point_increases_clearance_without_sampling) ... ok
@@ -42,6 +43,7 @@ test_permanently_blocked_refuge_has_a_failure_deadline (__main__.AutonomyTests.t
 test_pioneer_turn_clearance_and_measured_braking_use_the_same_shape (__main__.AutonomyTests.test_pioneer_turn_clearance_and_measured_braking_use_the_same_shape) ... ok
 test_rear_escape_needs_all_fresh_valid_clear_sonars (__main__.AutonomyTests.test_rear_escape_needs_all_fresh_valid_clear_sonars) ... ok
 test_rear_sonar_hit_stops_reverse_in_the_lidar_blind_sector (__main__.AutonomyTests.test_rear_sonar_hit_stops_reverse_in_the_lidar_blind_sector) ... ok
+test_recorded_arc_escape_keeps_curvature_and_finishes_without_repeated_stops (__main__.AutonomyTests.test_recorded_arc_escape_keeps_curvature_and_finishes_without_repeated_stops) ... ok
 test_rectangular_passage_can_turn_before_a_circular_plan_is_blocked (__main__.AutonomyTests.test_rectangular_passage_can_turn_before_a_circular_plan_is_blocked) ... ok
 test_rectangular_passage_never_fills_unknown_footprint_cells (__main__.AutonomyTests.test_rectangular_passage_never_fills_unknown_footprint_cells) ... ok
 test_refuge_waits_for_a_sustained_measured_route_before_departing (__main__.AutonomyTests.test_refuge_waits_for_a_sustained_measured_route_before_departing) ... ok
@@ -68,7 +70,7 @@ test_window_refuses_to_drop_a_separated_mode (__main__.AutonomyTests.test_window
 test_yielding_prefers_a_mapped_open_bay_over_the_same_narrow_corridor (__main__.AutonomyTests.test_yielding_prefers_a_mapped_open_bay_over_the_same_narrow_corridor) ... ok
 
 ----------------------------------------------------------------------
-Ran 67 tests in 3.450s
+Ran 69 tests in 8.415s
 
 OK
 
@@ -88,7 +90,7 @@ test_policies_visit_identical_candidates_confirm_and_return (__main__.Integratio
 test_windows_marker_arguments_are_literal_forward_slash_paths (__main__.IntegrationTests.test_windows_marker_arguments_are_literal_forward_slash_paths) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 4.304s
+Ran 13 tests in 3.336s
 
 OK
 
@@ -105,7 +107,7 @@ test_unexpected_near_returns_preserve_tracking_until_static_walls_return (__main
 test_unknown_cells_are_not_robot_hypotheses (__main__.LocalisationTests.test_unknown_cells_are_not_robot_hypotheses) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 0.405s
+Ran 10 tests in 0.336s
 
 OK
 

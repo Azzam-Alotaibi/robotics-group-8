@@ -112,9 +112,9 @@ def passage_command(grid, pose, ranges, angles, target, speed, return_path=False
             if return_path:
                 route=[];kinds=[];previous=(0.,0.,0)
                 for xx,yy,hh,velocity in trail:
-                    point=(pose[0]+c0*xx-s0*yy,pose[1]+s0*xx+c0*yy,pose[2]+hh*increment,velocity)
                     kind=('turn' if math.dist((xx,yy),previous[:2])<1e-8 else
-                          'reverse' if velocity<0 else 'forward')
+                          'reverse' if velocity<0 else 'arc' if hh!=previous[2] else 'forward')
+                    point=(pose[0]+c0*xx-s0*yy,pose[1]+s0*xx+c0*yy,pose[2]+hh*increment,velocity,kind)
                     previous=(xx,yy,hh)
                     if route and kind==kinds[-1]=='turn' and math.dist(route[-1][:2],point[:2])<1e-8:
                         route[-1]=point
@@ -193,14 +193,14 @@ class FootprintPassage:
         return (0.,max(choices)[1]) if choices else None
 
     def update(self,grid,pose,ranges,angles,target,speed,angular_speed=.5,odometry=None,
-               allow_reverse=False):
+               allow_reverse=False,allow_clearance_turn=True):
         if not self.path:
             self.map_limits=map_escape_limits(grid,pose[:2],pose[2])
             self.target=tuple(target)
             self.path=passage_command(grid,pose,ranges,angles,target,speed,True,angular_speed,
                                       allow_reverse) or []
             if not self.path:
-                return self.clearance_turn(grid,pose,ranges,angles,angular_speed)
+                return self.clearance_turn(grid,pose,ranges,angles,angular_speed) if allow_clearance_turn else None
             self.escape_origin=None
             self.anchor_pose=np.asarray(pose).copy()
             self.anchor_odometry=None if odometry is None else np.asarray(odometry).copy()
@@ -218,17 +218,23 @@ class FootprintPassage:
         while self.path:
             point=self.path[0];distance=math.dist(point[:2],pose[:2])
             reversing=len(point)>3 and point[3]<0
+            curved=len(point)>4 and point[4]=='arc'
+            tolerance=.015 if curved else .045
             if reversing and not allow_reverse:
                 self.path=[];return None
             angle=((math.atan2(point[1]-pose[1],point[0]-pose[0])+(math.pi if reversing else 0.))
-                   if distance>.045 else point[2])-pose[2]
+                   if distance>tolerance else point[2])-pose[2]
             angle=math.atan2(math.sin(angle),math.cos(angle))
-            if distance<=.045 and abs(angle)<.06:
+            if distance<=tolerance and abs(angle)<.06:
                 self.path.pop(0);continue
-            v=min(speed,.16,.8*distance) if distance>.045 and abs(angle)<.15 else 0.
+            v=min(speed,.16,.8*distance) if distance>tolerance and abs(angle)<.15 else 0.
+            if curved and distance>tolerance and abs(angle)<.15:
+                v=min(speed,.12,max(.05,1.5*distance))
             if reversing:v=-min(v,.08)
             limit=min(.5,angular_speed)
             w=max(-limit,min(limit,angle*1.5))
+            if curved and v>0:
+                w=max(-limit,min(limit,2*v*math.sin(angle)/distance))
             if guard_motion(ranges,angles,v,w,clearance_fn=pioneer_clearance)[:2]!=(v,w):
                 self.path=[];return None
             # Check the body in known map space over the next command interval.

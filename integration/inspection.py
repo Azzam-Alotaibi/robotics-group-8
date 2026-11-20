@@ -556,8 +556,14 @@ class InspectionMission:
                     for candidate in self.passage_candidates(pose,goal):
                         self.passage_goal=candidate
                         self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,
-                            candidate,self.linear_speed,self.angular_speed,odometry,allow_reverse)
+                            candidate,self.linear_speed,self.angular_speed,odometry,allow_reverse,
+                            allow_clearance_turn=False)
                         if self.passage_velocity is not None:break
+                    # A small clearance improvement is a last resort, not a
+                    # complete route. Check every staging route before turning.
+                    if self.passage_velocity is None:
+                        self.passage_velocity=self.passage.clearance_turn(
+                            self.grid,pose,ranges,angles,self.angular_speed)
                 if self.passage_velocity is not None:
                     self.record_passage_progress(pose,odometry,now)
                     if target_distance<self.best_distance-.04:

@@ -1,0 +1,15 @@
+{
+  "baseline_commit": "09f22de",
+  "passed": false,
+  "output": "test_recorded_arc_escape_keeps_curvature_and_finishes_without_repeated_stops (audit_autonomy_tests.AutonomyTests.test_recorded_arc_escape_keeps_curvature_and_finishes_without_repeated_stops) ... FAIL\n\n======================================================================\nFAIL: test_recorded_arc_escape_keeps_curvature_and_finishes_without_repeated_stops (audit_autonomy_tests.AutonomyTests.test_recorded_arc_escape_keeps_curvature_and_finishes_without_repeated_stops)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\scripts\\test_autonomy.py\", line 51, in test_recorded_arc_escape_keeps_curvature_and_finishes_without_repeated_stops\n    self.assertLess(math.dist(pose[:2],target),.12)\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 0.4545118875085025 not less than 0.12\n\n----------------------------------------------------------------------\nRan 1 test in 6.955s\n\nFAILED (failures=1)\n",
+  "baseline_result": {
+    "elapsed_s": 40.0,
+    "remaining_error_m": 0.4545118875085025
+  },
+  "scope": "Recorded static obstacle-point route execution, matching planner cadence and stepwise braking guard",
+  "corrected_passed": true,
+  "corrected_result": {
+    "elapsed_s": 30.700000000000003,
+    "remaining_error_m": 0.11356158722932148
+  }
+}
