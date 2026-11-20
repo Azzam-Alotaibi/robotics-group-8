@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from simulated_sensors import OdometryNoise, LidarNoise
 from integration.motion_guard import guard_motion
+from integration.robot_geometry import pioneer_clearance
+from integration.rear_clearance import rear_clear
+from integration.proximity import sonar_observations
 from integration.recovery import ClearanceRecovery
 
 parser = argparse.ArgumentParser()
@@ -53,6 +56,11 @@ right_motor = devices["right wheel"]
 
 for sensor in (lidar, camera, left_encoder, right_encoder):
     sensor.enable(timestep)
+
+# The existing sonar ring also observes the Hokuyo's blind sector.
+sonars=[robot.getDevice(f'so{i}') for i in range(16)]
+for sensor in sonars:
+    if sensor is not None:sensor.enable(timestep)
 
 keyboard = robot.getKeyboard()
 keyboard.enable(timestep)
@@ -172,6 +180,7 @@ mission = None
 explorer = None
 recovery = ClearanceRecovery()
 recent_trail = []
+encoder_trail = []
 auto_inspection_pending = False
 mission_saved = False
 mission_key_down = set()
@@ -261,6 +270,15 @@ try:
                 math.sin(theta + dtheta),
                 math.cos(theta + dtheta),
             )
+            encoder_trail=[(t,p) for t,p in encoder_trail if now-t<15.]
+            if not encoder_trail or math.dist((x,y),encoder_trail[-1][1])>.04:
+                encoder_trail.append((now,(x,y)))
+            encoder_behind=(x-.2*math.cos(theta),y-.2*math.sin(theta))
+            encoder_reverse=any(math.dist(encoder_behind,p)<.08 for _,p in encoder_trail)
+            sonar_values=[sensor.getValue() if sensor is not None else None for sensor in sonars]
+            rear_values=sonar_values[8:]
+            rear_observed_clear=rear_clear(rear_values)
+            reverse_permitted=encoder_reverse or rear_observed_clear
 
             if temperature_receiver is not None:
                 while temperature_receiver.getQueueLength() > 0:
@@ -284,6 +302,9 @@ try:
                       for raw,r in zip(raw_ranges,ranges)]
             valid = [r for r in ranges if r is not None]
             nearest = min(valid) if valid else None
+            sonar_ranges,sonar_angles=sonar_observations(sonar_values)
+            drive_ranges=ranges+sonar_ranges
+            drive_angles=ray_angles+sonar_angles
 
             pose_state = None
             if pose_pipeline is not None:
@@ -373,6 +394,7 @@ try:
                         if not mission.is_free(home) or not mission.plan(mission.home,home,set()):
                             raise ValueError('Entrance is not reachable on the frozen known-free map')
                         mission.home = home
+                        mission.home_position=(0.,0.)
                         print(f'INSPECTION started: {strategy}, {len(mission.candidates)} candidates', flush=True)
                         write_json(log_file, {'type':'inspection_started','simulation_time_s':now,
                                              'strategy':strategy,'candidates':len(mission.candidates)})
@@ -385,7 +407,8 @@ try:
             if mission is not None and mission.state in ('inspecting','returning') and not manual_override:
                 measured_temperature = temperature_c if now-temperature_received_time <= .5 else None
                 samples_before = len(mission.samples)
-                v, omega = mission.update(pose_pipeline.pose, ranges, ray_angles, measured_temperature, now)
+                v, omega = mission.update(pose_pipeline.pose, drive_ranges, drive_angles, measured_temperature, now,
+                                          odometry=(x,y,theta),allow_reverse=reverse_permitted)
                 if len(mission.samples) > samples_before:
                     mission.samples[-1]['room'] = perception.room if perception is not None else None
                 if mission.state in ('complete','incomplete'):
@@ -444,6 +467,7 @@ try:
             dt = timestep / 1000.0
             measured_v=(raw_dl+raw_dr)/(2*dt)
             measured_w=(raw_dr-raw_dl)/(AXLE_LENGTH*dt)
+            requested_motion={'linear_m_s':v,'angular_rad_s':omega}
             autonomous=((explorer is not None and explorer.state in ('exploring','scanning')) or
                         (mission is not None and mission.state in ('inspecting','returning')))
             if autonomous and pose_pipeline.pose is not None and pending_action is None:
@@ -460,9 +484,25 @@ try:
                 wait_retreat=(mission is not None and mission.state in ('inspecting','returning')
                               and mission.blocked_since is not None and now-mission.blocked_since>3.
                               and mission.holding_cell is None)
-                v,omega,guard_state=recovery.update(ranges,ray_angles,v,omega,now,
-                                                    scan_ready,measured_v,measured_w,reverse_known,scan_stalled,
-                                                    allow_wait_retreat=wait_retreat)
+                if mission is not None and mission.state in ('inspecting','returning'):
+                    # A second recovery controller must not override a
+                    # committed pose route. Braking remains authoritative.
+                    recovery.cancel()
+                    if v<0 and not reverse_permitted:
+                        v,omega=0.,0.
+                        mission.reset_passage(retry=False)
+                    v,omega,guard_state=guard_motion(drive_ranges,drive_angles,v,omega,scan_ready,
+                                                     measured_v,measured_w,clearance_fn=pioneer_clearance)
+                    if guard_state=='path_blocked':
+                        mission.guard_blocked=True
+                    elif guard_state in ('ready','reverse_slow','turn_only'):
+                        mission.guard_blocked=False
+                    if guard_state in ('path_blocked','scan_not_ready'):
+                        mission.reset_passage(retry=False)
+                else:
+                    v,omega,guard_state=recovery.update(ranges,ray_angles,v,omega,now,
+                                                        scan_ready,measured_v,measured_w,reverse_known,scan_stalled,
+                                                        allow_wait_retreat=wait_retreat)
                 if (guard_state=='clearance_recovery' and omega!=0 and
                         explorer is not None and explorer.state=='scanning'):
                     explorer.scan_direction=1 if omega>0 else -1
@@ -515,6 +555,19 @@ try:
                     "guard_state": guard_state,
                     "nearest_visible_return_m": nearest,
                     "inspection_state": mission.state if mission is not None else None,
+                    "requested_motion": requested_motion,
+                    "reverse_trail_known": encoder_reverse,
+                    "sonar_values": [value if value is not None and math.isfinite(value) else None for value in sonar_values],
+                    "rear_sonar_values": [value if value is not None and math.isfinite(value) else None for value in rear_values],
+                    "rear_observed_clear": rear_observed_clear,
+                    "navigation": ({'target_cell':mission.target,
+                                    'holding_cell':mission.holding_cell,
+                                    'passage_route':mission.passage.path[:6],
+                                    'passage_tracking_pose':mission.passage.tracking_pose,
+                                    'global_route':mission.path[:6],
+                                    'blocked_since_s':mission.blocked_since,
+                                    'progress_time_s':mission.progress_time}
+                                   if mission is not None else None),
                     "exploration_state": explorer.state if explorer is not None else None,
                     "clearance_recovery_events": recovery.events,
                 })

@@ -25,6 +25,311 @@ from integration.recovery import ClearanceRecovery
 
 
 class AutonomyTests(unittest.TestCase):
+    def test_return_targets_the_exact_entrance_instead_of_its_cell_centre(self):
+        data=np.zeros((40,40));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        mission=InspectionMission(GridMap(data,.2,(-1.2,-3.2)),(0.,0.,0.))
+        mission.remaining=[]
+        mission.update((-.1,.1,0.),[],[],None,0.)
+        self.assertEqual(mission.state,'returning')
+        np.testing.assert_allclose(mission.goal_point(mission.home),(0.,0.))
+        self.assertGreater(math.dist(mission.xy(mission.home),(0.,0.)),mission.return_radius)
+        mission.update((.05,.05,0.),[],[],None,1.)
+        self.assertEqual(mission.state,'complete')
+
+    def test_observed_motion_survives_a_change_of_route_progress_metric(self):
+        data=np.zeros((25,25));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        mission=InspectionMission(GridMap(data,.2),(1.1,1.1,0.))
+        mission.target=(18,5);mission.remaining=[mission.target]
+        mission.progress_time=0.;mission.best_distance=.1
+        for now,x in ((1.,0.),(20.,.1),(40.,.2)):
+            mission.update((1.1,1.1,0.),[],[],None,now,odometry=(x,0.,0.))
+        self.assertEqual(mission.state,'inspecting')
+        self.assertEqual(mission.progress_time,40.)
+        mission.update((1.1,1.1,0.),[],[],None,72.,odometry=(.2,0.,0.))
+        self.assertEqual(mission.reason,'no_navigation_progress')
+
+    def test_repeated_encoder_turn_oscillation_is_not_new_navigation_progress(self):
+        data=np.zeros((25,25));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        mission=InspectionMission(GridMap(data,.2),(1.1,1.1,0.))
+        mission.progress_time=0.
+        for now,yaw in ((1.,0.),(2.,.2),(12.,0.),(22.,.2),(32.,0.)):
+            mission.observe_navigation_motion((0.,0.,yaw),now)
+        self.assertEqual(mission.progress_time,2.)
+
+    def test_rear_sonar_hit_stops_reverse_in_the_lidar_blind_sector(self):
+        from integration.proximity import sonar_observations
+        from integration.robot_geometry import pioneer_clearance
+        values=[0.]*16;values[11]=1024.*(1.-.04/5.)
+        ranges,angles=sonar_observations(values)
+        self.assertEqual(len(ranges),1)
+        self.assertLess(math.cos(angles[0]),0.)
+        self.assertEqual(guard_motion([4.],[0.],-.08,0.,clearance_fn=pioneer_clearance)[2],'reverse_slow')
+        self.assertEqual(guard_motion([4.]+ranges,[0.]+angles,-.08,0.,
+                                     clearance_fn=pioneer_clearance)[2],'path_blocked')
+        self.assertEqual(sonar_observations([None]*16),([],[]))
+        values=[0.]*16;values[3]=1100.
+        ranges,angles=sonar_observations(values)
+        self.assertEqual(len(ranges),1)
+        self.assertEqual(guard_motion([4.]+ranges,[0.]+angles,.2,0.,
+                                     clearance_fn=pioneer_clearance)[2],'path_blocked')
+
+    def test_large_localisation_correction_invalidates_a_cached_body_route(self):
+        from integration.footprint_search import FootprintPassage
+        data=np.zeros((30,30));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        planner=FootprintPassage();planner.path=[(1.,1.,.5)]
+        planner.anchor_pose=np.array([1.,1.,0.]);planner.anchor_odometry=np.zeros(3)
+        self.assertIsNone(planner.update(GridMap(data,.1),(1.7,1.,0.),[4.],[0.],
+                                         (2.,1.),.25,odometry=(0.,0.,0.)))
+        self.assertFalse(planner.path)
+
+    def test_short_local_route_finishes_inside_the_sampling_arrival_radius(self):
+        from integration.footprint_search import FootprintPassage
+        data=np.zeros((35,35));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        grid=GridMap(data,.1)
+        planner=FootprintPassage()
+        command=planner.update(grid,(1.,1.,0.),[4.],[0.],(1.13,1.),.25)
+        self.assertIsNotNone(command)
+        self.assertGreater(command[0],0.)
+        self.assertLess(math.dist(planner.path[-1][:2],(1.13,1.))+.045,.12)
+
+    def test_body_can_only_exit_an_existing_occupied_map_margin(self):
+        from integration.footprint_search import known_footprint,map_escape_limits
+        data=np.zeros((25,25));data[[0,-1],:]=1;data[:,[0,-1]]=1;data[10,10]=1
+        grid=GridMap(data,.2);original=grid.data.copy()
+        limits=map_escape_limits(grid,(1.85,2.1),0.)
+        self.assertFalse(known_footprint(grid,(1.85,2.1),0.))
+        self.assertTrue(known_footprint(grid,(1.8,2.1),0.,limits))
+        self.assertFalse(known_footprint(grid,(1.9,2.1),0.,limits))
+        self.assertTrue(known_footprint(grid,(1.5,2.1),0.,limits))
+        self.assertTrue(np.array_equal(grid.data,original))
+        data[10,10]=-1;unknown=GridMap(data,.2)
+        self.assertFalse(known_footprint(unknown,(1.8,2.1),0.,
+                                       map_escape_limits(unknown,(1.85,2.1),0.)))
+
+    def test_clearance_observation_turn_is_bounded_and_improves_measured_space(self):
+        from integration.footprint_search import FootprintPassage
+        data=np.zeros((30,30));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        planner=FootprintPassage();grid=GridMap(data,.2)
+        command=planner.clearance_turn(grid,(2.,2.,0.),[.23],[math.pi/2],.5)
+        self.assertEqual(command,(0.,.3))
+        self.assertIsNone(planner.clearance_turn(grid,(2.,2.,.7),[.23],[math.pi/2],.5))
+
+    def test_rejected_static_prefix_cannot_reset_the_wait_forever(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        mission=InspectionMission(GridMap(data,.2),(1.1,1.1,0.),
+                                  dynamic_wait_s=2.,max_dynamic_backoffs=0)
+        mission.target=(13,5);mission.remaining=[mission.target]
+        mission.progress_time=0.;mission.guard_blocked=True
+        with patch.object(mission.passage,'update',return_value=None):
+            for now in (1.,2.,4.):
+                self.assertEqual(mission.update((1.1,1.1,0.),[4.],[0.],20.,now),(0.,0.))
+        self.assertEqual(mission.state,'incomplete')
+        self.assertEqual(mission.reason,'dynamic_obstacle_timeout')
+
+    def test_rear_escape_needs_all_fresh_valid_clear_sonars(self):
+        from integration.rear_clearance import rear_clear
+        self.assertTrue(rear_clear([800.]*8))
+        self.assertTrue(rear_clear([990.,900.,800.,800.,800.,800.,900.,990.]))
+        self.assertFalse(rear_clear([800.]*7))
+        for bad in (1000.,float('nan'),float('inf'),-1.,1025.):
+            self.assertFalse(rear_clear([800.]*3+[bad]+[800.]*4))
+
+    def test_body_search_finds_a_door_away_from_the_destination(self):
+        from integration.footprint_search import passage_command,known_footprint
+        data=np.ones((32,28));data[2:30,2:26]=0
+        data[2:13,9:11]=1
+        grid=GridMap(data,.2,origin_xy_m=(-1.2,-3.2))
+        pose=(1.31,-1.126,-1.223)
+        route=passage_command(grid,pose,[4.],[0.],(.1,-1.9),.25,True)
+        self.assertIsNotNone(route)
+        self.assertLess(math.dist(route[-1][:2],(.1,-1.9)),.15)
+        self.assertTrue(any(point[1]>-.4 for point in route))
+        self.assertTrue(all(known_footprint(grid,p[:2],p[2]) for p in route))
+
+    def test_body_planning_is_not_gated_by_the_failed_circular_escape(self):
+        data=np.ones((40,40));data[1:39,1:15]=0;data[1:39,25:39]=0
+        data[17:23,14:26]=0
+        m=InspectionMission(GridMap(data,.1),(1.,2.,0.))
+        pose=(2.,2.,0.);m.target=m.cell((3.,2.));m.remaining=[m.target]
+        self.assertFalse(m.plan(m.cell(pose[:2]),m.target,set()))
+        guide=m.raw_guide(m.cell(pose[:2]),m.target)
+        self.assertTrue(guide)
+        self.assertTrue(all(m.grid.free[y,x] for x,y in guide))
+        command=m.update(pose,[4.]*40,np.linspace(-2.,2.,40),None,1.)
+        self.assertGreater(command[0],0.)
+        self.assertEqual(m.footprint_passage_steps,1)
+        self.assertFalse(m.samples)
+
+    def test_padded_pioneer_discs_enclose_official_collision_primitives(self):
+        from itertools import product
+        from integration.robot_geometry import PIONEER_DISCS
+        # R2025a Pioneer3dx boundingObject projections, independently checked
+        # against the public PROTO. A convex box is enclosed when every vertex
+        # lies inside the SAME convex disc.
+        discs=((-0.021,0.,.2),(-.087,0.,.18),(-.114,0.,.15),(.023,0.,.15))
+        for x,y,r in discs:
+            self.assertTrue(any(math.hypot(x-cx,y-cy)+r<=radius
+                                for cx,cy,radius in PIONEER_DISCS))
+        boxes=[((-.04,0.,.0285),(.341,.2,.115),None),
+               ((-.234,0.,.0415),(.039,.1356,.007),None),
+               ((-.0427,0.,.0285),(.274,.261,.115),None),
+               ((-.1825,.1029,.0285),(.037,.115,.044),(.864288,-.355672,-.355672,1.716131)),
+               ((-.1825,-.1029,.0285),(.037,.115,.044),(-.2794,.678946,.678946,-2.596688)),
+               ((.1005,.1019,.0285),(.037,.115,.047),(-.312457,.671703,.671703,-2.535902)),
+               ((.1005,-.1019,.0285),(.037,.115,.047),(.835434,-.38862,-.38862,1.749639))]
+        for center,size,rotation in boxes:
+            points=np.array(list(product(*[(-v/2,v/2) for v in size])))
+            if rotation:
+                axis=np.array(rotation[:3]);axis/=np.linalg.norm(axis);angle=rotation[3]
+                cross=np.array([[0,-axis[2],axis[1]],[axis[2],0,-axis[0]],[-axis[1],axis[0],0]])
+                matrix=np.eye(3)*math.cos(angle)+(1-math.cos(angle))*np.outer(axis,axis)+math.sin(angle)*cross
+                points=points@matrix.T
+            points+=center
+            self.assertTrue(any(np.all(np.linalg.norm(points[:,:2]-[cx,cy],axis=1)<r)
+                                for cx,cy,r in PIONEER_DISCS),center)
+        wheels=np.array([(x,y) for x in (-.0975,.0975) for y in (-.189,.189)])
+        self.assertTrue(any(np.all(np.linalg.norm(wheels-[cx,cy],axis=1)<r)
+                            for cx,cy,r in PIONEER_DISCS))
+
+    def test_pioneer_turn_clearance_and_measured_braking_use_the_same_shape(self):
+        from integration.robot_geometry import pioneer_clearance
+        distance=math.hypot(.315,.13);angle=math.atan2(.13,.315)
+        self.assertEqual(guard_motion([distance],[angle],0.,-.5)[2],'path_blocked')
+        self.assertEqual(guard_motion([distance],[angle],0.,-.5,
+                         clearance_fn=pioneer_clearance)[:2],(0.,-.5))
+        self.assertEqual(guard_motion([.4],[0.],.3,0.,True,.6,0.,
+                         clearance_fn=pioneer_clearance)[2],'path_blocked')
+        self.assertEqual(guard_motion([.2],[0.],.1,0.,
+                         clearance_fn=pioneer_clearance)[2],'path_blocked')
+
+    def test_new_target_discards_cached_motion_from_the_previous_target(self):
+        data=np.zeros((25,25));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0.))
+        goal=(10,5);m.remaining=[goal]
+        m.passage_velocity=(.1,0.);m.last_passage_plan=100.
+        m.dynamic={(1,1):100.}
+        def plan(start,target,dynamic):return [] if dynamic else [start,target]
+        with patch.object(m,'observe_obstacles'),patch.object(m,'plan',side_effect=plan),patch.object(
+                m.passage,'update',return_value=None) as local:
+            command=m.update((1.1,1.1,0.),[],[],None,1.)
+        self.assertEqual(command,(0.,0.))
+        self.assertIsNone(m.passage_velocity)
+        local.assert_called_once()
+
+    def test_braked_candidates_cannot_ping_pong_and_reset_progress_forever(self):
+        data=np.zeros((25,25));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0.))
+        first,second=(10,5),(10,10)
+        m.target=first;m.remaining=[first,second];m.guard_blocked=True
+        m.dynamic={(1,1):100.};mode={'blocked':first}
+        def plan(start,goal,dynamic):
+            return [] if dynamic and goal==mode['blocked'] else [start,goal]
+        with patch.object(m,'observe_obstacles'),patch.object(m,'plan',side_effect=plan):
+            m.update((1.1,1.1,0.),[],[],None,1.)
+            self.assertEqual(m.target,second)
+            self.assertEqual(m.target_deferrals,1)
+            mode['blocked']=second
+            m.update((1.1,1.1,0.),[],[],None,1.1)
+            m.update((1.1,1.1,0.),[],[],None,1.2)
+        self.assertEqual(m.target,second)
+        self.assertEqual(m.target_deferrals,1)
+        self.assertAlmostEqual(m.blocked_since,1.1)
+        self.assertEqual(m.remaining,[first,second])
+        self.assertFalse(m.samples)
+
+    def test_body_escape_reverses_only_with_verified_recent_trail_context(self):
+        from integration.footprint_search import passage_command
+        data=np.zeros((50,70));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        grid=GridMap(data,.1);pose=(1.,2.,0.)
+        points=[(.215,y) for y in np.linspace(-.4,.4,25)]
+        points += [(x,y) for x in np.linspace(.215,.8,15) for y in (-.4,.4)]
+        ranges=[math.hypot(x,y) for x,y in points]
+        angles=[math.atan2(y,x) for x,y in points]
+        self.assertIsNone(passage_command(grid,pose,ranges,angles,(.8,2.),.25))
+        command=passage_command(grid,pose,ranges,angles,(.8,2.),.25,allow_reverse=True)
+        self.assertIsNotNone(command)
+        self.assertLess(command[0],0.)
+        self.assertGreaterEqual(command[0],-.08)
+        self.assertEqual(command[1],0.)
+
+    def test_occupied_sample_goal_uses_clear_staging_without_discarding_samples(self):
+        data=np.zeros((25,25));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0.))
+        goal=np.array([1.9,1.1]);m.target=m.cell(goal);m.remaining=[m.target]
+        m.dynamic_hits={m.cell(goal):10.}
+        choices=list(m.passage_candidates((1.1,1.1,0.),goal))
+        self.assertGreater(len(choices),1)
+        for point in choices[1:]:
+            self.assertTrue(m.is_free(m.cell(point)))
+            self.assertGreaterEqual(math.dist(m.cell(point),m.cell(goal))*.2,1.)
+        self.assertEqual(m.target,m.cell(goal))
+        self.assertEqual(m.remaining,[m.cell(goal)])
+        self.assertFalse(m.samples)
+
+    def test_local_turn_does_not_chase_a_histogram_position_jump(self):
+        from integration.footprint_search import FootprintPassage
+        data=np.zeros((30,30));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        planner=FootprintPassage();planner.path=[(1.,1.,.5)]
+        planner.anchor_pose=np.array([1.,1.,0.]);planner.anchor_odometry=np.zeros(3)
+        command=planner.update(GridMap(data,.1),(1.2,1.2,0.),[2.]*32,
+                              np.linspace(-math.pi,math.pi,32),(2.,1.),.25,odometry=(0.,0.,0.))
+        self.assertEqual(command[0],0.)
+        self.assertGreater(command[1],0.)
+        np.testing.assert_allclose(planner.tracking_pose,(1.,1.,0.))
+
+    def test_local_tracking_uses_relative_encoder_motion_once_in_map_frame(self):
+        from integration.footprint_search import FootprintPassage
+        data=np.zeros((40,40));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        planner=FootprintPassage();planner.path=[(1.,2.,math.pi/2)]
+        planner.anchor_pose=np.array([1.,1.,math.pi/2])
+        planner.anchor_odometry=np.array([4.,5.,.4])
+        odometry=(4.+.2*math.cos(.4),5.+.2*math.sin(.4),.7)
+        for _ in range(2):
+            planner.update(GridMap(data,.1),(1.4,1.1,2.),[2.]*32,
+                           np.linspace(-math.pi,math.pi,32),(1.,2.),.25,odometry=odometry)
+            np.testing.assert_allclose(planner.tracking_pose,(1.,1.2,math.pi/2+.3))
+
+    def test_body_cell_area_overlap_rejects_rotated_unknown_corners(self):
+        from integration.footprint_search import known_footprint
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1;data[9,9]=-1
+        self.assertFalse(known_footprint(GridMap(data,.2),(1.66,1.66),math.pi/4))
+        data[9,9]=0
+        self.assertTrue(known_footprint(GridMap(data,.2),(1.66,1.66),math.pi/4))
+        self.assertFalse(known_footprint(GridMap(data,.2),(.1,.1),0.))
+
+    def test_rectangular_passage_can_turn_before_a_circular_plan_is_blocked(self):
+        from integration.footprint_search import FootprintPassage
+        data=np.ones((70,120));data[20:54,1:119]=0
+        grid=GridMap(data,.05);pose=(1.,1.85,0.)
+        points=[(x-1.,y-1.85) for x in np.linspace(1.775,2.225,15)
+                for y in (1.625,2.075)]
+        points += [(x-1.,y-1.85) for y in np.linspace(1.625,2.075,15)
+                   for x in (1.775,2.225)]
+        points += [(x-1.,y-1.85) for x in np.linspace(.1,4.,80) for y in (1.,2.7)]
+        world=[(x+pose[0],y+pose[1]) for x,y in points]
+        planner=FootprintPassage();pose=np.array(pose)
+        for _ in range(150):
+            c,s=math.cos(pose[2]),math.sin(pose[2])
+            relative=[(c*(x-pose[0])+s*(y-pose[1]),-s*(x-pose[0])+c*(y-pose[1]))
+                      for x,y in world]
+            ranges=[math.hypot(x,y) for x,y in relative]
+            angles=[math.atan2(y,x) for x,y in relative]
+            command=planner.update(grid,pose,ranges,angles,(3.,1.85),.25)
+            self.assertIsNotNone(command)
+            v,w=command
+            pose[:2]+=v*.2*np.array([math.cos(pose[2]+w*.1),math.sin(pose[2]+w*.1)])
+            pose[2]+=w*.2
+            if pose[0]>2.6:break
+        self.assertGreater(pose[0],2.6)
+
+    def test_rectangular_passage_never_fills_unknown_footprint_cells(self):
+        from integration.footprint_search import passage_command
+        data=np.ones((40,40));data[4:36,4:36]=0;data[:,23:26]=-1
+        grid=GridMap(data,.05)
+        self.assertIsNone(passage_command(grid,(1.,1.,0.),[1.]*32,
+                          np.linspace(-math.pi,math.pi,32),(1.7,1.),.25))
+        self.assertTrue(np.all(grid.data[:,23:26]<0))
+
     def test_refuge_waits_for_a_sustained_measured_route_before_departing(self):
         data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
         m=InspectionMission(GridMap(data,.2),(1.1,1.1,0))

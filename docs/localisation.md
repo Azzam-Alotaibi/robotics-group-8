@@ -8,6 +8,16 @@ does not establish full-factory accuracy or recovery from lost localisation.
 The factory configuration adds bounded-window tracking on the global map;
 see [autonomy.md](autonomy.md) for probability-preservation checks and limits.
 
+The inspection configurations enable optional consensus beam skipping. A
+concentrated tracking prior can reject returns that fewer than 30% of its
+probability mass place within 0.3 m (or 1.5 sensor sigmas) of a known wall.
+This prevents a nearby moving obstacle from accumulating false static-wall
+evidence. A broad initial belief still uses all beams. If fewer than six
+consistent beams remain, the observation is reported as `sensor_mismatch` and
+the predicted belief is retained. Missing/max-range handling is unchanged.
+The log includes used/skipped beam counts and filter confidence. This is a
+robustness measure, not proof of kidnapped-robot recovery or full-factory accuracy.
+
 ## Current status
 
 The fixed-map histogram filter, sensor-log replay and synthetic evaluation are implemented.

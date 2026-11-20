@@ -144,7 +144,7 @@ class GridMarkov:
 
     def __init__(self, grid, heading_bins=36, sensor_sigma_m=0.20,
                  max_beams=24, translation_noise=0.10, rotation_noise=0.10,
-                 robot_radius_m=0.0, max_states=2_000_000):
+                 robot_radius_m=0.0, max_states=2_000_000, beam_skip=False):
         if not isinstance(heading_bins, int) or heading_bins < 4:
             raise ValueError("heading_bins must be an integer >= 4")
         if not isinstance(max_beams, int) or max_beams < 1:
@@ -159,6 +159,8 @@ class GridMarkov:
         self.headings = np.arange(heading_bins) * self.bin_width - math.pi
         self.sensor_sigma = sensor_sigma_m
         self.max_beams = max_beams
+        if not isinstance(beam_skip,bool):raise ValueError('beam_skip must be boolean')
+        self.beam_skip=beam_skip
         self.translation_noise = translation_noise
         self.rotation_noise = rotation_noise
         self.valid = grid.free & (grid.distance > robot_radius_m)
@@ -242,6 +244,13 @@ class GridMarkov:
             return self.last_update
         indices = valid[np.linspace(0, len(valid) - 1, min(self.max_beams, len(valid)), dtype=int)]
         log_likelihood = np.zeros_like(self.belief)
+        # Only a concentrated tracking prior can identify unexpected short
+        # returns. Broad initial/global beliefs retain all observations.
+        yy,xx,kk=np.unravel_index(np.argmax(self.belief),self.belief.shape)
+        local=((self.x-self.x[0,xx,0])**2+(self.y-self.y[yy,0,0])**2<=.5**2)
+        local=local & (np.abs(wrap_angle(self.headings-self.headings[kk]))[None,None,:]<=math.pi/6)
+        reliable=self.beam_skip and float(self.belief[local].sum())>=.8
+        used=skipped=0
         sx, sy, sa = sensor_pose
         for i in indices:
             bx = sx + ranges[i] * math.cos(angles[i] + sa)
@@ -254,10 +263,19 @@ class GridMarkov:
             ix = np.clip(ix, 0, self.map.width - 1)
             iy = np.clip(iy, 0, self.map.height - 1)
             known = inside & (self.map.data[iy, ix] >= 0)
+            if reliable:
+                agreement=float(np.sum(self.belief*(known & (self.map.distance[iy,ix]<=max(.3,1.5*self.sensor_sigma)))))
+                if agreement<.3:
+                    skipped+=1
+                    continue
+            used+=1
             hit = np.exp(-0.5 * (self.map.distance[iy, ix] / self.sensor_sigma) ** 2)
             # Unknown/out-of-map endpoints supply no matching evidence.
             likelihood = 0.9 * hit * known + 0.1 / max_range_m
             log_likelihood += np.log(likelihood)
+        if reliable and used<min(6,len(indices)):
+            self.last_update={'status':'sensor_mismatch','used_beams':0,'skipped_beams':skipped}
+            return self.last_update
         with np.errstate(divide="ignore"):
             log_posterior = np.log(self.belief) + log_likelihood
         peak = np.max(log_posterior)
@@ -265,7 +283,7 @@ class GridMarkov:
             raise RuntimeError("Invalid posterior")
         posterior = np.exp(log_posterior - peak)
         self.belief = posterior / posterior.sum()
-        self.last_update = {"status": "corrected", "used_beams": len(indices)}
+        self.last_update = {"status": "corrected", "used_beams": used,"skipped_beams":skipped}
         return self.last_update
 
     def estimate(self):

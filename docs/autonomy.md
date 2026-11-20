@@ -69,13 +69,49 @@ samples. A live inflation margin covering the current cell may be exited only
 through statically clear cells with nondecreasing distance to observed hits,
 within a 0.6 m radius and 0.8 m prefix length. Actual motor commands remain guarded.
 
-A blocked autonomous mission can also request at most three 1.25 s reverse
-pulses at 0.08 m/s per uninterrupted wait. Each pulse requires the controller's
-recent-trail check on every step and passes through the braking guard. Manual
-stop, sampling, loss of the trail or missing sensor readiness cancels it.
-These recovery mechanisms have not yet completed the moving-cart mission;
-see the recovery follow-up report rather than assuming a collision-free stop
-is a completed task.
+Inspection owns its recovery motions; an independent recovery controller cannot
+overwrite a committed local route. Circular A* remains the normal planner. A
+bounded SE(2) search handles narrow passages using the Pioneer collision body,
+known cell areas and current lidar returns. Raw known-free paths guide searches
+through doors; they do not authorise motor commands. The local search includes
+short straight and curved motions and in-place turns, with a fixed 12,000-node
+budget. A blocked first motion cannot be accepted as an executable route.
+If a histogram correction places the padded body partly inside an already
+occupied map cell while its centre is free, local escape can only reduce that
+existing overlap. It cannot intersect any new blocked cell, exempt unknown
+space, alter map occupancy, or remain in the margin beyond 0.6 m of travel.
+
+The body envelope encloses the official R2025a body and wheel collision shapes
+using two padded discs. The planner and inspection braking guard use the same
+shape. See the [official Pioneer3dx model](https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3dx.proto).
+Local route tracking anchors continuous encoder motion to its map pose so that
+histogram cell jumps do not send the robot back to an old turn waypoint.
+Disagreement above 0.5 m or 0.5 rad invalidates the cached route and requests
+replanning; a long local manoeuvre cannot ignore a large localisation correction.
+The route endpoint tolerance also leaves space for the follower's 45 mm tolerance
+inside the mission arrival radius, including finer maps.
+
+Local reverse escape is limited to 0.16 m at 0.08 m/s. It requires a recent
+encoder trail or fresh clearance from all eight existing rear sonar sensors.
+The central four require 0.4 m; oblique and side-facing sensors use 0.3 m and
+0.1 m respectively. Calibration follows the [official sensor lookup table](https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3DistanceSensor.proto).
+Missing or invalid readings do not grant permission. Reverse permission is
+rechecked during execution, and the known-map body and braking checks remain
+active. All sixteen sonar sensors supplement inspection's live obstacle planner
+and braking sweep, including rear corner swings during a turn. Sonar readings
+are logged separately; they are not fed into SLAM as lidar beams.
+A failed pose search can request an observed clearance-improving
+turn of at most 0.6 rad before retrying; it cannot fabricate a sample.
+
+Rejected motor requests retain their waiting state across idle steps. A rejected
+static-route prefix cannot continually restart the waiting deadline. Deferred
+candidates are retained, and progress requires measured movement or a completed
+sample. Experimental results and remaining failures are recorded separately in
+the [control audit](validation/2026-11-20-control-audit/README.md).
+Return retains the exact entrance coordinate in the learned map frame, rather
+than snapping it to a cell centre. Final steering and the 0.12 m estimated
+return tolerance use that continuous coordinate. The experiment observer still
+requires an independent physical return error below 0.35 m.
 
 An explicit positive-infinity lidar no-return clears to the sensor's maximum
 range. NaN/null stays invalid. Finite/max-range returns are distinguished in the

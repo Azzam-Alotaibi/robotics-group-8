@@ -75,9 +75,15 @@ class PosePipeline:
         return self.describe()
 
     def describe(self):
-        return {'mode': self.mode, 'frame': 'map', 'pose': None if self.pose is None else
+        result={'mode': self.mode, 'frame': 'map', 'pose': None if self.pose is None else
                 dict(zip(('x_m', 'y_m', 'theta_rad'), map(float, self.pose))),
                 'mapping_limit': self.mapping_limit}
+        if self.filter_estimate is not None:
+            active=getattr(self.filter,'local',self.filter)
+            result['localisation_update']=dict(active.last_update)
+            result['peak_probability']=self.filter_estimate.get('peak_probability')
+            result['entropy_nats']=self.filter_estimate.get('entropy_nats')
+        return result
 
     def snapshot(self, destination, source=None):
         if self.mode != 'mapping':

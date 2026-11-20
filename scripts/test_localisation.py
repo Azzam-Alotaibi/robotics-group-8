@@ -14,6 +14,18 @@ from localisation.demo import make_map, synthetic_scan
 
 
 class LocalisationTests(unittest.TestCase):
+    def test_unexpected_near_returns_preserve_tracking_until_static_walls_return(self):
+        f=GridMarkov(make_map(),beam_skip=True,max_beams=24)
+        pose=(2.5,1.1,0.);f.initialise(pose,.03,.03)
+        angles=np.linspace(-2.,2.,100);before=f.belief.copy()
+        for _ in range(5):f.correct([.4]*100,angles,.06,8.)
+        self.assertEqual(f.last_update['status'],'sensor_mismatch')
+        np.testing.assert_array_equal(f.belief,before)
+        f.correct(synthetic_scan(pose,angles),angles,.06,8.)
+        self.assertEqual(f.last_update['status'],'corrected')
+        self.assertGreater(f.last_update['used_beams'],6)
+        self.assertAlmostEqual(f.belief.sum(),1.)
+
     def setUp(self):
         self.grid = make_map()
 
@@ -74,7 +86,7 @@ class LocalisationTests(unittest.TestCase):
             f.initialise((1.1, 1.1, 0))
 
     def test_lidar_recovers_offset_initial_pose(self):
-        f = GridMarkov(self.grid, max_beams=40, sensor_sigma_m=.15)
+        f = GridMarkov(self.grid, max_beams=40, sensor_sigma_m=.15,beam_skip=True)
         truth = (2.5, 1.1, math.radians(20))
         f.initialise((2.9, 1.5, math.radians(40)), .6, .5)
         angles = np.linspace(-2.0, 2.0, 100)

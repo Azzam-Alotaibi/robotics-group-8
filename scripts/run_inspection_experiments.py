@@ -133,7 +133,7 @@ while r.step(ts)!=-1:
 '''
 
 
-def project(destination, world, field, noise, mapping, limit, speed=.12, spacing=.8):
+def project(destination, world, field, noise, mapping, limit, speed=.12, spacing=.8,map_resolution=None):
     destination.mkdir(parents=True,exist_ok=False)
     for sub in ('integration','slam','localisation','perception','simulated_sensors','config'):
         shutil.copytree(ROOT/sub,destination/sub,ignore=shutil.ignore_patterns('__pycache__'))
@@ -158,6 +158,7 @@ except BaseException:
     (destination/'config/experiment_field.json').write_text(json.dumps(field))
     (destination/'config/noise.json').write_text(json.dumps(noise))
     settings=json.loads((destination/'config/inspection.json').read_text())
+    if map_resolution is not None:settings['map_resolution_m']=map_resolution
     settings['exploration']={'timeout_s':limit-10,'refresh_s':4,'radius_m':.32,
                              'linear_speed_m_s':speed}
     settings['inspection']['timeout_s']=limit-10
@@ -212,7 +213,7 @@ def run_pair(args, layout, seed):
         # mapping run learns a parked cart as a permanent wall.
         text='\n'.join(line for line in text.split('\n')
                        if not line.startswith('DEF DYNAMIC_OBSTACLE '))
-    project(mapping,text,field,noise,True,args.limit,args.speed,args.spacing)
+    project(mapping,text,field,noise,True,args.limit,args.speed,args.spacing,args.map_resolution)
     mapping_ok=launch(mapping,args.webots,args.port,args.wall_timeout)
     handoff=latest(mapping/'logs','slam_*/handoff.json')
     results=[]
@@ -236,7 +237,7 @@ def run_pair(args, layout, seed):
         text=text.replace('rotation 0 0 1 SPAWN_YAW',
                           'rotation '+' '.join(map(str,physical['rotation'])))
         text=text.replace('ROBOT_ARGUMENTS',f'"--rooms" "--auto" "--strategy" "{strategy}" "--load-map" "{map_directory.as_posix()}"')
-        project(dest,text,field,noise,False,args.limit,args.speed,args.spacing)
+        project(dest,text,field,noise,False,args.limit,args.speed,args.spacing,args.map_resolution)
         launch(dest,args.webots,args.port,args.wall_timeout)
         path=latest(dest/'logs','inspection_*.json')
         if path is None:
@@ -289,6 +290,8 @@ def main():
     parser.add_argument('--port',type=int,default=1300)
     parser.add_argument('--speed',type=float,default=.12)
     parser.add_argument('--spacing',type=float,default=.8)
+    parser.add_argument('--map-resolution',type=float,choices=(.05,.1,.2),default=None,
+                        help='Explicit occupancy and histogram spatial resolution; default uses config')
     args=parser.parse_args()
     args.output=args.output.resolve()
     args.webots=args.webots.resolve()
@@ -323,6 +326,7 @@ def main():
             'noise':args.noise,'dynamic':args.dynamic,'speed_m_s':args.speed,
             'cart_route_y_m':args.cart_y if args.dynamic else None,
             'spacing_m':args.spacing,'source_fingerprint':fingerprint,
+            'map_resolution_m':args.map_resolution or json.loads((ROOT/'config/inspection.json').read_text())['map_resolution_m'],
             'runtime_implementation_fingerprint':runtime_fingerprint,
             'planned_pairs':len(args.layouts)*args.seeds,'pairs':[]}
     for layout in args.layouts:
