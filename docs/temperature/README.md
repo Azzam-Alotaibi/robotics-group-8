@@ -71,6 +71,17 @@ At 1.2 m, the spacing the compact runs use now, the rule finds 75% of the
 hotspots and the map 88%. The map grid is 0.1 m, so peak errors of 0.10 to
 0.14 m are just the grid.
 
+## Maps from the Webots runs
+
+```
+python3 tools/temperature_from_runs.py logs/experiments_static/results.json --plots logs/temperature_plots
+```
+
+Reads the `results.json` of `scripts/run_inspection_experiments.py`, builds a
+map from each run's samples and prints, per run, how many hot regions the
+inspection rule and the map find, with the map errors. `--plots` saves the
+true field next to the map for each run. Rows go to `results/temperature/runs.csv`.
+
 ## Limitations
 
 - No walls or shelves in the study. On the real map, grid points in the
