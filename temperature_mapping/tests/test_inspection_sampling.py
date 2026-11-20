@@ -37,21 +37,27 @@ def room(partition=False):
     return GridMap(data, .2, (0., 0.))
 
 
-# a small hotspot between the grid points: the nearest one reads about 24.5 C
-HOTSPOT = (1.75, 1.6)
+# a small hotspot halfway between two grid points: both read about 24 C
+HOTSPOT = (1.9, 1.3)
 
 
 def temperature(x, y, hotspot=HOTSPOT, peak=8., radius=.5):
     return 20. + peak * math.exp(-((x - hotspot[0]) ** 2 + (y - hotspot[1]) ** 2) / (2 * radius ** 2))
 
 
-def run(mission, rng, limit=5000, blocked=()):
-    """Put the robot on each target in turn and feed it readings. Targets in
-    blocked are never reached, like a spot under a shelf."""
+def run(mission, rng, limit=20000, blocked=(), drive=False):
+    """Move the robot to each target in turn and feed it readings: straight
+    onto it, or with drive=True in a line at 0.1 m per step, so the readings
+    on the way change. Targets in blocked are never reached, like a spot
+    under a shelf."""
     pose, now = (1.1, 1.1, 0.), 0.
     for _ in range(limit):
         if mission.target is not None and mission.target not in blocked:
             x, y = mission.goal_point(mission.target)
+            step = math.dist(pose[:2], (x, y))
+            if drive and step > .1:
+                x = pose[0] + (x - pose[0]) * .1 / step
+                y = pose[1] + (y - pose[1]) * .1 / step
             pose = (float(x), float(y), 0.)
         t = temperature(*pose[:2]) + rng.normal(0, .05)
         mission.update(pose, [], [], t, now)
@@ -98,6 +104,26 @@ def main():
           and min(math.dist(s["position_m"], HOTSPOT) for s in hit) < .35,
           f"{len(refined.samples) - len(base.samples)} extra sample(s), "
           f"{len(refined.refinement_cells)} refinement point(s) over {refined.refine_round} round(s)")
+
+    # a hotspot further from the grid: stops alone leave too little warm
+    # evidence for refinement, the readings taken while driving give enough
+    far = (1.9, 1.9)
+    temperature.__defaults__ = (far, 8., .5)
+    stops = run(InspectionMission(room(), (1.1, 1.1, 0.), spacing_m=1.2, refine_rounds=3, reading_sd_c=.05),
+                rng, drive=True)
+    moving = run(InspectionMission(room(), (1.1, 1.1, 0.), spacing_m=1.2, refine_rounds=3, reading_sd_c=.05,
+                                   en_route_readings=True), rng, drive=True)
+    temperature.__defaults__ = (HOTSPOT, 8., .5)
+    found = [s for s in moving.samples if s["confirmed_above_threshold"]]
+    check("en-route readings lead refinement to it",
+          not any(s["confirmed_above_threshold"] for s in stops.samples) and moving.state == "complete"
+          and len(found) > 0 and min(math.dist(s["position_m"], far) for s in found) < .35
+          and not any(s["confirmed_above_threshold"] for s in moving.samples if not s["refinement"]),
+          f"stops only: {len(stops.refinement_cells)} refinement point(s); with en-route readings "
+          f"({len(moving.en_route)}): {len(moving.refinement_cells)}, {len(found)} confirmed")
+    off = InspectionMission(room(), (1.1, 1.1, 0.), spacing_m=1.2)
+    run(off, rng, drive=True)
+    check("en-route readings off by default", off.en_route == [], f"{len(off.en_route)} readings")
 
     # a snapped point the robot can't get to is dropped after its budget,
     # and the mission still finishes; grid points have no budget

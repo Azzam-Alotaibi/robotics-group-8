@@ -23,7 +23,11 @@ def refinement_points(heat_map, sample_xy, confirmed_xy, threshold, reachable=No
         xy = np.column_stack([heat_map.xs[c], heat_map.ys[r]])
         if min_distance(xy, confirmed_xy) <= confirm_radius:
             continue
-        order = np.argsort(-heat_map.mean[r, c])
+        order = np.argsort(-heat_map.mean[r, c], kind="stable")
+        if heat_map.support is not None:
+            # cells the samples cover first: past them the mean is extrapolated
+            # and tends to peak against a wall
+            order = order[np.argsort(~heat_map.support[r, c][order], kind="stable")]
         for k in order:
             x, y = xy[k]
             if reachable is None or reachable(x, y):
