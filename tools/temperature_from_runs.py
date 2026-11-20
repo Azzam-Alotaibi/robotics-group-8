@@ -99,28 +99,32 @@ def main():
         os.makedirs(args.plots, exist_ok=True)
 
     rows = []
-    print("spacing  layout  seed  strategy  samples  rule found  map found  map false pos  "
+    print("spacing  sampling     layout  seed  strategy  samples  rule found  map found  map false pos  "
           "peak err max m  rmse near C  hot IoU")
     for path in args.results:
         results = json.load(open(path))
+        # older results have no snap or refine settings: plain grid
+        sampling = ("snap" if results.get("snap_margin") else "grid") + (
+            f"+refine{results['refine_rounds']}" if results.get("refine_rounds") else "")
         for pair, policy in runs(results):
-            name = f"s{results['spacing_m']}_l{pair['layout']}_seed{pair['seed']}_{policy['strategy']}"
+            name = f"s{results['spacing_m']}_{sampling}_l{pair['layout']}_seed{pair['seed']}_{policy['strategy']}"
             r = score(policy, args.plots, name)
-            row = {"spacing_m": results["spacing_m"], "layout": pair["layout"], "seed": pair["seed"],
-                   "strategy": policy["strategy"], "state": policy.get("state"), **r}
+            row = {"spacing_m": results["spacing_m"], "sampling": sampling, "layout": pair["layout"],
+                   "seed": pair["seed"], "strategy": policy["strategy"], "state": policy.get("state"),
+                   "refinement_samples": sum(bool(s.get("refinement")) for s in policy["samples"]), **r}
             rows.append(row)
             pk = "-" if r["peak_err_max_m"] is None else f"{r['peak_err_max_m']:.2f}"
-            print(f"{row['spacing_m']:7.2f}  {row['layout']:6d}  {row['seed']:4d}  {row['strategy']:<8}  "
+            print(f"{row['spacing_m']:7.2f}  {sampling:<11}  {row['layout']:6d}  {row['seed']:4d}  {row['strategy']:<8}  "
                   f"{r['samples']:7d}  {r['rule_found']:4d} / {r['regions']}  {r['map_found']:5d} / {r['regions']}  "
                   f"{r['map_false_pos']:13d}  {pk:>14}  {r['rmse_near_hotspots_c']:11.2f}  {r['hot_area_iou']:7.2f}")
     if not rows:
         print("no runs with samples")
         return 1
 
-    for spacing in sorted({r["spacing_m"] for r in rows}):
-        sel = [r for r in rows if r["spacing_m"] == spacing]
+    for spacing, sampling in sorted({(r["spacing_m"], r["sampling"]) for r in rows}):
+        sel = [r for r in rows if (r["spacing_m"], r["sampling"]) == (spacing, sampling)]
         regions = sum(r["regions"] for r in sel)
-        print(f"spacing {spacing}: rule {sum(r['rule_found'] for r in sel) / regions:.3f}, "
+        print(f"spacing {spacing} {sampling}: rule {sum(r['rule_found'] for r in sel) / regions:.3f}, "
               f"map {sum(r['map_found'] for r in sel) / regions:.3f} of {regions} hot regions in {len(sel)} runs")
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w", newline="") as f:

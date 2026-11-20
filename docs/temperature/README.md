@@ -124,6 +124,32 @@ part of these small rooms. Refining after a 1.2 m pass finds almost every
 hotspot with about half the points of a 0.6 m grid. The robot map here is
 built from the known walls, not from SLAM, so it has no mapping errors.
 
+## In the inspection mission
+
+`integration/inspection.py` has three options, all off by default so the
+existing runs are unchanged:
+
+- `snap_margin`: also sample the nearest reachable cell for each grid point
+  that falls on open floor inside the wall margin (the "snap" above)
+- `refine_rounds`: after the grid, up to this many rounds of extra points
+  from the temperature map (the "refine" above)
+- `reading_sd_c`: sensor sd per reading, used by the map
+
+The same candidate points are used for both strategies, and refinement works
+the same way for both, so uniform and adaptive stay comparable. Samples taken
+at refinement points have `"refinement": true`. The mission summary also
+lists `snapped_cells`, `refinement_cells` and `map_hotspots`, the hotspots in
+the temperature map of all samples (map frame).
+
+The experiment runner takes `--snap` and `--refine N`, for example
+
+```
+python scripts/run_inspection_experiments.py --webots <webots> --output logs/exp_snap_refine --layouts 0 1 2 --seeds 5 --noise low --speed 0.25 --spacing 1.2 --snap --refine 3
+```
+
+and passes the field's sensor noise to the mission as `reading_sd_c` (the
+sensor spec only; the hotspots stay hidden).
+
 ## Maps from the Webots runs
 
 ```
@@ -148,4 +174,5 @@ true field next to the map for each run. Rows go to `results/temperature/runs.cs
 
 ```
 python3 temperature_mapping/tests/test_heat_map.py
+python3 temperature_mapping/tests/test_inspection_sampling.py
 ```
