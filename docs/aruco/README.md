@@ -1,5 +1,12 @@
 # ArUco door markers and room identification
 
+The factory shared controller now enables this package with `--rooms` and calls
+it every simulation step. During mapping it retains robot-frame observations
+anchored to SLAM keyframes. At H it reconstructs their positions and room crossing
+history using the optimised graph, then uses fixed-map localisation estimates.
+The same checkpoint restores room state for paired inspection runs.
+See [shared controller integration](../integration.md) for the operating sequence.
+
 Owner: Kaiyu Feng. Code in `perception/`; the step-by-step history is on the
 branch `kaiyu/aruco-room-id`.
 
@@ -280,7 +287,7 @@ Logs: `results/aruco/logs/aruco_eval_turtlebot3_20261116_154359.jsonl` and
 | Camera | 640x480, fov 0.7854 rad | 640x480, fov 1.0472 rad |
 | Doors confirmed / wrong room | 22/22, 0 | 22/22, 0 |
 | Detection recall / false positives | 100%, 0 | 100%, 0 |
-| Marker position error, true pose (median, 95th) | 0.33-0.35, 0.71-0.77 cm | 0.36-0.53, 1.04-1.05 cm |
+| Marker position error, true pose (median, 95th) | 0.33-0.35, 0.71-0.76 cm | 0.36-0.53, 1.04-1.05 cm |
 | Marker facing error (max) | 0.67 deg | 0.87 deg |
 | Odometry heading error after the 240 deg turn | 24.0-24.1 deg | 0.001-0.056 deg |
 | Marker map error, odometry pose (median, max) | 28.8-29.2, 56.6 cm | 1.1-1.2, 1.5 cm |
@@ -343,8 +350,8 @@ and `..._20261116_132253`, `132406`, `132451`, `132602`, tables in
 | 0 | 22/22 / 22/22 | 1.00 / 1.00 | 1.04-1.05 cm | 1.5 cm | 0.3 / 0.3 deg |
 | 0.05 | 22/22 / 22/22 | 1.00 / 1.00 | 1.6-1.7 cm | 1.9 cm | 1.0 / 1.1 deg |
 | 0.10 | 22/22 / 22/22 | 0.90-0.93 / 1.00 | 3.2-4.0 cm | 3.8 cm | 17.9 / 1.7 deg |
-| 0.15 | 17/22 / 22/22 | 0.49-0.50 / 1.00 | 5.8-5.9 cm | 5.1 cm | 27.1 / 2.6 deg |
-| 0.20 | 6/22 / 22/22 | 0.26-0.27 / 0.98-0.99 | 7.0-8.4 cm | 5.2 cm | 13.2 / 4.0 deg |
+| 0.15 | 17/22 / 22/22 | 0.48-0.50 / 1.00 | 5.7-5.9 cm | 5.1 cm | 27.1 / 2.6 deg |
+| 0.20 | 6/22 / 22/22 | 0.26-0.27 / 0.98 | 7.0-8.4 cm | 5.2 cm | 13.2 / 4.0 deg |
 
 No wrong rooms and no false detections at any level, before or after.
 

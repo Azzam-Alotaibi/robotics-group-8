@@ -1,0 +1,38 @@
+{
+  "scope": "Single real Webots factory run, not compact-layout evidence",
+  "state": "not_finished",
+  "termination": {
+    "launcher_outcome.json": {
+      "state": "wall_time_limit",
+      "wall_limit_s": 900,
+      "requested_simulation_limit_s": 3600,
+      "cleanup": "Graceful close requested only for the verified factory_v10 window after the launcher timed out."
+    }
+  },
+  "last_simulation_time_s": 3305.888,
+  "exploration": [],
+  "inspection_outcomes": [],
+  "observed_door_rooms": [
+    "W01",
+    "W02",
+    "W03",
+    "W04"
+  ],
+  "entered_marked_rooms": [],
+  "world_trajectory_bounds_m": {
+    "minimum": [
+      -38.76350928420551,
+      -20.93247219649003
+    ],
+    "maximum": [
+      2.5820340822413925,
+      13.124724360026688
+    ]
+  },
+  "collisions": 0,
+  "mapping_position_rmse_m": 7.076438507794866,
+  "inspection_position_rmse_m": null,
+  "true_distance_travelled_m": 192.95895724825252,
+  "note": "Trajectory bounds and observed rooms do not certify full floor coverage.",
+  "source_manifest_sha256": "39387e588ac2b5e4fd61ac908504fe3da04ff4ee114b7d15e1523b8887f56770"
+}

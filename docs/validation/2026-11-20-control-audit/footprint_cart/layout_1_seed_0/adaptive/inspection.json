@@ -1,0 +1,91 @@
+{
+  "strategy": "adaptive",
+  "state": "incomplete",
+  "reason": "no_navigation_progress",
+  "frame": "map",
+  "candidate_cells": [
+    [
+      6,
+      6
+    ],
+    [
+      6,
+      12
+    ],
+    [
+      6,
+      18
+    ],
+    [
+      6,
+      24
+    ]
+  ],
+  "visited": 2,
+  "remaining": 2,
+  "target_deferrals": 1,
+  "dynamic_backoffs": 3,
+  "shelter_backoffs": 0,
+  "lateral_backoffs": 2,
+  "footprint_passage_steps": 1570,
+  "samples": [
+    {
+      "position_m": [
+        0.1125955685669956,
+        0.5213019867589864
+      ],
+      "target_position_m": [
+        0.10000000000000009,
+        0.5
+      ],
+      "estimated_pose_m_rad": [
+        0.11259512399288309,
+        0.5213009264431281,
+        1.173782737308362
+      ],
+      "readings_c": [
+        20.091442586857784,
+        20.019595813121676,
+        20.030335303030466
+      ],
+      "mean_c": 20.047124567669975,
+      "confirmed_above_threshold": false,
+      "time_s": 32.128,
+      "distance_estimated_m": 4.316401977413407,
+      "room": null
+    },
+    {
+      "position_m": [
+        0.10051872655238674,
+        1.5507718480195398
+      ],
+      "target_position_m": [
+        0.10000000000000009,
+        1.7000000000000002
+      ],
+      "estimated_pose_m_rad": [
+        0.10051874740488781,
+        1.550773249635565,
+        1.5559247989509437
+      ],
+      "readings_c": [
+        20.028974770790704,
+        20.042665489211622,
+        19.97155048310102
+      ],
+      "mean_c": 20.014396914367783,
+      "confirmed_above_threshold": false,
+      "time_s": 38.4,
+      "distance_estimated_m": 5.433141489432738,
+      "room": null
+    }
+  ],
+  "hotspots": [],
+  "distance_estimated_m": 16.396623597384185,
+  "elapsed_s": 129.504,
+  "return_success": false,
+  "note": "Hotspot clusters are detections, not ground-truth recall or accuracy.",
+  "pose_source": "GridMarkov_plus_unconsumed_encoder_motion",
+  "map_directory": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\footprint_cart\\layout_1_seed_0\\mapping\\logs\\slam_20261120_112246_561223_0",
+  "room": null
+}

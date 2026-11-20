@@ -1,0 +1,32 @@
+{
+  "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+  "planned_pairs": 1,
+  "attempted_pairs": 1,
+  "states": {
+    "incomplete": 2
+  },
+  "verified_return_successes": 0,
+  "all_planned_runs_complete": false,
+  "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+  "contact_free_completed_runs": 0,
+  "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+  "dynamic_actor_patrol_observed": true,
+  "dynamic_actor_drive_verified": true,
+  "dynamic_actor_motion_verified": true,
+  "strategies": {
+    "uniform": {
+      "completed": 0,
+      "verified_returns": 0,
+      "completion_rate_over_planned_runs": 0.0,
+      "runs_with_recall_metrics": 1,
+      "mean_recall_among_evaluated_runs": 0.5
+    },
+    "adaptive": {
+      "completed": 0,
+      "verified_returns": 0,
+      "completion_rate_over_planned_runs": 0.0,
+      "runs_with_recall_metrics": 1,
+      "mean_recall_among_evaluated_runs": 0.5
+    }
+  }
+}

@@ -13,7 +13,7 @@ the room the robot is in is not tracked.
 import math
 from dataclasses import dataclass, field
 
-from .aruco_rooms import ArucoDetector, MarkerMap, RoomLocator, RoomTracker, webots_gray
+from .aruco_rooms import ArucoDetector, MarkerMap, RoomLocator, RoomTracker, Observation, webots_gray
 
 MARKER_SIZE = 0.15   # m, black square of the printed marker
 PERIOD = 0.2         # s, roughly how often a frame is processed
@@ -126,3 +126,21 @@ class RoomPerception:
     def marker_map(self):
         """Confirmed markers: {id: {room, x, y, yaw, hits}} in the frame the poses were given in."""
         return self.map.confirmed()
+
+    def restore_history(self, history):
+        """Rebuild door mapping/crossings in the final optimised SLAM frame.
+
+        Each item contains a corrected pose and saved robot-frame observations.
+        No camera images, layout metadata or simulator positions are required.
+        Use the final confirmed door map for the entire trajectory so doors
+        first confirmed after a crossing can still explain that crossing.
+        """
+        self.reset()
+        for item in history:
+            observations = [Observation(**o) for o in item['observations']]
+            for observation in observations:
+                self.map.add(observation,item['pose'])
+            self.tracker.update(observations)
+        confirmed = self.map.confirmed()
+        for item in history:
+            self.locator.update(confirmed,item['pose'])

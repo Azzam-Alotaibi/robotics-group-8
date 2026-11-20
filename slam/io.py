@@ -57,6 +57,7 @@ def save_run(slam, directory, resolution=0.1, source=None):
               for kind in ('odometry', 'scan', 'loop')}
     summary = {
         'source': str(source) if source is not None else None,
+        'local_tracking_reanchors': slam.reanchors,
         'frame': 'map', 'frame_origin': 'robot pose at first recorded observation',
         'samples': slam.samples, 'keyframes': len(records),
         'mapped_keyframes': sum(frame.mapped for frame in slam.keyframes),
@@ -70,6 +71,8 @@ def save_run(slam, directory, resolution=0.1, source=None):
         'resolution_m': resolution, 'map_shape': [len(grid['data']), len(grid['data'][0])],
         'translation_step_m': slam.translation_step, 'rotation_step_rad': slam.rotation_step,
         'loop_closure_enabled': slam.loop_closure,
+        'odometry_free_space_fallback': getattr(slam,'allow_odometry_mapping',False),
+        'partial_scan_matches': sum(frame.status=='matched_partial' for frame in slam.keyframes),
         'lidar': {'ray_angles_rad': slam.lidar.angles.tolist(),
                   'sensor_pose_robot': slam.lidar.sensor_pose.tolist(),
                   'min_range_m': slam.lidar.min_range, 'max_range_m': slam.lidar.max_range},

@@ -178,8 +178,9 @@ def edit_robot_header(world_text, robot, pose=None, controller=None, supervisor=
         head = re.sub(r'controller "[^"]*"', f'controller "{controller}"', head, count=1)
     if controller_args is not None:
         head = re.sub(r'\n\s*controllerArgs \[[^\]]*\]', '', head)
-        quoted = " ".join(f'"{a}"' for a in controller_args)
-        head = re.sub(r'(\n(\s*)controller "[^"]*")', rf'\1\n\2controllerArgs [ {quoted} ]', head, count=1)
+        quoted = " ".join(json.dumps(str(a).replace('\\', '/')) for a in controller_args)
+        head = re.sub(r'(\n(\s*)controller "[^"]*")',
+                      lambda m: f'{m[1]}\n{m[2]}controllerArgs [ {quoted} ]', head, count=1)
     if supervisor:
         head = re.sub(r'\n\s*supervisor \S+', '', head)
         head = re.sub(r'(\n(\s*)controller "[^"]*")', r'\1\n\2supervisor TRUE', head, count=1)

@@ -1,0 +1,170 @@
+{
+  "strategy": "adaptive",
+  "state": "complete",
+  "reason": null,
+  "frame": "map",
+  "candidate_cells": [
+    [
+      6,
+      6
+    ],
+    [
+      6,
+      12
+    ],
+    [
+      18,
+      12
+    ],
+    [
+      6,
+      18
+    ],
+    [
+      6,
+      24
+    ]
+  ],
+  "visited": 5,
+  "remaining": 0,
+  "target_deferrals": 1,
+  "dynamic_backoffs": 1,
+  "shelter_backoffs": 0,
+  "lateral_backoffs": 1,
+  "footprint_passage_steps": 5915,
+  "samples": [
+    {
+      "position_m": [
+        0.2573927219454916,
+        1.72272396059706
+      ],
+      "target_position_m": [
+        0.10000000000000009,
+        1.7000000000000002
+      ],
+      "estimated_pose_m_rad": [
+        0.25739262523942674,
+        1.7227240077619206,
+        2.687841879509621
+      ],
+      "readings_c": [
+        20.108230312332736,
+        19.973742765596572,
+        20.1978538735687
+      ],
+      "mean_c": 20.093275650499336,
+      "confirmed_above_threshold": false,
+      "time_s": 31.936,
+      "distance_estimated_m": 15.598992425755206,
+      "room": null
+    },
+    {
+      "position_m": [
+        0.07414381247050218,
+        0.6560421122662623
+      ],
+      "target_position_m": [
+        0.10000000000000009,
+        0.5
+      ],
+      "estimated_pose_m_rad": [
+        0.07414429446765718,
+        0.6560429109648368,
+        -2.11377443111821
+      ],
+      "readings_c": [
+        20.121049126421102,
+        20.14065908971198,
+        19.99745719957026
+      ],
+      "mean_c": 20.086388471901113,
+      "confirmed_above_threshold": false,
+      "time_s": 43.776,
+      "distance_estimated_m": 17.039316057532574,
+      "room": null
+    },
+    {
+      "position_m": [
+        -0.01757759759844479,
+        -0.7274294713747184
+      ],
+      "target_position_m": [
+        0.10000000000000009,
+        -0.7000000000000002
+      ],
+      "estimated_pose_m_rad": [
+        -0.017577768098437696,
+        -0.7274294202481768,
+        -0.2913306235925046
+      ],
+      "readings_c": [
+        20.047538333338377,
+        19.754880434369806,
+        20.084541076236228
+      ],
+      "mean_c": 19.96231994798147,
+      "confirmed_above_threshold": false,
+      "time_s": 82.368,
+      "distance_estimated_m": 29.14653511930548,
+      "room": null
+    },
+    {
+      "position_m": [
+        0.10872533247964095,
+        -1.7504395177282177
+      ],
+      "target_position_m": [
+        0.10000000000000009,
+        -1.9000000000000001
+      ],
+      "estimated_pose_m_rad": [
+        0.10872531537808984,
+        -1.7504394262901875,
+        -1.3859111290701847
+      ],
+      "readings_c": [
+        20.083547799409335,
+        20.015248139833975,
+        20.030873382759747
+      ],
+      "mean_c": 20.043223107334352,
+      "confirmed_above_threshold": false,
+      "time_s": 91.904,
+      "distance_estimated_m": 31.007935210217216,
+      "room": null
+    },
+    {
+      "position_m": [
+        2.3510319792625585,
+        -0.7001205713757671
+      ],
+      "target_position_m": [
+        2.5,
+        -0.7000000000000002
+      ],
+      "estimated_pose_m_rad": [
+        2.3510341960807906,
+        -0.7001205616868774,
+        0.0043676310736300294
+      ],
+      "readings_c": [
+        22.198485826839846,
+        22.331672977147516,
+        22.32289808300119
+      ],
+      "mean_c": 22.284352295662853,
+      "confirmed_above_threshold": false,
+      "time_s": 190.336,
+      "distance_estimated_m": 41.57307506188697,
+      "room": "W01"
+    }
+  ],
+  "hotspots": [],
+  "distance_estimated_m": 46.279247951553906,
+  "elapsed_s": 229.12,
+  "return_success": true,
+  "note": "Hotspot clusters are detections, not ground-truth recall or accuracy.",
+  "pose_source": "GridMarkov_plus_unconsumed_encoder_motion",
+  "map_directory": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\rear_observed_cart\\layout_2_seed_0\\mapping\\logs\\slam_20261120_122646_369148_0",
+  "room": null
+}

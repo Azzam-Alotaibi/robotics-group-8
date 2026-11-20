@@ -1,0 +1,64 @@
+{
+  "strategy": "uniform",
+  "state": "incomplete",
+  "reason": "no_navigation_progress",
+  "frame": "map",
+  "candidate_cells": [
+    [
+      8,
+      8
+    ],
+    [
+      16,
+      12
+    ],
+    [
+      8,
+      12
+    ],
+    [
+      8,
+      16
+    ],
+    [
+      12,
+      16
+    ],
+    [
+      20,
+      20
+    ],
+    [
+      16,
+      20
+    ],
+    [
+      8,
+      24
+    ],
+    [
+      16,
+      24
+    ],
+    [
+      16,
+      28
+    ]
+  ],
+  "visited": 0,
+  "remaining": 10,
+  "target_deferrals": 0,
+  "dynamic_backoffs": 3,
+  "shelter_backoffs": 0,
+  "lateral_backoffs": 3,
+  "footprint_passage_steps": 216,
+  "samples": [],
+  "hotspots": [],
+  "distance_estimated_m": 28.8358501687179,
+  "elapsed_s": 194.784,
+  "return_success": false,
+  "note": "Hotspot clusters are detections, not ground-truth recall or accuracy.",
+  "pose_source": "GridMarkov_plus_unconsumed_encoder_motion",
+  "map_directory": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\body_search_heldout\\layout_2_seed_1\\mapping\\logs\\slam_20261120_112649_689418_0",
+  "room": "W01"
+}

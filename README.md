@@ -1,8 +1,31 @@
 # Robotics Group 8
 
+## Shared controller integration
+
+The factory enables `--slam --rooms` in the Pioneer3dx `robot_interface`.
+M saves a stopped SLAM snapshot; H freezes the learned map and switches to
+Grid Markov in the same frame. N/B then start uniform/adaptive known-map
+inspection. Manual movement or Space cancels inspection. See the
+[integration instructions](docs/integration.md) for failure states and limitations.
+
+E starts autonomous frontier exploration on the current mapping session.
+`--auto` chains exploration, a stopped map handoff, sampling and return.
+The separate `worlds/pharmaceutical_plant_autonomous.wbt` uses the factory
+configuration; the original factory world keeps manual startup. See
+[autonomy and experiment instructions](docs/autonomy.md) for reproducible paired
+Webots runs and the measured validation limits.
+
+Measured outcomes and remaining failures are recorded in the
+[19 November validation report](docs/validation/2026-11-19/README.md).
+Later tracking recovery, physical site boundaries and moving-actor checks are
+documented in the [recovery follow-up](docs/validation/2026-11-19-recovery/README.md).
+The [20 November control audit](docs/validation/2026-11-20-control-audit/README.md)
+records the latest motion, localisation and entrance-return fixes, including
+failed intermediate trials and the limits of whole-factory validation.
+
 ## SLAM
 
-The `slam/` package implements 2D LiDAR SLAM with NumPy. It uses point-to-line
+The `slam/` package implements 2D LiDAR SLAM with NumPy and sparse SciPy graph solves. It uses point-to-line
 ICP, wheel-odometry constraints, pose-graph optimisation, loop closure and
 ray-traced occupancy mapping. It does not use a SLAM library or simulator pose.
 
@@ -40,7 +63,8 @@ For later reading, follow the files in this order:
 4. `graph.py` adjusts the trajectory to satisfy odometry, scan and loop constraints.
 5. `mapping.py` rebuilds free, occupied and unknown cells using the corrected poses.
 
-Keyframes require 8 cm of movement or 0.08 radians of rotation. Missing readings
+The standalone SLAM defaults require 8 cm of movement or 0.08 radians of rotation;
+the shared controller uses the explicit thresholds in its inspection config. Missing readings
 are ignored; finite maximum-range readings clear space without adding an
 obstacle. A rejected scan uses odometry and does not add occupancy evidence.
 Webots R2025a uses bin-centre ray angles, verified against
@@ -49,9 +73,13 @@ Webots R2025a uses bin-centre ray angles, verified against
 Loop closure searches nearby older poses with similar headings and requires
 forward and reverse scan agreement. It cannot recover arbitrary lost positions,
 and repeated room geometry can still be ambiguous. Long featureless walls may
-provide too little information to correct every motion direction. The dense
-graph has a configurable 600-keyframe limit, and map creation rejects more than
-four million cells. Full-factory scale and autonomous navigation are not validated.
+provide too little information to correct every motion direction. With
+`allow_degenerate`, rank-two corridor matches constrain only observable directions
+and leave corridor-axis motion to odometry. Loop closure keeps strict full-rank
+checks. Graphs over 200 poses use sparse solves. The factory configuration has a
+5,000-keyframe limit, and map creation rejects more than four million cells.
+Full-factory physical coverage requires the separate runtime evidence described
+in the autonomy guide; code and scale tests alone do not establish it.
 
 Validation on 17 November 2026 used 11 SLAM checks, the nine existing localisation
 tests, both retained recordings and four synthetic closed routes. Synthetic
@@ -78,15 +106,16 @@ Door markers, their detection and the room labels are described in
 [docs/aruco/README.md](docs/aruco/README.md). `worlds/pharmaceutical_plant.wbt`
 has two ArUco markers beside each internal warehouse and quarantine door, 22 in
 all. They are thin textured boards with no physics, and nothing else in the
-scene was changed. The `perception` package is not yet called from
-`robot_interface`.
+scene was changed by marker placement. The shared controller now calls
+`RoomPerception` with `--rooms`; marker mapping starts after the H handoff.
 
 ## Localisation component
 
 The fixed-map Grid Markov component and its tests are described in
 [docs/localisation.md](docs/localisation.md). This addition includes synthetic
-evaluation and a separate Webots test scene; factory integration with the
-learned SLAM map remains pending. The baseline integration notes below describe
+evaluation and a separate Webots test scene. The shared controller now supports
+the frozen-map handoff with H; full-factory accuracy remains unvalidated.
+The baseline integration notes below describe
 the original shared scene.
 
 Webots and Python project for autonomous temperature hotspot mapping.
@@ -101,8 +130,8 @@ with the `robot_interface` Python controller.
 Click the 3D view after the one-second settling period. Hold W/S to move at
 0.12 m/s, A/D to turn at 0.5 rad/s, or Space to stop. Releasing keys stops.
 The controller provides wheel encoder odometry, 2D LiDAR, camera access and
-timestamped schema-v1 JSONL logs in `logs/`. The proximity stop is a basic
-manual driving aid with a rear blind sector, not autonomous navigation.
+timestamped schema-v1 JSONL logs in `logs/`. The directional braking guard
+retains a rear blind sector. Known-map inspection is a separate prototype.
 
 See the [factory guide](docs/factory_scene/README.txt),
 [floor plan](docs/factory_scene/factory_floorplan.svg), and
@@ -123,10 +152,10 @@ an automatic 90-degree turn test. Old samples are not recordings of the factory.
 
 ## Scope and setup
 
-Odometry noise is configurable in `config/noise.json`. A local temperature
-sensor and hidden static 2D temperature field remain future work, as do
-autonomous navigation and sampling policies. SLAM and fixed-map localisation
-are available as separate components; full-factory integration remains pending.
+Odometry and LiDAR noise use `odometry_level` and `lidar_level` in
+`config/noise.json`. The hidden 2D temperature field and receiver are implemented
+through `environment_supervisor`. Map-based inspection now has two sampling
+orders; autonomous exploration and full-factory/multi-layout evaluation remain pending.
 
 Configure a working Python 3 interpreter in Webots. The baseline sensor controller
 uses the standard library and Webots' controller module; SLAM and localisation
