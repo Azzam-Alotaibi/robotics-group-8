@@ -4,6 +4,12 @@ Install `requirements.txt` into Webots' configured Python interpreter. The motor
 owner remains `robot_interface`; the robot remains Pioneer3dx with the existing
 wheel, camera and lidar geometry. No ROS setup is required.
 
+When a refreshed map disconnects an active frontier, exploration invalidates
+the old route and takes a fresh scan at that viewpoint once. Disconnected
+goals remain pending until a measured map reconnects their routes; exhausting
+reachable choices while any remain is an incomplete result, never a successful
+map of the smaller component. Recovery viewpoints are included in the summary.
+
 ## Run a mission
 
 The original factory world still starts in manual mode. E starts reachable-frontier
@@ -200,23 +206,40 @@ operation or successful resumption after yielding. Neither metric establishes
 successful robot navigation; mission completion and contacts are scored separately.
 
 When live and static inflation margins overlap at a doorway, the bounded escape
-prefix may cross both margins only through known-free cells, with nondecreasing
-clearance to mapped obstacles and observed live hits. It never crosses an actual
+prefix may cross both margins only through known-free cells. An existing static
+margin cannot worsen; an already statically clear robot can use any inflated-free
+passage without having to stay as far from the walls as its original position.
+Distance to observed live hits cannot decrease. It never crosses an actual
 hit cell, and the braking guard checks each movement. This is a way out of
 conservative margins, not permission to traverse occupied or unknown space.
 After three seconds of blockage, an available holding route takes priority over
 a short staging prefix. Staging uses the same arrival tolerance as navigation,
 so repeatedly turning toward an already-reached grid cell cannot indefinitely
 prevent yielding. Backoff budgets, sample requirements and failure timeouts remain.
-Increasing live inflation and selecting more distant holding points were both
+Increasing live inflation and extending the generic retreat distance were both
 tested without resolving the central blockage. Those experimental changes were
-rejected; the original inflation radius and bounded holding search are retained.
+rejected; the original inflation radius and local-search fallback are retained.
+The current holding search separately considers mapped open bays within 2 m,
+requiring at least 0.25 m additional static clearance and 0.35 m additional live
+separation, with a known-clear route of at most 3.2 m. Such a route has a 25 s
+budget; ordinary local retreats retain 15 s. `shelter_backoffs` records actual
+selection. This does not establish that a bay exists or resolves every deadlock.
+
+Inspection advances its route past a corrected pose's
+current cell. A pose correction off the active route triggers immediate
+replanning instead of waiting for the normal planning interval. Past waypoints
+are not steering targets, and the obstacle and sampling checks remain active.
 
 `--load-map PATH` is an experimental checkpoint restart. Outside the runner,
 the operator must restore the matching physical pose before using it. It does
 not magically localise a robot spawned elsewhere on the floor.
 
 ## Checks and evidence
+
+The [20 November recovery report](validation/2026-11-20-frontier-recovery/README.md)
+records final static regressions, an additional random seed, moving-cart
+failures, and the unsuccessful intermediate implementations. It distinguishes
+navigation completion from hotspot recall and full-factory certification.
 
 ```text
 python scripts/test_autonomy.py

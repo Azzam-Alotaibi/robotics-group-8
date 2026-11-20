@@ -25,6 +25,107 @@ from integration.recovery import ClearanceRecovery
 
 
 class AutonomyTests(unittest.TestCase):
+    def test_corrected_pose_follows_remaining_route_not_a_past_corner(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        data[7:10,7:10]=1
+        m=InspectionMission(GridMap(data,.2),(.9,.9,0))
+        path=([(4,y) for y in range(4,13)]+[(x,12) for x in range(5,13)]+
+              [(12,y) for y in range(11,3,-1)])
+        self.assertTrue(all(m.is_free(c) for c in path))
+        command=m.drive_path(path,(*m.xy((12,12)),-math.pi/2))
+        self.assertGreater(command[0],0.)
+        self.assertAlmostEqual(command[1],0.,places=7)
+        self.assertEqual(path[0],(12,11))
+
+    def test_off_route_pose_correction_replans_before_the_regular_timer(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        data[7:10,7:10]=1
+        m=InspectionMission(GridMap(data,.2),(.9,.9,0))
+        m.target=(12,4);m.remaining=[m.target]
+        m.path=[(x,4) for x in range(4,13)]
+        m.path_anchor=(4,4);m.last_plan=0.
+        command=m.update((*m.xy((12,12)),-math.pi/2),[],[],None,.1)
+        self.assertGreater(command[0],0.)
+        self.assertAlmostEqual(command[1],0.,places=7)
+        self.assertEqual(m.last_plan,.1)
+        self.assertFalse(m.samples)
+
+    def test_rescan_clears_pending_frontier_only_after_its_route_reconnects(self):
+        data=np.zeros((24,24));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        nav=InspectionMission(GridMap(data,.2),(1.3,2.1,0))
+        e=FrontierExplorer();e.state='exploring';e.disconnected_goals=[[3.7,2.1]]
+        def refresh(*args):e.navigator=nav;e.last_refresh=1.
+        with patch.object(e,'_refresh',side_effect=refresh),patch.object(e,'frontiers',return_value=[]):
+            e.update(None,[1.3,2.1,0],[],[],1.)
+        self.assertFalse(e.disconnected_goals)
+        self.assertEqual(e.state,'complete')
+        self.assertEqual(e.reason,'no_reachable_frontiers')
+
+    def test_live_escape_can_use_a_narrower_but_statically_clear_exit(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(2.1,2.1,0))
+        start=(10,10);hit=(11,10)
+        dynamic={(x,y) for x in range(8,15) for y in range(7,14)
+                 if math.dist((x,y),hit)<=2.1}
+        m.dynamic_hits={hit:10.}
+        path=m.escape_path(start,dynamic)
+        self.assertTrue(path)
+        self.assertTrue(all(m.is_free(c) for c in path))
+        self.assertNotIn(path[-1],dynamic)
+        self.assertTrue(any(m.clearance_map[y,x]<m.clearance_map[start[1],start[0]]
+                            for x,y in path))
+        distances=[math.dist(c,hit) for c in path]
+        self.assertEqual(distances,sorted(distances))
+
+    def test_yielding_prefers_a_mapped_open_bay_over_the_same_narrow_corridor(self):
+        data=np.ones((40,50));data[8:16,2:48]=0;data[15:37,14:36]=0
+        m=InspectionMission(GridMap(data,.1),(2.15,1.15,0))
+        start=m.cell((2.15,1.15));dynamic={(18,y) for y in range(8,16)}
+        path=m.holding_path(start,dynamic)
+        self.assertTrue(path)
+        end=path[-1]
+        self.assertGreater(m.xy(end)[1],1.6)
+        self.assertGreaterEqual(m.clearance_map[end[1],end[0]]-
+                                m.clearance_map[start[1],start[0]],.25)
+        self.assertTrue(all(m.is_free(p,dynamic) for p in path))
+        self.assertLessEqual(sum(math.dist(a,b)*.1 for a,b in zip(path,path[1:])),3.2)
+        self.assertFalse(m.samples)
+
+    def test_map_refresh_reselects_a_clear_but_disconnected_frontier(self):
+        data=np.zeros((24,24));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        data[:,12]=1
+        nav=InspectionMission(GridMap(data,.2),(1.3,2.1,0))
+        e=FrontierExplorer();e.state='exploring';e.target=np.array([3.7,2.1])
+        e.progress=0.
+        self.assertTrue(nav.is_free(nav.cell(e.target)))
+        self.assertFalse(nav.plan(nav.cell((1.3,2.1)),nav.cell(e.target),set()))
+        def refresh(*args):e.navigator=nav;e.last_refresh=1.
+        with patch.object(e,'_refresh',side_effect=refresh),patch.object(
+                e,'frontiers',return_value=[(0.,(8,10))]):
+            e.update(None,[1.3,2.1,0],[],[],1.)
+            self.assertEqual(e.state,'scanning')
+            self.assertEqual(e.disconnected_goals,[[3.7,2.1]])
+            e.swept=e.scan_sweep+.01
+            e.last_yaw=None
+            e.update(None,[1.3,2.1,0],[],[],2.)
+        self.assertEqual(e.invalidated_goals,1)
+        np.testing.assert_allclose(e.target,nav.xy((8,10)))
+        self.assertEqual(e.failed,[])
+        self.assertEqual(e.state,'exploring')
+
+    def test_disconnected_map_component_is_not_reported_as_finished_mapping(self):
+        data=np.zeros((24,24));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        data[:,12]=1
+        nav=InspectionMission(GridMap(data,.2),(1.3,2.1,0))
+        e=FrontierExplorer();e.state='exploring';e.target=np.array([3.7,2.1])
+        e.route_recovery_views=[[1.3,2.1]]
+        def refresh(*args):e.navigator=nav;e.last_refresh=1.
+        with patch.object(e,'_refresh',side_effect=refresh),patch.object(e,'frontiers',return_value=[]):
+            self.assertEqual(e.update(None,[1.3,2.1,0],[],[],1.),(0.,0.))
+        self.assertEqual(e.state,'incomplete')
+        self.assertEqual(e.reason,'disconnected_frontiers')
+        self.assertFalse(e.failed)
+
     def test_stalled_staging_prefix_cannot_starve_a_clear_yielding_route(self):
         data=np.zeros((24,24));data[[0,-1],:]=1;data[:,[0,-1]]=1
         m=InspectionMission(GridMap(data,.2),(1.1,1.1,0))

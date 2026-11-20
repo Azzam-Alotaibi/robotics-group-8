@@ -49,6 +49,8 @@ class FrontierExplorer:
         self.best = math.inf
         self.empty_checks = 0
         self.invalidated_goals = 0
+        self.disconnected_goals = []
+        self.route_recovery_views = []
 
     def cancel(self):
         self.state, self.reason = 'cancelled', 'manual_override'
@@ -147,12 +149,29 @@ class FrontierExplorer:
                 self.detail = str(error)
                 return 0., 0.
             self.path = []
-            if self.target is not None and not self.navigator.is_free(self.navigator.cell(self.target)):
+            self.disconnected_goals=[point for point in self.disconnected_goals
+                if not self.navigator.plan(self.navigator.cell(pose[:2]),
+                                           self.navigator.cell(point),set())]
+            if self.target is not None and not self.navigator.plan(
+                    self.navigator.cell(pose[:2]),self.navigator.cell(self.target),set()):
                 # New observations/graph corrections can invalidate an old
-                # viewpoint. Select a new clear viewpoint instead of waiting,
+                # route even if its endpoint remains clear. Select a new
+                # reachable viewpoint instead of waiting,
                 # then permanently blacklisting an otherwise reachable doorway.
+                disconnected=self.navigator.is_free(self.navigator.cell(self.target))
+                if disconnected and not any(math.dist(self.target,p)<.2 for p in self.disconnected_goals):
+                    self.disconnected_goals.append(self.target.tolist())
                 self.target = None
                 self.invalidated_goals += 1
+                if disconnected and not any(math.dist(pose[:2],p)<.3 for p in self.route_recovery_views):
+                    # A newly disconnected route needs an actual fresh view,
+                    # not a false completion of the smaller map component.
+                    self.route_recovery_views.append(list(map(float,pose[:2])))
+                    self.state,self.swept='scanning',0.
+                    self.sweep_yaw=self.sweep_low=self.sweep_high=0.
+                    self.best_sweep,self.scan_last_progress=0.,now
+                    self.scan_started=now
+                    return 0.,0.
         nav = self.navigator
         if self.target is None:
             choices = self.frontiers(pose)
@@ -166,6 +185,9 @@ class FrontierExplorer:
                     break
             if self.target is None:
                 self.empty_checks += 1
+                if self.disconnected_goals:
+                    self.state,self.reason='incomplete','disconnected_frontiers'
+                    return 0.,0.
                 self.state = 'complete'
                 self.reason = ('no_reachable_frontiers' if not self.failed else
                                'unresolved_frontiers')
@@ -194,7 +216,7 @@ class FrontierExplorer:
             # obstacle from an incorrect scan alignment. The independent
             # braking guard still checks this slow turn on every time step.
             return 0., .5*self.angular_speed*self.scan_direction
-        while len(self.path)>1 and math.dist(pose[:2], nav.xy(self.path[0])) < nav.arrival_radius:
+        while len(self.path)>1 and math.dist(pose[:2],nav.xy(self.path[0]))<nav.arrival_radius:
             self.path.pop(0)
         remaining = math.dist(pose[:2],nav.xy(self.path[0])) + sum(
             math.dist(a,b)*nav.grid.resolution for a,b in zip(self.path,self.path[1:]))
@@ -214,6 +236,8 @@ class FrontierExplorer:
                 'detail':getattr(self,'detail',None),
                 'failed_frontiers':self.failed, 'elapsed_s':0. if self.started is None else now-self.started,
                 'invalidated_goals':self.invalidated_goals,
+                'disconnected_goals':self.disconnected_goals,
+                'route_recovery_viewpoints':self.route_recovery_views,
                 'partial_scan_viewpoints':self.partial_views,
                 'partial_scans':self.partial_scans,
                 'scope':'reachable observed component; closed or unreachable rooms are not certified explored'}

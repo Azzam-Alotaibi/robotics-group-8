@@ -41,6 +41,8 @@ class InspectionMission:
         self.backoffs_since_sample=0
         self.holding_cell=None
         self.holding_started=None
+        self.holding_budget=15.
+        self.shelter_backoffs=0
         self.hold_until=None
         self.arrived_since=None
         self.strategy = strategy
@@ -75,6 +77,7 @@ class InspectionMission:
         self.state = 'inspecting'
         self.target = None
         self.path = []
+        self.path_anchor = None
         self.dynamic = {}
         self.blocked_since = None
         self.readings = []
@@ -125,8 +128,9 @@ class InspectionMission:
     def escape_path(self,start,dynamic):
         """Exit a known-free inflation margin within 0.6 m, without relocation.
 
-        Each actual prefix step is cardinal, known free and does not decrease
-        clearance to occupied/unknown cells. The driving guard remains active.
+        Each actual prefix step is cardinal and known free. An initial static
+        margin cannot get worse; an already statically clear start may use any
+        inflated-free passage. The driving guard remains active.
         No unknown cells or synthetic free cells are introduced.
         """
         x,y=start
@@ -135,9 +139,10 @@ class InspectionMission:
         if self.is_free(start,dynamic):return [start]
         # At a doorway both inflation margins can cover the current cell.
         # Requiring the first step to leave either entire margin deadlocks
-        # an otherwise clear exit. Require nondecreasing clearance to BOTH
-        # measured hits and mapped obstacles throughout the bounded prefix.
+        # an otherwise clear exit. Move away from measured hits, without
+        # worsening an existing static margin or entering a new one.
         live_margin=start in dynamic
+        static_margin=not self.is_free(start)
         if live_margin and not self.dynamic_hits:return []
         distance=lambda cell:min((math.dist(cell,p) for p in self.dynamic_hits),default=math.inf)
         queue=deque([[start]]);seen={start}
@@ -150,7 +155,10 @@ class InspectionMission:
                 if dest in dynamic and not live_margin:continue
                 if dest in self.dynamic_hits:continue
                 if not self.grid.free[yy,xx] or math.dist(dest,start)*self.grid.resolution>.6+1e-9:continue
-                if self.clearance_map[yy,xx]+1e-9<self.clearance_map[y,x]:continue
+                if static_margin:
+                    if self.clearance_map[yy,xx]+1e-9<self.clearance_map[y,x]:continue
+                elif not self.is_free(dest):
+                    continue
                 if live_margin and distance(dest)+1e-9<distance((x,y)):continue
                 candidate=path+[dest]
                 if self.is_free(dest,dynamic):return candidate
@@ -248,6 +256,24 @@ class InspectionMission:
         # Do not retreat from a distant moving obstacle: approach a clear
         # staging point first, so a short opening can actually be used.
         if initial>.35:return []
+        # Prefer a mapped passing bay or open room over backing repeatedly
+        # along the same narrow corridor. No actor route or truth is used.
+        initial_static=self.clearance_map[start[1],start[0]]
+        pocket_radius=math.ceil(2./self.grid.resolution)
+        pockets=[]
+        for dy in range(-pocket_radius,pocket_radius+1):
+            for dx in range(-pocket_radius,pocket_radius+1):
+                cell=(start[0]+dx,start[1]+dy)
+                distance=math.hypot(dx,dy)*self.grid.resolution
+                if not .4<=distance<=2.+1e-9 or not self.is_free(cell,dynamic):continue
+                static_gain=self.clearance_map[cell[1],cell[0]]-initial_static
+                live_gain=separation(cell)-initial
+                if static_gain>=.25 and live_gain>=.35:
+                    pockets.append((.1*distance-2*static_gain-.5*live_gain,cell))
+        for _,cell in sorted(pockets):
+            path=self.plan(start,cell,dynamic)
+            length=sum(math.dist(a,b)*self.grid.resolution for a,b in zip(path,path[1:]))
+            if path and length<=3.2:return path
         radius=math.ceil(.8/self.grid.resolution)
         choices=[]
         for dy in range(-radius,radius+1):
@@ -262,9 +288,18 @@ class InspectionMission:
             if path and (len(path)-1)*self.grid.resolution<=1.2:return path
         return []
 
-    def drive_path(self,path,pose):
-        while len(path)>1 and math.dist(pose[:2],self.xy(path[0]))<self.arrival_radius:
+    def advance_path(self,path,pose):
+        """Project a corrected pose onto its route without chasing past cells."""
+        current=self.cell(pose[:2])
+        if current in path:
+            del path[:path.index(current)]
+            self.path_anchor=current
+        while len(path)>1 and (path[0]==current or
+                math.dist(pose[:2],self.xy(path[0]))<self.arrival_radius):
             path.pop(0)
+
+    def drive_path(self,path,pose):
+        self.advance_path(path,pose)
         point=self.waypoint(path,pose,set(self.dynamic))
         error=math.atan2(point[1]-pose[1],point[0]-pose[0])-pose[2]
         error=math.atan2(math.sin(error),math.cos(error))
@@ -292,7 +327,7 @@ class InspectionMission:
                 self.progress_time,self.best_distance=now,math.inf
             else:
                 path=self.plan(self.cell(pose[:2]),self.holding_cell,set(self.dynamic))
-                if path and now-self.holding_started<15.:return self.drive_path(path,pose)
+                if path and now-self.holding_started<self.holding_budget:return self.drive_path(path,pose)
                 self.holding_cell=None
         if self.target is None:
             if self.remaining:
@@ -338,8 +373,10 @@ class InspectionMission:
             self.arrived_since=None
             self.readings,self.reading_positions=[],[]
         current = self.cell(pose[:2])
-        if not self.path or now-self.last_plan > .5:
+        if (not self.path or now-self.last_plan > .5 or
+                (current!=self.path_anchor and current not in self.path)):
             self.path = self.plan(current,self.target,set(self.dynamic))
+            self.path_anchor=current
             self.last_plan = now
         if not self.path:
             static_path=self.plan(current,self.target,set())
@@ -353,6 +390,7 @@ class InspectionMission:
                     candidate_path=self.plan(current,alternative,set(self.dynamic))
                     if candidate_path:
                         self.target,self.path=alternative,candidate_path
+                        self.path_anchor=current
                         self.target_deferrals+=1
                         self.blocked_since=None
                         self.progress_time,self.best_distance=now,math.inf
@@ -370,6 +408,10 @@ class InspectionMission:
                 retreat=self.holding_path(current,set(self.dynamic))
                 if retreat:
                     self.holding_cell=retreat[-1]
+                    shelter=(self.clearance_map[self.holding_cell[1],self.holding_cell[0]]
+                             -self.clearance_map[current[1],current[0]]>=.25)
+                    self.holding_budget=25. if shelter else 15.
+                    self.shelter_backoffs+=int(shelter)
                     self.holding_started=now
                     self.hold_until=None
                     self.backoffs+=1
@@ -398,8 +440,7 @@ class InspectionMission:
             # Waiting for an obstacle is not a navigation-progress failure.
             self.progress_time,self.best_distance=now,math.inf
         self.blocked_since = None
-        while len(self.path)>1 and math.dist(pose[:2],self.xy(self.path[0])) < self.arrival_radius:
-            self.path.pop(0)
+        self.advance_path(self.path,pose)
         # A legitimate detour can initially move away from the destination.
         # Measure progress along the planned route rather than Euclidean goal
         # distance, which previously timed out a moving robot around partitions.
@@ -426,6 +467,7 @@ class InspectionMission:
                 'visited':len(self.samples),'remaining':len(self.remaining),
                 'target_deferrals':self.target_deferrals,
                 'dynamic_backoffs':self.backoffs,
+                'shelter_backoffs':self.shelter_backoffs,
                 'samples':self.samples,'hotspots':self.hotspots,
                 'distance_estimated_m':self.distance,
                 'elapsed_s':0 if self.started is None else now-self.started,
