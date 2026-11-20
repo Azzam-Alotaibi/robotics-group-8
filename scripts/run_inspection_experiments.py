@@ -134,7 +134,7 @@ while r.step(ts)!=-1:
 
 
 def project(destination, world, field, noise, mapping, limit, speed=.12, spacing=.8,map_resolution=None,
-            snap=False, refine=0):
+            snap=False, refine=0, en_route=False):
     destination.mkdir(parents=True,exist_ok=False)
     for sub in ('integration','slam','localisation','perception','simulated_sensors','temperature_mapping','config'):
         shutil.copytree(ROOT/sub,destination/sub,ignore=shutil.ignore_patterns('__pycache__'))
@@ -167,6 +167,7 @@ except BaseException:
     settings['inspection']['spacing_m']=spacing
     settings['inspection']['snap_margin']=snap
     settings['inspection']['refine_rounds']=refine
+    settings['inspection']['en_route_readings']=en_route
     # sensor spec only, so the robot's map weights readings right; no hotspot data
     settings['inspection']['reading_sd_c']=field['sensor_noise_c']
     (destination/'config/inspection.json').write_text(json.dumps(settings))
@@ -219,7 +220,7 @@ def run_pair(args, layout, seed):
         text='\n'.join(line for line in text.split('\n')
                        if not line.startswith('DEF DYNAMIC_OBSTACLE '))
     project(mapping,text,field,noise,True,args.limit,args.speed,args.spacing,args.map_resolution,
-            args.snap,args.refine)
+            args.snap,args.refine,args.en_route)
     mapping_ok=launch(mapping,args.webots,args.port,args.wall_timeout)
     handoff=latest(mapping/'logs','slam_*/handoff.json')
     results=[]
@@ -244,7 +245,7 @@ def run_pair(args, layout, seed):
                           'rotation '+' '.join(map(str,physical['rotation'])))
         text=text.replace('ROBOT_ARGUMENTS',f'"--rooms" "--auto" "--strategy" "{strategy}" "--load-map" "{map_directory.as_posix()}"')
         project(dest,text,field,noise,False,args.limit,args.speed,args.spacing,args.map_resolution,
-                args.snap,args.refine)
+                args.snap,args.refine,args.en_route)
         launch(dest,args.webots,args.port,args.wall_timeout)
         path=latest(dest/'logs','inspection_*.json')
         if path is None:
@@ -301,6 +302,8 @@ def main():
                         help='Move grid points that fall in the wall margin to the nearest reachable cell')
     parser.add_argument('--refine',type=int,default=0,
                         help='Rounds of extra points where the temperature map suggests an unconfirmed hotspot')
+    parser.add_argument('--en-route',action='store_true',
+                        help='Keep temperature readings taken while driving, for the map and refinement')
     parser.add_argument('--map-resolution',type=float,choices=(.05,.1,.2),default=None,
                         help='Explicit occupancy and histogram spatial resolution; default uses config')
     args=parser.parse_args()
@@ -340,6 +343,7 @@ def main():
             'noise':args.noise,'dynamic':args.dynamic,'speed_m_s':args.speed,
             'cart_route_y_m':args.cart_y if args.dynamic else None,
             'spacing_m':args.spacing,'snap_margin':args.snap,'refine_rounds':args.refine,
+            'en_route_readings':args.en_route,
             'source_fingerprint':fingerprint,
             'map_resolution_m':args.map_resolution or json.loads((ROOT/'config/inspection.json').read_text())['map_resolution_m'],
             'runtime_implementation_fingerprint':runtime_fingerprint,

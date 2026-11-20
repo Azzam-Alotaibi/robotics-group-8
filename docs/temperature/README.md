@@ -93,12 +93,14 @@ in `integration/metrics.py`. Three ways of sampling:
 
 - grid: those points as they are
 - snap: also, for each grid point on open floor inside the wall margin, the
-  nearest reachable cell within half a stride, unless a point is already close
+  nearest reachable cell within half a stride, preferring one whose eight
+  neighbours are reachable too (off the very edge of the margin), unless a
+  point is already close
 - refine: snap, then up to 3 rounds of extra points
   (`temperature_mapping/refine.py`): for each region where the map says a
   hotspot may be (mean + 2 sd at or above 25 C, mean at least 1 C above
   ambient) with no confirmed point within 0.35 m, one point at its hottest
-  reachable cell
+  reachable cell, cells the samples cover first and off the margin edge if possible
 
 Layouts 0 to 2, 100 random map origins each:
 
@@ -106,14 +108,17 @@ Layouts 0 to 2, 100 random map origins each:
 | --- | --- | --- | --- | --- |
 | 0.6 | grid | 28.3 | 0.958 | 0.960 |
 | 0.6 | snap | 43.9 | 1.000 | 1.000 |
-| 0.8 | grid | 15.9 | 0.923 | 0.932 |
-| 0.8 | snap | 33.4 | 1.000 | 1.000 |
-| 1.0 | grid | 9.9 | 0.777 | 0.800 |
-| 1.0 | snap | 21.2 | 0.953 | 1.000 |
-| 1.0 | refine | 21.3 | 1.000 | 1.000 |
-| 1.2 | grid | 7.1 | 0.637 | 0.653 |
-| 1.2 | snap | 15.3 | 0.863 | 0.925 |
-| 1.2 | refine | 15.6 | 0.988 | 0.997 |
+| 0.8 | grid | 15.7 | 0.915 | 0.923 |
+| 0.8 | snap | 32.0 | 1.000 | 1.000 |
+| 1.0 | grid | 10.3 | 0.792 | 0.807 |
+| 1.0 | snap | 20.3 | 0.958 | 0.993 |
+| 1.0 | refine | 20.4 | 0.998 | 0.998 |
+| 1.2 | grid | 6.9 | 0.608 | 0.635 |
+| 1.2 | snap | 14.3 | 0.927 | 0.975 |
+| 1.2 | refine | 14.5 | 0.995 | 0.998 |
+
+The grid rows move by up to 0.03 between runs of the study with different
+random streams, which is about the Monte Carlo spread at 300 runs.
 
 Even at 0.6 m the grid misses 4% of the hotspots. Most of it is layout 2,
 where a partition runs through the first hotspot: the wall margin takes out
@@ -126,13 +131,19 @@ built from the known walls, not from SLAM, so it has no mapping errors.
 
 ## In the inspection mission
 
-`integration/inspection.py` has three options, all off by default so the
+`integration/inspection.py` has these options, all off by default so the
 existing runs are unchanged:
 
 - `snap_margin`: also sample the nearest reachable cell for each grid point
   that falls on open floor inside the wall margin (the "snap" above)
 - `refine_rounds`: after the grid, up to this many rounds of extra points
   from the temperature map (the "refine" above)
+- `en_route_readings`: keep a temperature reading every `en_route_spacing_m`
+  (0.2 m) while driving between points. They go into the temperature map and
+  so into refinement, but a hotspot still counts as confirmed only from the
+  three readings at a stop. Without them, a hotspot with no warm stop nearby
+  leaves refinement nothing to go on; in the first Webots runs refinement was
+  never triggered for that reason.
 - `reading_sd_c`: sensor sd per reading, used by the map
 - `extra_point_budget_s` (90 s): how long the robot may try to reach a
   snapped or refinement point before dropping it. The map can show free floor
@@ -144,13 +155,14 @@ existing runs are unchanged:
 The same candidate points are used for both strategies, and refinement works
 the same way for both, so uniform and adaptive stay comparable. Samples taken
 at refinement points have `"refinement": true`. The mission summary also
-lists `snapped_cells`, `refinement_cells`, `abandoned_cells` and `map_hotspots`, the hotspots in
-the temperature map of all samples (map frame).
+lists `snapped_cells`, `refinement_cells`, `abandoned_cells`,
+`en_route_readings` and `map_hotspots`, the hotspots in the temperature map
+of all readings (map frame).
 
-The experiment runner takes `--snap` and `--refine N`, for example
+The experiment runner takes `--snap`, `--refine N` and `--en-route`, for example
 
 ```
-python scripts/run_inspection_experiments.py --webots <webots> --output logs/exp_snap_refine --layouts 0 1 2 --seeds 5 --noise low --speed 0.25 --spacing 1.2 --snap --refine 3
+python scripts/run_inspection_experiments.py --webots <webots> --output logs/exp_snap_refine --layouts 0 1 2 --seeds 5 --noise low --speed 0.25 --spacing 1.2 --snap --refine 3 --en-route
 ```
 
 and passes the field's sensor noise to the mission as `reading_sd_c` (the
@@ -163,9 +175,28 @@ python3 tools/temperature_from_runs.py logs/experiments_static/results.json --pl
 ```
 
 Reads the `results.json` of `scripts/run_inspection_experiments.py`, builds a
-map from each run's samples and prints, per run, how many hot regions the
-inspection rule and the map find, with the map errors. `--plots` saves the
+map from each run's samples (and its en-route readings, if it kept them) and
+prints, per run, how many hot regions the inspection rule and the map find,
+with the map errors. `--plots` saves the
 true field next to the map for each run. Rows go to `results/temperature/runs.csv`.
+
+### First Webots runs at 1.2 m
+
+Layouts 0 and 1, seed 0, noise low, 0.25 m/s, both strategies, 8 hot regions
+per row (`results/temperature/webots_1.2_layouts01.csv`). Layout 2 is missing:
+its mapping run ended with `disconnected_frontiers`.
+
+| Sampling | Stops per run | Found by inspection rule | Found by map | Map peak error max (m) |
+| --- | --- | --- | --- | --- |
+| grid | 6-7 | 4/8 | 4/8 | 0.50-0.58 |
+| snap + refine 3 | 11-15 | 7/8 | 7/8 | 0.22-0.36 |
+
+These runs had the 90 s budget but not the en-route readings or the
+preference for cells off the margin edge. The gain came from snapping alone:
+refinement found nothing to do. Points dropped as unreachable were the one
+under the shelf in every run, and in layout 1, with its partition, 2 to 4
+more. One seed and two layouts are too few to call this a result; the full
+comparison is 3 layouts x 5 seeds.
 
 ## Limitations
 

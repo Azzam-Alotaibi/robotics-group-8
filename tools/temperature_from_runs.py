@@ -47,14 +47,19 @@ def runs(results):
 def score(policy, plot_dir=None, name=""):
     world = to_world([s["position_m"] for s in policy["samples"]])
     samples = [dict(s, position_m=p.tolist()) for s, p in zip(policy["samples"], world)]
-    hm = build_heat_map(samples, BOUNDS, 0.1, COMPACT["sensor_noise_c"])
+    # readings taken while driving, if the run kept them, go into the map too;
+    # the inspection rule still only counts the stops
+    en_route = policy.get("en_route_readings") or []
+    moving = [dict(r, position_m=p.tolist()) for r, p in
+              zip(en_route, to_world([r["position_m"] for r in en_route]))] if en_route else []
+    hm = build_heat_map(samples + moving, BOUNDS, 0.1, COMPACT["sensor_noise_c"])
     m = evaluate_map(hm, COMPACT, tolerance=MAP_TOLERANCE)
     regions = true_hot_regions(COMPACT, hm.xs, hm.ys)
     confirmed = np.array([p for s, p in zip(samples, world) if s["confirmed_above_threshold"]]).reshape(-1, 2)
     rule_found = sum(min_distance(r["cells_xy"], confirmed) <= CONFIRM_TOLERANCE for r in regions)
     if plot_dir:
         plot(hm, world, confirmed, os.path.join(plot_dir, name + ".png"))
-    return {"samples": len(samples), "regions": len(regions), "rule_found": rule_found,
+    return {"samples": len(samples), "en_route": len(moving), "regions": len(regions), "rule_found": rule_found,
             "map_found": m["matched"], "map_false_pos": m["false_positives"],
             "peak_err_max_m": max(m["peak_errors_m"], default=None),
             "rmse_near_hotspots_c": m["rmse_near_hotspots_c"], "hot_area_iou": m["hot_area_iou"]}
@@ -99,13 +104,14 @@ def main():
         os.makedirs(args.plots, exist_ok=True)
 
     rows = []
-    print("spacing  sampling     layout  seed  strategy  samples  rule found  map found  map false pos  "
+    print("spacing  sampling            layout  seed  strategy  samples  rule found  map found  map false pos  "
           "peak err max m  rmse near C  hot IoU")
     for path in args.results:
         results = json.load(open(path))
         # older results have no snap or refine settings: plain grid
         sampling = ("snap" if results.get("snap_margin") else "grid") + (
-            f"+refine{results['refine_rounds']}" if results.get("refine_rounds") else "")
+            f"+refine{results['refine_rounds']}" if results.get("refine_rounds") else "") + (
+            "+moving" if results.get("en_route_readings") else "")
         for pair, policy in runs(results):
             name = f"s{results['spacing_m']}_{sampling}_l{pair['layout']}_seed{pair['seed']}_{policy['strategy']}"
             r = score(policy, args.plots, name)
@@ -114,7 +120,7 @@ def main():
                    "refinement_samples": sum(bool(s.get("refinement")) for s in policy["samples"]), **r}
             rows.append(row)
             pk = "-" if r["peak_err_max_m"] is None else f"{r['peak_err_max_m']:.2f}"
-            print(f"{row['spacing_m']:7.2f}  {sampling:<11}  {row['layout']:6d}  {row['seed']:4d}  {row['strategy']:<8}  "
+            print(f"{row['spacing_m']:7.2f}  {sampling:<18}  {row['layout']:6d}  {row['seed']:4d}  {row['strategy']:<8}  "
                   f"{r['samples']:7d}  {r['rule_found']:4d} / {r['regions']}  {r['map_found']:5d} / {r['regions']}  "
                   f"{r['map_false_pos']:13d}  {pk:>14}  {r['rmse_near_hotspots_c']:11.2f}  {r['hot_area_iou']:7.2f}")
     if not rows:
