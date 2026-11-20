@@ -115,6 +115,10 @@ class RobotMap:
         c, r = np.floor((np.asarray(xy) - self.origin) / CELL).astype(int)
         return int(r), int(c)
 
+    def can_reach_comfortably(self, x, y):
+        r, c = self.cell((x, y))
+        return self.comfortable(r, c)
+
     def can_reach(self, x, y):
         r, c = self.cell((x, y))
         return 0 <= r < self.reachable.shape[0] and 0 <= c < self.reachable.shape[1] and bool(self.reachable[r, c])
@@ -135,15 +139,23 @@ class RobotMap:
             chosen = [self.cell(SPAWN)]   # inspection.py falls back to the start too
         return np.array([(self.cx[c], self.cy[r]) for r, c in chosen]).reshape(-1, 2)
 
+    def comfortable(self, r, c):
+        """Reachable with all eight neighbours reachable, as in inspection.py."""
+        h, w = self.reachable.shape
+        return all(0 <= r + dr < h and 0 <= c + dc < w and self.reachable[r + dr, c + dc]
+                   for dr in (-1, 0, 1) for dc in (-1, 0, 1))
+
     def _nearest_reachable(self, r, c, reach):
+        # off the edge of the margin if there is one, else the nearest reachable
         best = None
+        h, w = self.reachable.shape
         for dr in range(-reach, reach + 1):
             for dc in range(-reach, reach + 1):
                 rr, cc = r + dr, c + dc
-                if 0 <= rr < self.reachable.shape[0] and 0 <= cc < self.reachable.shape[1] and self.reachable[rr, cc]:
-                    d = math.hypot(dr, dc)
-                    if best is None or d < best[0]:
-                        best = (d, (rr, cc))
+                if 0 <= rr < h and 0 <= cc < w and self.reachable[rr, cc]:
+                    key = (not self.comfortable(rr, cc), math.hypot(dr, dc))
+                    if best is None or key < best[0]:
+                        best = (key, (rr, cc))
         return None if best is None else best[1]
 
 
@@ -199,7 +211,9 @@ def run(layout, spacing, rng):
 
     # refine carries on from the snap points and their readings
     for _ in range(REFINE_ROUNDS):
-        extra = refinement_points(hm, pts, confirmed, COMPACT["threshold_c"], robot.can_reach)
+        # as inspection.py: off the edge of the margin if possible
+        extra = (refinement_points(hm, pts, confirmed, COMPACT["threshold_c"], robot.can_reach_comfortably)
+                 or refinement_points(hm, pts, confirmed, COMPACT["threshold_c"], robot.can_reach))
         if not extra:
             break
         extra = np.array(extra)
