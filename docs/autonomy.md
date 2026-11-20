@@ -225,6 +225,19 @@ separation, with a known-clear route of at most 3.2 m. Such a route has a 25 s
 budget; ordinary local retreats retain 15 s. `shelter_backoffs` records actual
 selection. This does not establish that a bay exists or resolves every deadlock.
 
+Side refuges may instead provide at least 0.8 m lateral displacement relative
+to the nearest observed live hit, without being wider than the current junction.
+They retain known-free A*, the 2 m search radius, 3.2 m route bound and live
+clearance gain. They may be selected after 0.5 s of a blocked route, before the
+obstacle closes the doorway. Ordinary longitudinal retreats retain their 3 s
+wait and 0.35 m proximity condition. `lateral_backoffs` counts side selections.
+At a holding point the robot stops for at least 3 s, then requires a live-clear
+route to the retained sampling target for 2 continuous seconds before departing.
+A persistently blocked route fails with `holding_route_timeout` after the
+configured dynamic waiting limit; samples are never fabricated or discarded.
+See the [lateral-refuge trials](validation/2026-11-20-lateral-refuges/README.md)
+for actual completion results and remaining failures.
+
 Inspection advances its route past a corrected pose's
 current cell. A pose correction off the active route triggers immediate
 replanning instead of waiting for the normal planning interval. Past waypoints

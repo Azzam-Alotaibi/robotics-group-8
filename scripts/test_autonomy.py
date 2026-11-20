@@ -25,6 +25,57 @@ from integration.recovery import ClearanceRecovery
 
 
 class AutonomyTests(unittest.TestCase):
+    def test_refuge_waits_for_a_sustained_measured_route_before_departing(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0))
+        m.target=(13,5);m.remaining=[m.target]
+        m.holding_cell=(5,5);m.hold_until=0.
+        m.dynamic={(9,y):100. for y in range(20)}
+        with patch.object(m,'observe_obstacles'):
+            self.assertEqual(m.update((1.1,1.1,0),[],[],20.,4.),(0.,0.))
+            self.assertIsNotNone(m.holding_cell)
+            m.dynamic={}
+            self.assertEqual(m.update((1.1,1.1,0),[],[],20.,5.),(0.,0.))
+            self.assertIsNotNone(m.holding_cell)
+            m.dynamic={(9,y):100. for y in range(20)}
+            self.assertEqual(m.update((1.1,1.1,0),[],[],20.,6.),(0.,0.))
+            m.dynamic={}
+            self.assertEqual(m.update((1.1,1.1,0),[],[],20.,6.5),(0.,0.))
+            self.assertEqual(m.update((1.1,1.1,0),[],[],20.,7.1),(0.,0.))
+            command=m.update((1.1,1.1,0),[],[],20.,8.6)
+        self.assertIsNone(m.holding_cell)
+        self.assertGreater(command[0],0.)
+        self.assertFalse(m.samples)
+
+    def test_permanently_blocked_refuge_has_a_failure_deadline(self):
+        data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        m=InspectionMission(GridMap(data,.2),(1.1,1.1,0))
+        m.target=(13,5);m.remaining=[m.target]
+        m.holding_cell=(5,5);m.hold_until=0.
+        m.dynamic={(9,y):100. for y in range(20)}
+        with patch.object(m,'observe_obstacles'):
+            self.assertEqual(m.update((1.1,1.1,0),[],[],20.,61.),(0.,0.))
+        self.assertEqual(m.state,'incomplete')
+        self.assertEqual(m.reason,'holding_route_timeout')
+        self.assertEqual(len(m.remaining),1)
+        self.assertFalse(m.samples)
+
+    def test_side_refuge_need_not_be_wider_than_the_blocked_junction(self):
+        data=np.ones((40,50));data[20:30,2:48]=0;data[6:30,20:30]=0
+        m=InspectionMission(GridMap(data,.1),(2.25,2.45,0))
+        start=m.cell((2.25,2.45));hit=(28,24)
+        dynamic={(x,y) for x in range(24,33) for y in range(20,29)
+                 if math.dist((x,y),hit)<=3.5}
+        m.dynamic_hits={hit:10.}
+        path=m.holding_path(start,dynamic)
+        self.assertTrue(path)
+        self.assertTrue(m.lateral_refuge(start,path[-1]))
+        self.assertLess(m.clearance_map[path[-1][1],path[-1][0]]-
+                        m.clearance_map[start[1],start[0]],.25)
+        self.assertTrue(all(m.is_free(c,dynamic) for c in path))
+        self.assertFalse(m.samples)
+        self.assertFalse(m.lateral_refuge(start,(22,2)))
+
     def test_corrected_pose_follows_remaining_route_not_a_past_corner(self):
         data=np.zeros((20,20));data[[0,-1],:]=1;data[:,[0,-1]]=1
         data[7:10,7:10]=1

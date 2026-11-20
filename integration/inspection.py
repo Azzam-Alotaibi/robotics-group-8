@@ -43,7 +43,9 @@ class InspectionMission:
         self.holding_started=None
         self.holding_budget=15.
         self.shelter_backoffs=0
+        self.lateral_backoffs=0
         self.hold_until=None
+        self.holding_clear_since=None
         self.arrived_since=None
         self.strategy = strategy
         self.threshold = threshold_c
@@ -243,6 +245,17 @@ class InspectionMission:
             point = candidate
         return point
 
+    def lateral_refuge(self, start, dest):
+        """Require side clearance relative to the nearest observed live hit."""
+        if not self.dynamic_hits:return False
+        hit=min(self.dynamic_hits,key=lambda cell:math.dist(start,cell))
+        bx,by=hit[0]-start[0],hit[1]-start[1]
+        length=math.hypot(bx,by)
+        if length==0:return False
+        dx,dy=dest[0]-start[0],dest[1]-start[1]
+        lateral=abs(bx*dy-by*dx)/length*self.grid.resolution
+        return lateral>=.8 and self.is_free(dest)
+
     def holding_path(self, start, dynamic):
         """Find a nearby clear waiting place farther from observed obstacles.
 
@@ -253,9 +266,8 @@ class InspectionMission:
         if not dynamic:return []
         separation=lambda cell:min(math.dist(cell,p) for p in dynamic)*self.grid.resolution
         initial=separation(start)
-        # Do not retreat from a distant moving obstacle: approach a clear
-        # staging point first, so a short opening can actually be used.
-        if initial>.35:return []
+        # A side refuge must be entered before the obstacle's inflated hits
+        # close its doorway. Ordinary longitudinal retreats remain local.
         # Prefer a mapped passing bay or open room over backing repeatedly
         # along the same narrow corridor. No actor route or truth is used.
         initial_static=self.clearance_map[start[1],start[0]]
@@ -268,12 +280,17 @@ class InspectionMission:
                 if not .4<=distance<=2.+1e-9 or not self.is_free(cell,dynamic):continue
                 static_gain=self.clearance_map[cell[1],cell[0]]-initial_static
                 live_gain=separation(cell)-initial
-                if static_gain>=.25 and live_gain>=.35:
-                    pockets.append((.1*distance-2*static_gain-.5*live_gain,cell))
+                lateral=self.lateral_refuge(start,cell)
+                if (lateral or (initial<=.35 and static_gain>=.25)) and live_gain>=.35:
+                    # A safe side room need not be wider than the doorway
+                    # where we stopped. Moving sideways lets a following
+                    # obstacle pass instead of repeatedly retreating ahead.
+                    pockets.append((.1*distance-2*static_gain-.5*live_gain-int(lateral),cell))
         for _,cell in sorted(pockets):
             path=self.plan(start,cell,dynamic)
             length=sum(math.dist(a,b)*self.grid.resolution for a,b in zip(path,path[1:]))
             if path and length<=3.2:return path
+        if initial>.35:return []
         radius=math.ceil(.8/self.grid.resolution)
         choices=[]
         for dy in range(-radius,radius+1):
@@ -322,7 +339,17 @@ class InspectionMission:
             if math.dist(pose[:2],self.xy(self.holding_cell))<self.arrival_radius:
                 if self.hold_until is None:self.hold_until=now+3.
                 if now<self.hold_until:return 0.,0.
+                route=self.plan(self.cell(pose[:2]),self.target,set(self.dynamic))
+                if not route:
+                    self.holding_clear_since=None
+                elif self.holding_clear_since is None:
+                    self.holding_clear_since=now
+                if self.holding_clear_since is None or now-self.holding_clear_since<2.:
+                    if now-self.hold_until>self.dynamic_wait:
+                        self.state,self.reason='incomplete','holding_route_timeout'
+                    return 0.,0.
                 self.holding_cell,self.hold_until=None,None
+                self.holding_clear_since=None
                 self.blocked_since=None
                 self.progress_time,self.best_distance=now,math.inf
             else:
@@ -400,20 +427,23 @@ class InspectionMission:
                     choices.remove(alternative)
             if self.blocked_since is None:
                 self.blocked_since = now
-            if (static_path and now-self.blocked_since>3.
+            if (static_path and now-self.blocked_since>.5
                   and self.backoffs_since_sample<self.max_backoffs):
                 # A short staging prefix can end at the current grid cell.
                 # Do not keep rotating towards that cell ahead of a needed
                 # yielding retreat: it prevents both actors from making room.
                 retreat=self.holding_path(current,set(self.dynamic))
-                if retreat:
+                if retreat and (self.lateral_refuge(current,retreat[-1]) or now-self.blocked_since>3.):
                     self.holding_cell=retreat[-1]
                     shelter=(self.clearance_map[self.holding_cell[1],self.holding_cell[0]]
                              -self.clearance_map[current[1],current[0]]>=.25)
-                    self.holding_budget=25. if shelter else 15.
+                    lateral=self.lateral_refuge(current,self.holding_cell)
+                    self.holding_budget=25. if shelter or lateral else 15.
                     self.shelter_backoffs+=int(shelter)
+                    self.lateral_backoffs+=int(lateral)
                     self.holding_started=now
                     self.hold_until=None
+                    self.holding_clear_since=None
                     self.backoffs+=1
                     self.backoffs_since_sample+=1
                     return self.drive_path(retreat,pose)
@@ -468,6 +498,7 @@ class InspectionMission:
                 'target_deferrals':self.target_deferrals,
                 'dynamic_backoffs':self.backoffs,
                 'shelter_backoffs':self.shelter_backoffs,
+                'lateral_backoffs':self.lateral_backoffs,
                 'samples':self.samples,'hotspots':self.hotspots,
                 'distance_estimated_m':self.distance,
                 'elapsed_s':0 if self.started is None else now-self.started,
