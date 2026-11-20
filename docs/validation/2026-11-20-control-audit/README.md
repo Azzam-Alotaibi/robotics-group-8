@@ -1,7 +1,10 @@
 # Inspection control and localisation audit
 
-Closed-loop acceptance is still being evaluated. Component checks alone do not
-establish completion of dynamic avoidance or the whole-factory mission.
+The final runtime passed **16 of 16 compact Webots inspection missions**:
+all retained samples completed, independent physical return below 0.35 m, and
+zero recorded mapping/inspection contacts. These use eight paired mapping
+checkpoints, not sixteen independent mapping runs. Whole-factory acceptance
+and the full research evaluation remain incomplete.
 
 ## Component verification
 
@@ -80,16 +83,69 @@ mapping plus inspection contacts. A completed run with contacts is retained as
 a failure of this acceptance criterion. Ground truth is used by the observer
 for evaluation and paired physical checkpoint restoration only.
 
-Final-source trials and their complete raw outcomes will be linked here after
-the running acceptance checks finish. Intermediate and interrupted trials must
-remain distinguished from final-source results. Source/runtime manifests record
-the implementation used by each trial; they are not interchangeable.
+### Final runtime results
+
+| Suite | Layouts / seed | Spacing | Accepted policy runs | Samples per policy | Maximum physical return error | Contacts |
+| --- | --- | --- | ---: | --- | ---: | ---: |
+| [Static](route_priority_static/results.json) | 0, 1, 2 / 0 | 1.2 m | 6 / 6 | 7, 4, 5 | 0.1160 m | 0 |
+| [Central moving cart](route_priority_cart/results.json) | 1, 0, 2 / 0 | 1.2 m | 6 / 6 | 4, 7, 5 | 0.1868 m | 0 |
+| [Dense moving cart](route_priority_dense/results.json) | 0, 2 / 1 | 0.8 m | 4 / 4 | 17, 10 | 0.3000 m | 0 |
+
+Each pair uses identical candidate cells and the same saved physical mapping
+checkpoint for uniform and adaptive inspection. The final configuration uses
+low sensor noise, a 0.25 m/s inspection speed limit, and 0.2 m map resolution.
+Dynamic trials keep the cart's central y = -1.5 m lane; observed cart patrol
+and drive tracking passed for every final dynamic run. Its motion was not
+inferred merely from issued commands. The physical return threshold was not
+relaxed. Actual controller completion times, including long waits and detours,
+remain in the raw outcomes and CSV exports.
+
+[`trace-verification.json`](trace-verification.json) independently recomputes
+the physical return errors and contact totals from the retained truth traces.
+Run `python scripts/verify_control_audit.py` to reproduce that consistency
+check. All sixteen records have `accepted: true`, with 118 completed sample
+locations in total. Each final suite also includes `summary.json`, `results.csv`,
+`results.png`, the learned maps, sensor metadata, truth and estimate traces.
+
+[`trial-index.json`](trial-index.json) compares normalised runtime files and
+inspection configurations with each frozen source snapshot. Only the three
+`route_priority_*` suites match the final runtime and configuration. The index
+retains 52 trial directories, and [`outcomes.csv`](outcomes.csv) retains 190
+reported policy outcomes across intermediate and final versions. Interrupted
+trials and partial inspection records are explicitly labelled. Older accepted
+runs are not pooled with the sixteen final-runtime results; older failures,
+including a rear-corner contact and return timeouts, remain visible. Manifest
+hashes identify earlier experimental snapshots; they do not make their code
+interchangeable with the delivered version.
 
 Map-resolution comparisons retain the physical scene, actor route, robot speed
 and noise settings. A finer map can change candidate count and exploration
 history. These trials must not be pooled with 0.2 m trials as identical tasks.
 The delivered configurations still use a 0.2 m map; the runner now exposes an
 explicit `--map-resolution` option for reproducible comparisons.
+
+## Reproduction
+
+Use the Python environment containing `requirements.txt` dependencies. The
+following commands start isolated Webots projects and freeze their source once
+per suite. Each output directory must be new. Replace the Webots executable path
+for another installation. The dynamic commands retain the central cart lane
+at y = -1.5 m, low sensor noise and the 0.2 m production map resolution.
+
+```powershell
+python scripts/test_autonomy.py
+python scripts/test_integration.py
+python scripts/test_localisation.py
+python scripts/validate_factory_integration.py
+python scripts/run_inspection_experiments.py --webots D:/Webots/msys64/mingw64/bin/webots.exe --output ../audit-static --layouts 0 1 2 --seeds 1 --noise low --limit 900 --wall-timeout 1200 --speed .25 --spacing 1.2 --port 1528
+python scripts/run_inspection_experiments.py --webots D:/Webots/msys64/mingw64/bin/webots.exe --output ../audit-cart --layouts 1 0 2 --seeds 1 --dynamic --noise low --limit 900 --wall-timeout 1800 --speed .25 --spacing 1.2 --port 1526
+python scripts/run_inspection_experiments.py --webots D:/Webots/msys64/mingw64/bin/webots.exe --output ../audit-dense --layouts 0 2 --seeds 1 --seed-start 1 --dynamic --noise low --limit 1200 --wall-timeout 1800 --speed .25 --spacing .8 --port 1530
+python scripts/report_inspection_experiments.py ../audit-static/results.json
+```
+
+The report tool retains failed outcomes. The compact fixture is an integration
+stress test; its candidate spacing and limited seed counts do not replace the
+proposal's full research evaluation.
 
 ## Whole-factory observation and remaining scope
 
@@ -104,3 +160,30 @@ The full three-layout/five-seed paired evaluation and end-to-end whole-factory
 acceptance are not complete. Hotspot recall remains a separate metric from
 navigation completion. Coarse candidate spacing can miss a true hotspot, so
 successful return cannot by itself support a detection-efficiency claim.
+
+## Teammate temperature branch check
+
+The unmerged `kaiyu/temperature-map` branch at `6858d2a` was extracted into an
+isolated review directory. Its temperature-map test script completed with zero
+failures; the output and exact revision are in
+[`temperature-branch-check.json`](temperature-branch-check.json). It was not
+merged into the controller under closed-loop acceptance here.
+
+Its existing `tools/temperature_from_runs.py` was also run unchanged on the six
+final static missions and four dense dynamic missions. The inputs contain the
+actual inspection samples. Results are retained in
+[`temperature-offline.csv`](temperature-offline.csv) and
+[`temperature-offline-plots/`](temperature-offline-plots/).
+
+On these recordings, the 1.2 m runs found 2 of 12 whole-field hot regions by the
+inspection rule and 1 of 12 by the fitted map, with one map false positive.
+Both methods found 6 of 8 in the 0.8 m runs. Interpolation alone did not recover
+the missed coverage. The teammate evaluator uses whole-field regions and its
+own matching tolerances; these figures must not replace the main runner's
+accessible-region recall or be pooled as identical metrics. These are offline
+diagnostics, not a closed-loop refinement or strategy-efficiency result.
+
+The teammate's snapping/refinement study uses known fixture walls. Transferring
+those methods to the learned map, preserving identical candidates for both
+policies, and evaluating any additional measurements still requires integration
+and physical testing. No such benefit is claimed from this audit.

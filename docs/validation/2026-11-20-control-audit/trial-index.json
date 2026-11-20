@@ -1,0 +1,2700 @@
+{
+  "generated_utc": "2026-11-20T13:56:59.754806+00:00",
+  "working_commit": "dd6b4d3b145d1a91459db0cca488e3e1117552ed",
+  "normalised_current_runtime_manifest": {
+    "integration/exploration.py": "8a29f773ea27985bd5fd3fdf9c67ab93c43dfbae32243d7ed06b0297e9a55234",
+    "integration/footprint_search.py": "cd5a366ebf9fe3e2ef358dab2be1743567156eb0a0173abc252f539c973e138c",
+    "integration/inspection.py": "4b802742eaee1c84284df755446a8c3533e22bf8a261f61417d87ecf0f9cfca5",
+    "integration/metrics.py": "40ff2187b35db69c8ba9f2a85930904fe9f0181e688b20611b1949e6cec3d113",
+    "integration/motion_guard.py": "ba34bc24c3eeb5ce5293d0f080d1f9cd734dd99b0da1a9047b1bceb7e7f0530f",
+    "integration/pose_pipeline.py": "ffdd1015d3cbc1b34e531358bce113c95b8bcd1ed4a956a1c7ae2a5d7dc50ee5",
+    "integration/proximity.py": "9d7d36c750275e00e231ddab46630f3903bf10d1f8a79f868aeb73e9da7304d6",
+    "integration/rear_clearance.py": "5da703766a8dde5a3fd90d6c9eea9c4e5ab4c923cd8697f9fa0419b87174354b",
+    "integration/recovery.py": "641ec50777b274746d9067910ce05c9bac7500ebf054168e5d763da29ebf070b",
+    "integration/robot_geometry.py": "d0b53d45b6cdfdcc7322e8de5c0c001ae4adacc61ce759e15434c9d53d23eb04",
+    "integration/window_filter.py": "c457efe457d14cece46b91f332d4913deb2ebadca667dd5df25299bb7a1e2865",
+    "integration/__init__.py": "bd2788e8c5a1de36e386806deb02e0e8eea3a1b4fc56a7aa597350b3987d50dc",
+    "slam/geometry.py": "95e7d9053eba319d9c9e7f15da1f762c3078b0f207a562e345ee82e36d1bae82",
+    "slam/graph.py": "7df5045d6e8cbb1ded3eb4180537b08bd29e3cca5310807cafdb0723f436bd36",
+    "slam/io.py": "f35f2b45ff04e2904a75bc1a37e84e672239af7dc207b08c57fa40b8f921ebb6",
+    "slam/mapping.py": "c268ee94388a586f64957208615f768e0192e4a4a6d09695fd86f7ec8bb84d45",
+    "slam/matching.py": "9432ccc37744c2dfc27e3283050effed2f93eab58c6ae219155226041fd18357",
+    "slam/pipeline.py": "17909cf9f9fc550aa6b603a036a7cb0f2bb21dad82dce3d1e368b8540133554a",
+    "slam/__init__.py": "57a6ba152d6a7a651744044d42ccf8d3dac920d6461220dfb7b18e74e48f2e00",
+    "localisation/demo.py": "ada5ebaf71b52ee1afa6caf02bfb2c3112fddb753fc0cf79c0fdbf712105099a",
+    "localisation/grid_markov.py": "9e06d2dd3bd47efaa63ccf1212595bcc1f09c74963fe8f0280ae2740b792be00",
+    "localisation/__init__.py": "ee11fc6430d7e816b9c4ad271a93c753be9617adaa41b05d9275d3a663af2663",
+    "perception/aruco_rooms.py": "1cda1f1c8ef543fb97a6e0e69581c8c4ca681b1761a3cb75f2c8703277782051",
+    "perception/room_perception.py": "d05d7aec2dc40175905e15d1f5a869af477ce368cad73c446cc1547b6fc29e85",
+    "perception/__init__.py": "438202f532588af10a6bb3a7ad4e6582477e268ea0395e628ac310497ff72b78",
+    "perception/tests/test_aruco_synthetic.py": "1026aa4f89cf22ecd45fafb6d27692a2db85b9706cb7030ad43699798a01ad4d",
+    "perception/tests/test_camera_noise.py": "6c4e8bd894194cb4f087f282b68578bd2f54c25963c06818856ce928c3c95696",
+    "perception/tests/test_eval_pipeline.py": "6b7a1bb2e066655da39f4e665296a18d9c3fa20edbdcdb605dbf8b74772fbe54",
+    "perception/tests/test_room_entry.py": "2882cdb5498fa66ef908008c8694e58f3657f6a0028c46c710aaa7ced6a6e719",
+    "perception/tests/test_room_locator.py": "33e0b2f393b3b9cbbbff89c8841d498f83c54a50b3fed2167565fa75fbb1b821",
+    "perception/tests/test_room_perception.py": "c6a70ef4563ecd20f8f1d44baddb5fa90879c93fa5cce50ec924313d6ef7c78a",
+    "perception/tests/webots_mock.py": "4eb09b627e7315d5372ca3a17892034c8d7724d1ba5201dce6a60f4dd601b67d",
+    "simulated_sensors/lidar_noise.py": "b38778e45c1e224f3f6721cba1d34fdebe6b00b14dbe223e80cb322ac5e838b1",
+    "simulated_sensors/odometry_noise.py": "d6c4f0df723a118a5ad69e3d030e75f2984683892d260cab28eaa6721bf33193",
+    "simulated_sensors/temperature_field.py": "a30048ef15ac97ec9982ee0eae53982b7e2f4b7f99cb1b8bbf31e7fba9b14d85",
+    "simulated_sensors/__init__.py": "cabca7c15e2edb91c8acd841219589556b2fac6a5ba516ea9c7586e1c0320d55",
+    "controllers/robot_interface/robot_interface.py": "cf6b0e8e259ce4e40e5776e2d85a7b817cd4251aea490dbbd7963b018ac9143a",
+    "controllers/environment_supervisor/environment_supervisor.py": "df1ce93c3e4c7a6ae925f8a73bdaf309ce58cb06063fc9246f5401a2eeae5eee"
+  },
+  "trials": [
+    {
+      "trial": "footprint_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/local_navigation.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "392c03fbdfa3bfec6a19e9d2c1474eefcf50975c32a79e3696b3884841b29254",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 2,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "pose_route_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "f03e2e2354880a5311f86ff95145e636247dfc4eafb608f49a41faae4a0bb277",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 2,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 2,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 2,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "body_search_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "0e4777b164d6351ada534d1da4a021da0add47d58cf867bc7556517935530120",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 2,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 2,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 2,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "body_search_static",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "0e4777b164d6351ada534d1da4a021da0add47d58cf867bc7556517935530120",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "body_search_heldout",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "0e4777b164d6351ada534d1da4a021da0add47d58cf867bc7556517935530120",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "committed_body_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "91b6cd642cabc97866598e875b5e5b5c2d0dd40e04510c512baef83fe0593936",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "single_owner_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "605e30c4dd36efe764b203d05bda539622d0a1a8e5a6e6a448d6a1881b904d7f",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "continuous_body_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "27af9a98ecd9e4975ac0cac51a849415e43e55e3b977fd429b4eb1b215533a3c",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 6,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "clear_stage_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "ed4e3534dc0a77b3fccbf6960fdcdaa1e1f8454f839e86fd99ecb3864b7a4b00",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 6,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "planned_motion_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "13e392f934ece15911990296205f9acd010ad7ee642a1ad19d89ac69ca698f41",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "continuous_route_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "6c152adf350fa913521087e2cfacf589e7706b527d63102995b3b1e438437a12",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "encoder_escape_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "979d927bab2882dc7979c580dc7fc0f3750f2ae63373eea782e2b7bdb25d838f",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "verified_motion_static",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "1f8f54238e31bda9e877ee2db7cf97de7400eb0f1996fe704baab295b92f0918",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "verified_motion_heldout",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "1f8f54238e31bda9e877ee2db7cf97de7400eb0f1996fe704baab295b92f0918",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "verified_motion_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "1f8f54238e31bda9e877ee2db7cf97de7400eb0f1996fe704baab295b92f0918",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "verified_motion_dynamic_heldout",
+      "report_pairs": 2,
+      "planned_pairs": 2,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "1f8f54238e31bda9e877ee2db7cf97de7400eb0f1996fe704baab295b92f0918",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_1",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 8,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_1",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 13,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 8,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "stable_targets_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "3f67c05040b0fa399af417855f363994cec04da41e438d443f7ab395cd6d0825",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "measure_first_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "781128b0248051df20ebccdf0f21c18ea2e81f28673db1b2e22698589c9cbc38",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "path_blocked",
+          "visited": 2,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "clean_state_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "70ebc8551b7b65d4e0e8930b1ebe3e98c58ae3492f0ccd6f429d3511f4fb74bf",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "path_blocked",
+          "visited": 2,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "motion_progress_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/motion_guard.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "integration/robot_geometry.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "efbbb2523132f6ef09203ba3a5bcd54c2cb26e053579005bed2c46bb1ddfa4bd",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "path_blocked",
+          "visited": 2,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "pioneer_shape_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "e1647b6f76c597650c187fd1defcbffc7454a1a0196f50dff6015a0b21fc6829",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "path_blocked",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "path_blocked",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "body_margin_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "b1a69ee6ea447fda1b5ca3992ff546cdb9ed07717ba8f325a0a7a3d460e93736",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "path_blocked",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "path_blocked",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "door_search_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "f456d56215f73bcd1d8ac4d2a64d004cc7cdab3f0a0545fd433d1150ada29e6e",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "door_search_static",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "f456d56215f73bcd1d8ac4d2a64d004cc7cdab3f0a0545fd433d1150ada29e6e",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "fine_motion_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "7cbd19d7b888227f4eadc1e9d991e6ff87241353eb3545d890e60b49b0b34413",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 0,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "rear_observed_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "650a18f6911573d01bd40c420b8146005211a2809283470fa7d5e72203bfdca2",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "rear_observed_static",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "650a18f6911573d01bd40c420b8146005211a2809283470fa7d5e72203bfdca2",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "rear_observed_heldout",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "69055b5bd4494893d05d386c94298643a8407301eb13677157b9b65306f60e83",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "sector_rear_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "76ec863a6860a367b25710a8a324b4288615bd4274aaaa05656e24659da067e5",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "observed_escape_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "3547f9a777f4fbfd2f584bece486eb4f6b8b26d6402f23f204b8ba6ad276fcaa",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 1,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "body_margin_exit_cart",
+      "report_pairs": 1,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "f9a9a17e4101fb9d1f8e9c04ef5d995e95d35adb8d942566e0376453eb1ffad6",
+      "interrupted": true,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "body_margin_exit_static",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "f9a9a17e4101fb9d1f8e9c04ef5d995e95d35adb8d942566e0376453eb1ffad6",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "body_margin_exit_heldout",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "dd100e14f288d1386a48107d963d347a3795cd5490bf445378510296455291a2",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "body_margin_exit_dynamic_heldout",
+      "report_pairs": 0,
+      "planned_pairs": null,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": null,
+      "interrupted": true,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_1",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 17,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "tenth_metre_cart",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "654586e3efd875d67b6e3dad29c850dad941b9ad7ba7ba758ceec7f30dbe88e4",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "five_cm_cart",
+      "report_pairs": 0,
+      "planned_pairs": null,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": null,
+      "interrupted": true,
+      "partial_inspection_outcomes": []
+    },
+    {
+      "trial": "arrival_aligned_cart",
+      "report_pairs": 2,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "fcc20b4826f3311f70956bf60aa665b228f22f00894a6f3d46a9bb7ad784562e",
+      "interrupted": true,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "dynamic_obstacle_timeout",
+          "visited": 3,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "arrival_aligned_static",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/pose_pipeline.py",
+        "integration/proximity.py",
+        "integration/rear_clearance.py",
+        "localisation/grid_markov.py"
+      ],
+      "changed_config_files": [
+        "config/inspection.json",
+        "config/inspection_factory.json"
+      ],
+      "source_fingerprint": "fcc20b4826f3311f70956bf60aa665b228f22f00894a6f3d46a9bb7ad784562e",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "beam_sonar_cart",
+      "report_pairs": 0,
+      "planned_pairs": null,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/proximity.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": null,
+      "interrupted": true,
+      "partial_inspection_outcomes": []
+    },
+    {
+      "trial": "beam_sonar_static",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/proximity.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": "b5164a09c168c3c386a9d6e978abd2facccb1fce22a89a610382002fe2488c5d",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "beam_sonar_heldout",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "controllers/robot_interface/robot_interface.py",
+        "integration/footprint_search.py",
+        "integration/inspection.py",
+        "integration/proximity.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": "fdbbb734d0cd6f5fcd8bcb9c0a812ae672cba97642791e2b57246c2c7ccf91cc",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "closed_loop_cart",
+      "report_pairs": 1,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "integration/footprint_search.py",
+        "integration/inspection.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": "b270c6222bfcc831000c8a9009fa6ce406a6ca9eb9a19a9148be4f201885e2af",
+      "interrupted": true,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "incomplete",
+          "reason": "mission_timeout",
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "closed_loop_static",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "integration/footprint_search.py",
+        "integration/inspection.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": "b270c6222bfcc831000c8a9009fa6ce406a6ca9eb9a19a9148be4f201885e2af",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "closed_loop_heldout",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "integration/footprint_search.py",
+        "integration/inspection.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": "b270c6222bfcc831000c8a9009fa6ce406a6ca9eb9a19a9148be4f201885e2af",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "closed_loop_dynamic_heldout",
+      "report_pairs": 0,
+      "planned_pairs": null,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "integration/footprint_search.py",
+        "integration/inspection.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": null,
+      "interrupted": true,
+      "partial_inspection_outcomes": []
+    },
+    {
+      "trial": "arc_preserved_cart",
+      "report_pairs": 0,
+      "planned_pairs": null,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "integration/footprint_search.py",
+        "integration/inspection.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": null,
+      "interrupted": true,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "arc_preserved_static",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "integration/footprint_search.py",
+        "integration/inspection.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": "849d1329f635401623800360f735920b2e929d937a495113569fa19ab1178476",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "arc_preserved_heldout",
+      "report_pairs": 1,
+      "planned_pairs": 1,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "integration/footprint_search.py",
+        "integration/inspection.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": "133e904f4896032a448f9c876c853e3fb55584b00a01df2937f85025fe3b85a3",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "arc_preserved_dynamic_heldout",
+      "report_pairs": 0,
+      "planned_pairs": null,
+      "runtime_matches_current": false,
+      "changed_runtime_files": [
+        "integration/footprint_search.py",
+        "integration/inspection.py"
+      ],
+      "changed_config_files": [],
+      "source_fingerprint": null,
+      "interrupted": true,
+      "partial_inspection_outcomes": []
+    },
+    {
+      "trial": "route_priority_cart",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": true,
+      "changed_runtime_files": [],
+      "changed_config_files": [],
+      "source_fingerprint": "6e41304ae6c1e1457d5d7b40abd5ffe8cd527fa5810d5b28176ae811aaa633c7",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "route_priority_static",
+      "report_pairs": 3,
+      "planned_pairs": 3,
+      "runtime_matches_current": true,
+      "changed_runtime_files": [],
+      "changed_config_files": [],
+      "source_fingerprint": "6e41304ae6c1e1457d5d7b40abd5ffe8cd527fa5810d5b28176ae811aaa633c7",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 7,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_1_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 4,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_0",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 5,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    },
+    {
+      "trial": "route_priority_dense",
+      "report_pairs": 2,
+      "planned_pairs": 2,
+      "runtime_matches_current": true,
+      "changed_runtime_files": [],
+      "changed_config_files": [],
+      "source_fingerprint": "6e41304ae6c1e1457d5d7b40abd5ffe8cd527fa5810d5b28176ae811aaa633c7",
+      "interrupted": false,
+      "partial_inspection_outcomes": [
+        {
+          "pair": "layout_0_seed_1",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 17,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_0_seed_1",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 17,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "uniform",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        },
+        {
+          "pair": "layout_2_seed_1",
+          "policy": "adaptive",
+          "state": "complete",
+          "reason": null,
+          "visited": 10,
+          "note": "Physical acceptance is evaluated only by results.json metrics, not this partial record"
+        }
+      ]
+    }
+  ]
+}

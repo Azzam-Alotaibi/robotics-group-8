@@ -1,0 +1,170 @@
+{
+  "strategy": "adaptive",
+  "state": "incomplete",
+  "reason": "dynamic_obstacle_timeout",
+  "frame": "map",
+  "candidate_cells": [
+    [
+      6,
+      6
+    ],
+    [
+      6,
+      12
+    ],
+    [
+      18,
+      12
+    ],
+    [
+      6,
+      18
+    ],
+    [
+      6,
+      24
+    ]
+  ],
+  "visited": 5,
+  "remaining": 0,
+  "target_deferrals": 3,
+  "dynamic_backoffs": 8,
+  "shelter_backoffs": 1,
+  "lateral_backoffs": 4,
+  "footprint_passage_steps": 3217,
+  "samples": [
+    {
+      "position_m": [
+        2.351563437619459,
+        -0.7000421200524949
+      ],
+      "target_position_m": [
+        2.5,
+        -0.7000000000000002
+      ],
+      "estimated_pose_m_rad": [
+        2.35156224579974,
+        -0.7000421139717738,
+        -0.005102532090515144
+      ],
+      "readings_c": [
+        22.168017852636936,
+        22.01899244849558,
+        22.027933589134108
+      ],
+      "mean_c": 22.07164796342221,
+      "confirmed_above_threshold": false,
+      "time_s": 22.240000000000002,
+      "distance_estimated_m": 14.566406417726506,
+      "room": "W01"
+    },
+    {
+      "position_m": [
+        0.20810357734165472,
+        -0.6045709804469026
+      ],
+      "target_position_m": [
+        0.10000000000000009,
+        -0.7000000000000002
+      ],
+      "estimated_pose_m_rad": [
+        0.20810397293745764,
+        -0.6045704600697056,
+        -2.220797063035321
+      ],
+      "readings_c": [
+        20.05585042251337,
+        19.990854151778645,
+        20.04430418088507
+      ],
+      "mean_c": 20.030336251725696,
+      "confirmed_above_threshold": false,
+      "time_s": 124.64,
+      "distance_estimated_m": 35.931344356763425,
+      "room": null
+    },
+    {
+      "position_m": [
+        0.1000201392513803,
+        -1.816326316398582
+      ],
+      "target_position_m": [
+        0.10000000000000009,
+        -1.9000000000000001
+      ],
+      "estimated_pose_m_rad": [
+        0.1000201389879729,
+        -1.7496595598973044,
+        -1.5677851646837193
+      ],
+      "readings_c": [
+        20.054444930334366,
+        19.896625550989654,
+        19.912868165352588
+      ],
+      "mean_c": 19.95464621555887,
+      "confirmed_above_threshold": false,
+      "time_s": 144.48,
+      "distance_estimated_m": 38.33007772037815,
+      "room": null
+    },
+    {
+      "position_m": [
+        0.2005787613308104,
+        0.3916961973705207
+      ],
+      "target_position_m": [
+        0.10000000000000009,
+        0.5
+      ],
+      "estimated_pose_m_rad": [
+        0.20057883207337007,
+        0.3916961274100517,
+        2.361746075391002
+      ],
+      "readings_c": [
+        20.13888795380259,
+        20.090453875663016,
+        19.99563143600962
+      ],
+      "mean_c": 20.074991088491743,
+      "confirmed_above_threshold": false,
+      "time_s": 215.45600000000002,
+      "distance_estimated_m": 51.86197790191103,
+      "room": null
+    },
+    {
+      "position_m": [
+        0.1002760295449236,
+        1.5510215340926827
+      ],
+      "target_position_m": [
+        0.10000000000000009,
+        1.7000000000000002
+      ],
+      "estimated_pose_m_rad": [
+        0.10027602122735518,
+        1.551020376182627,
+        1.563608765265777
+      ],
+      "readings_c": [
+        20.083713095893767,
+        20.119762872005985,
+        19.929577283963916
+      ],
+      "mean_c": 20.044351083954556,
+      "confirmed_above_threshold": false,
+      "time_s": 222.528,
+      "distance_estimated_m": 53.12473888154664,
+      "room": null
+    }
+  ],
+  "hotspots": [],
+  "distance_estimated_m": 61.70410415454423,
+  "elapsed_s": 369.088,
+  "return_success": false,
+  "note": "Hotspot clusters are detections, not ground-truth recall or accuracy.",
+  "pose_source": "GridMarkov_plus_unconsumed_encoder_motion",
+  "map_directory": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\footprint_cart\\layout_2_seed_0\\mapping\\logs\\slam_20261120_112518_470659_0",
+  "room": null
+}

@@ -1,0 +1,70 @@
+{
+  "strategy": "adaptive",
+  "state": "incomplete",
+  "reason": "no_navigation_progress",
+  "frame": "map",
+  "candidate_cells": [
+    [
+      6,
+      6
+    ],
+    [
+      6,
+      12
+    ],
+    [
+      18,
+      12
+    ],
+    [
+      6,
+      18
+    ],
+    [
+      6,
+      24
+    ]
+  ],
+  "visited": 1,
+  "remaining": 4,
+  "target_deferrals": 2,
+  "dynamic_backoffs": 0,
+  "shelter_backoffs": 0,
+  "lateral_backoffs": 0,
+  "footprint_passage_steps": 1884,
+  "samples": [
+    {
+      "position_m": [
+        2.3517238972030063,
+        -0.699932817231541
+      ],
+      "target_position_m": [
+        2.5,
+        -0.7000000000000002
+      ],
+      "estimated_pose_m_rad": [
+        2.351724131687961,
+        -0.6999328166109445,
+        0.002642952062817283
+      ],
+      "readings_c": [
+        22.069470709911432,
+        22.12035995959801,
+        21.939063187677522
+      ],
+      "mean_c": 22.04296461906232,
+      "confirmed_above_threshold": false,
+      "time_s": 40.96,
+      "distance_estimated_m": 10.155227468812265,
+      "room": "W01"
+    }
+  ],
+  "hotspots": [],
+  "distance_estimated_m": 16.835534578125337,
+  "elapsed_s": 95.072,
+  "return_success": false,
+  "note": "Hotspot clusters are detections, not ground-truth recall or accuracy.",
+  "pose_source": "GridMarkov_plus_unconsumed_encoder_motion",
+  "map_directory": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\stable_targets_cart\\layout_2_seed_0\\mapping\\logs\\slam_20261120_115532_540651_0",
+  "room": null
+}

@@ -1,0 +1,33 @@
+{
+  "case": "body_margin_exit_cart",
+  "policy": "adaptive",
+  "samples": 6977,
+  "baseline_position_rmse_m": 0.45603076507993856,
+  "beam_skip_position_rmse_m": 0.11265309474177103,
+  "statuses": {
+    "corrected": 6973,
+    "sensor_mismatch": 4
+  },
+  "skipped_beam_observations": 45965,
+  "final_baseline": {
+    "mode": "localising",
+    "frame": "map",
+    "pose": {
+      "x_m": 1.2953488428938056,
+      "y_m": 0.8721624939655138,
+      "theta_rad": -1.81142080394691
+    },
+    "mapping_limit": false
+  },
+  "final_replay": {
+    "mode": "localising",
+    "frame": "map",
+    "pose": {
+      "x_m": -0.02168721220337494,
+      "y_m": 0.4792123121487301,
+      "theta_rad": -0.29276327563144844
+    },
+    "mapping_limit": false
+  },
+  "scope": "Recorded-motion estimator replay; not closed-loop mission acceptance"
+}

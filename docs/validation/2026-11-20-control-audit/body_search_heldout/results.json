@@ -1,0 +1,216 @@
+{
+  "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+  "noise": "low",
+  "dynamic": false,
+  "speed_m_s": 0.25,
+  "cart_route_y_m": null,
+  "spacing_m": 0.8,
+  "source_fingerprint": "0e4777b164d6351ada534d1da4a021da0add47d58cf867bc7556517935530120",
+  "runtime_implementation_fingerprint": "0b5efe9b036ad2a2d1770f03f4916fb4dd27306d770b41e0d056377e8e98cd69",
+  "planned_pairs": 1,
+  "pairs": [
+    {
+      "layout": 2,
+      "seed": 1,
+      "state": "evaluated",
+      "identical_candidates": true,
+      "shared_map": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\body_search_heldout\\layout_2_seed_1\\mapping\\logs\\slam_20261120_112649_689418_0",
+      "shared_physical_checkpoint": {
+        "x_m": 1.1674689950840142,
+        "y_m": 1.5324084474670305,
+        "theta_rad": 0.4558352427359564
+      },
+      "shared_physical_transform": {
+        "translation": [
+          1.1674689950840142,
+          1.5324084474670305,
+          0.09487529982851613
+        ],
+        "rotation": [
+          -0.02009304760235831,
+          0.08231678312975421,
+          -0.996403641429124,
+          -0.4574323405316356
+        ]
+      },
+      "policies": [
+        {
+          "strategy": "uniform",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "frame": "map",
+          "candidate_cells": [
+            [
+              8,
+              8
+            ],
+            [
+              16,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              16
+            ],
+            [
+              12,
+              16
+            ],
+            [
+              20,
+              20
+            ],
+            [
+              16,
+              20
+            ],
+            [
+              8,
+              24
+            ],
+            [
+              16,
+              24
+            ],
+            [
+              16,
+              28
+            ]
+          ],
+          "visited": 0,
+          "remaining": 10,
+          "target_deferrals": 0,
+          "dynamic_backoffs": 3,
+          "shelter_backoffs": 0,
+          "lateral_backoffs": 3,
+          "footprint_passage_steps": 216,
+          "samples": [],
+          "hotspots": [],
+          "distance_estimated_m": 28.8358501687179,
+          "elapsed_s": 194.784,
+          "return_success": false,
+          "note": "Hotspot clusters are detections, not ground-truth recall or accuracy.",
+          "pose_source": "GridMarkov_plus_unconsumed_encoder_motion",
+          "map_directory": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\body_search_heldout\\layout_2_seed_1\\mapping\\logs\\slam_20261120_112649_689418_0",
+          "room": "W01",
+          "metrics": {
+            "accessible_hotspot_regions": 2,
+            "matched_regions": 0,
+            "hotspot_recall": 0.0,
+            "false_positive_clusters": 0,
+            "position_error_to_region_m": [],
+            "matching_tolerance_m": 0.35,
+            "recall_curve": [],
+            "room_identification": {
+              "evaluated_samples": 0,
+              "room_accuracy": null,
+              "marked_interior_samples": 0,
+              "correct_marked_interior_samples": 0,
+              "boundary_exclusion_m": 0.35
+            },
+            "mapping_position_rmse_m": 0.061410056504100946,
+            "inspection_position_rmse_m": 0.17835841073824588,
+            "mapping_collisions": 0,
+            "inspection_collisions": 0,
+            "collisions": 0,
+            "actor_yield_steps": 0,
+            "true_return_error_m": 2.9506232947476394,
+            "return_success": false
+          }
+        },
+        {
+          "strategy": "adaptive",
+          "state": "incomplete",
+          "reason": "no_navigation_progress",
+          "frame": "map",
+          "candidate_cells": [
+            [
+              8,
+              8
+            ],
+            [
+              16,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              16
+            ],
+            [
+              12,
+              16
+            ],
+            [
+              20,
+              20
+            ],
+            [
+              16,
+              20
+            ],
+            [
+              8,
+              24
+            ],
+            [
+              16,
+              24
+            ],
+            [
+              16,
+              28
+            ]
+          ],
+          "visited": 0,
+          "remaining": 10,
+          "target_deferrals": 0,
+          "dynamic_backoffs": 3,
+          "shelter_backoffs": 0,
+          "lateral_backoffs": 3,
+          "footprint_passage_steps": 216,
+          "samples": [],
+          "hotspots": [],
+          "distance_estimated_m": 28.8358501687179,
+          "elapsed_s": 194.784,
+          "return_success": false,
+          "note": "Hotspot clusters are detections, not ground-truth recall or accuracy.",
+          "pose_source": "GridMarkov_plus_unconsumed_encoder_motion",
+          "map_directory": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\body_search_heldout\\layout_2_seed_1\\mapping\\logs\\slam_20261120_112649_689418_0",
+          "room": "W01",
+          "metrics": {
+            "accessible_hotspot_regions": 2,
+            "matched_regions": 0,
+            "hotspot_recall": 0.0,
+            "false_positive_clusters": 0,
+            "position_error_to_region_m": [],
+            "matching_tolerance_m": 0.35,
+            "recall_curve": [],
+            "room_identification": {
+              "evaluated_samples": 0,
+              "room_accuracy": null,
+              "marked_interior_samples": 0,
+              "correct_marked_interior_samples": 0,
+              "boundary_exclusion_m": 0.35
+            },
+            "mapping_position_rmse_m": 0.061410056504100946,
+            "inspection_position_rmse_m": 0.17835841073824588,
+            "mapping_collisions": 0,
+            "inspection_collisions": 0,
+            "collisions": 0,
+            "actor_yield_steps": 0,
+            "true_return_error_m": 2.9506232947476394,
+            "return_success": false
+          }
+        }
+      ]
+    }
+  ]
+}

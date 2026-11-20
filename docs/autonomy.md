@@ -44,8 +44,9 @@ Frontier goals lie in inflated known-free cells within sight of an unknown/free
 boundary. Rays through occupied or unknown cells cannot justify a goal beyond a
 wall. A* and live obstacles are shared with inspection. A failed goal is retained
 as unresolved, and timeout, unsafe map start or estimator failure never becomes a
-successful mission. Navigation progress is remaining planned route length, so a
-valid detour does not time out merely for moving away from its final goal.
+successful mission. Global navigation progress uses remaining planned route
+length. Inspection also tracks encoder motion across global/local route changes,
+so a valid detour is not timed out by switching between unlike distance metrics.
 An old viewpoint that becomes unsafe after a map update is discarded and
 reselected; it does not permanently blacklist the surrounding doorway.
 
@@ -76,6 +77,9 @@ known cell areas and current lidar returns. Raw known-free paths guide searches
 through doors; they do not authorise motor commands. The local search includes
 short straight and curved motions and in-place turns, with a fixed 12,000-node
 budget. A blocked first motion cannot be accepted as an executable route.
+Curved primitives retain their waypoints and use bounded pure-pursuit steering;
+they are not compressed into a straight segment. Reachable staging routes take
+priority over a clearance-only observation turn.
 If a histogram correction places the padded body partly inside an already
 occupied map cell while its centre is free, local escape can only reduce that
 existing overlap. It cannot intersect any new blocked cell, exempt unknown
@@ -100,6 +104,8 @@ rechecked during execution, and the known-map body and braking checks remain
 active. All sixteen sonar sensors supplement inspection's live obstacle planner
 and braking sweep, including rear corner swings during a turn. Sonar readings
 are logged separately; they are not fed into SLAM as lidar beams.
+The sensor model can miss oblique surfaces. A zero no-hit sonar reading alone
+does not establish that every point behind the robot is physically clear.
 A failed pose search can request an observed clearance-improving
 turn of at most 0.6 rad before retrying; it cannot fabricate a sample.
 
