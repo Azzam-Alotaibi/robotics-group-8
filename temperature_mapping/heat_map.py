@@ -132,16 +132,19 @@ def fit_hyperparameters(xy, y, var, ambient, noise_sd):
     return best[1], best[2]
 
 
-def build_heat_map(samples, bounds, resolution=0.1, noise_sd=0.2, length_scale=None, signal_sd=None):
+def build_heat_map(samples, bounds, resolution=0.1, noise_sd=0.2, length_scale=None, signal_sd=None,
+                   ambient=None, with_sd=True):
     """Map over (x0, x1, y0, y1). noise_sd is per reading; length scale and
-    signal sd are fitted unless both are given."""
+    signal sd are fitted unless both are given. ambient defaults to the median
+    sample; pass it when the samples are a warm subset. with_sd=False skips
+    the sd, which is most of the work on a big map."""
     xy, t, var = sample_arrays(samples, noise_sd)
     if len(t) == 0:
         raise ValueError("no samples")
     x0, x1, y0, y1 = bounds
     xs = np.arange(x0 + resolution / 2, x1, resolution)
     ys = np.arange(y0 + resolution / 2, y1, resolution)
-    ambient = float(np.median(t))
+    ambient = float(np.median(t)) if ambient is None else float(ambient)
     if length_scale is None or signal_sd is None:
         fitted = fit_hyperparameters(xy, t, var, ambient, noise_sd)
         if fitted is None:
@@ -152,7 +155,7 @@ def build_heat_map(samples, bounds, resolution=0.1, noise_sd=0.2, length_scale=N
     k = _kernel(xy, xy, length_scale, signal_sd) + np.diag(var)
     alpha = np.linalg.solve(k, t - ambient)
     # sd costs n^2 per cell, skip it when there are lots of samples
-    k_inv = np.linalg.inv(k) if len(t) <= MAX_SD_SAMPLES else None
+    k_inv = np.linalg.inv(k) if with_sd and len(t) <= MAX_SD_SAMPLES else None
     gx, gy = np.meshgrid(xs, ys)
     cells = np.column_stack([gx.ravel(), gy.ravel()])
     mean = np.empty(len(cells))

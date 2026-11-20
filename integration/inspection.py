@@ -18,7 +18,8 @@ class InspectionMission:
                  sample_period_s=.25, timeout_s=1800.0,
                  linear_speed_m_s=.12, angular_speed_rad_s=.5,
                  allow_start_margin=False, settle_s=.6, dynamic_wait_s=60.,
-                 max_dynamic_backoffs=3):
+                 max_dynamic_backoffs=3, snap_margin=False, refine_rounds=0,
+                 reading_sd_c=.2):
         if strategy not in ('uniform', 'adaptive'):
             raise ValueError('Unknown sampling strategy')
         if spacing_m <= 0 or radius_m <= 0 or repeats < 1 or timeout_s <= 0:
@@ -82,11 +83,24 @@ class InspectionMission:
                 if cell not in reachable:
                     reachable.add(cell)
                     queue.append(cell)
+        if not isinstance(refine_rounds,int) or refine_rounds<0:
+            raise ValueError('Refinement rounds must be a nonnegative integer')
+        if not math.isfinite(reading_sd_c) or reading_sd_c<=0:
+            raise ValueError('Temperature reading sd must be positive and finite')
+        self.reachable = reachable
         stride = max(1, math.ceil(spacing_m / grid.resolution))
-        candidates = sorted((p for p in reachable if p[0] % stride == 0 and p[1] % stride == 0),
+        candidates = [p for p in reachable if p[0] % stride == 0 and p[1] % stride == 0]
+        self.snapped = self.snap_to_reachable(stride, candidates) if snap_margin else []
+        candidates = sorted(candidates + self.snapped,
                             key=lambda p: (p[1], p[0] if (p[1] // stride) % 2 == 0 else -p[0]))
         self.candidates = tuple(candidates or [anchor])
         self.remaining = list(self.candidates)
+        self.refine_rounds = refine_rounds
+        self.refine_round = 0
+        self.refine_done = False
+        self.refinement_cells = []
+        self.reading_sd = reading_sd_c
+        self.visited = set()
         self.samples = []
         self.hotspots = []
         self.state = 'inspecting'
@@ -120,6 +134,87 @@ class InspectionMission:
                 if math.hypot(dx,dy) <= limit:
                     inflated |= padded[radius+dy:radius+dy+h,radius+dx:radius+dx+w]
         return ~inflated
+
+    def snap_to_reachable(self, stride, chosen):
+        """Grid points that land on open floor inside the wall margin would be
+        dropped, leaving no point near a wall or partition. Move each to the
+        nearest reachable cell within half a stride, unless a point already
+        covers that spot."""
+        reach = stride // 2
+        free = self.grid.free
+        taken = list(chosen)
+        added = []
+        for y in range(0, self.grid.height, stride):
+            for x in range(0, self.grid.width, stride):
+                if (x, y) in self.reachable or not free[y, x]:
+                    continue
+                near = [(math.hypot(dx, dy), (x+dx, y+dy))
+                        for dy in range(-reach, reach+1) for dx in range(-reach, reach+1)
+                        if (x+dx, y+dy) in self.reachable]
+                if not near:
+                    continue
+                cell = min(near)[1]
+                if all(math.dist(cell, p) >= stride / 2 for p in taken):
+                    taken.append(cell)
+                    added.append(cell)
+        return added
+
+    def local_heat_map(self, with_sd):
+        """Temperature map around the warm samples, or None if none is warm.
+
+        Hotspots can only be near warm samples, so the map covers just those
+        and their neighbours. On a factory-sized run this keeps it to a
+        fraction of a second instead of a minute.
+        """
+        from temperature_mapping.heat_map import build_heat_map, NEIGHBOURHOOD
+        if not self.samples:
+            return None
+        xy = np.array([s['position_m'] for s in self.samples])
+        mean = np.array([s['mean_c'] for s in self.samples])
+        ambient = float(np.median(mean))
+        warm = xy[mean >= ambient + 1.]
+        if not len(warm):
+            return None
+        near = np.array([min(math.dist(p, w) for w in warm) <= NEIGHBOURHOOD for p in xy])
+        local = [s for s, keep in zip(self.samples, near) if keep]
+        (x0, y0), (x1, y1) = xy[near].min(0) - 1., xy[near].max(0) + 1.
+        return build_heat_map(local, (x0, x1, y0, y1), self.grid.resolution / 2, self.reading_sd,
+                              ambient=ambient, with_sd=with_sd)
+
+    def refinement_targets(self):
+        """After the grid, cells where the temperature map says a hotspot may
+        be but no sample has confirmed it (temperature_mapping/refine.py)."""
+        from temperature_mapping.refine import refinement_points
+        heat = self.local_heat_map(with_sd=True)
+        if heat is None:
+            return []
+        xy = np.array([s['position_m'] for s in self.samples])
+        confirmed = [s['position_m'] for s in self.samples if s['confirmed_above_threshold']]
+
+        def reachable(px, py):
+            return self.cell((px, py)) in self.reachable
+
+        cells = []
+        for point in refinement_points(heat, xy, confirmed, self.threshold, reachable):
+            cell = self.cell(point)
+            if cell not in self.visited and cell not in self.remaining and cell not in cells:
+                cells.append(cell)
+        return cells
+
+    def map_hotspots(self):
+        """Hotspots in the temperature map of the samples, in the map frame."""
+        heat = self.local_heat_map(with_sd=False)
+        if heat is None:
+            return [], None
+        return heat.hotspots(self.threshold), heat.length_scale
+
+    def map_summary(self):
+        # a failed fit must not stop the mission result being saved
+        try:
+            hotspots, length = self.map_hotspots()
+        except (ValueError, np.linalg.LinAlgError) as error:
+            return {'map_hotspots':None,'map_error':str(error)}
+        return {'map_hotspots':hotspots,'map_length_scale_m':length}
 
     def cell(self, xy):
         return tuple(map(int, np.floor((np.asarray(xy)-self.grid.origin)/self.grid.resolution)))
@@ -449,6 +544,15 @@ class InspectionMission:
                 self.reset_passage()
         if self.target is None:
             self.reset_passage()
+            if (not self.remaining and self.state == 'inspecting' and not self.refine_done
+                    and self.refine_round < self.refine_rounds):
+                extra = self.refinement_targets()
+                if extra:
+                    self.refine_round += 1
+                    self.refinement_cells += extra
+                    self.remaining += extra
+                else:
+                    self.refine_done = True
             if self.remaining:
                 self.target = self.choose_target(pose)
             else:
@@ -477,7 +581,8 @@ class InspectionMission:
                 record = {'position_m':measured_position,'target_position_m':point.tolist(),'estimated_pose_m_rad':list(pose),
                           'readings_c':self.readings[:], 'mean_c':sum(self.readings)/len(self.readings),
                           'confirmed_above_threshold':confirmed,'time_s':now,
-                          'distance_estimated_m':self.distance}
+                          'distance_estimated_m':self.distance,
+                          'refinement':self.target in self.refinement_cells}
                 self.samples.append(record)
                 self.backoffs_since_sample=0
                 self.deferrals_since_sample=0
@@ -488,6 +593,7 @@ class InspectionMission:
                     else:
                         nearby['confirmations'] += 1
                 self.remaining.remove(self.target)
+                self.visited.add(self.target)
                 self.target,self.path = None,[]
             return 0.0,0.0
         if self.arrived_since is not None:
@@ -696,6 +802,10 @@ class InspectionMission:
                 'lateral_backoffs':self.lateral_backoffs,
                 'footprint_passage_steps':self.footprint_passage_steps,
                 'samples':self.samples,'hotspots':self.hotspots,
+                'snapped_cells':[list(c) for c in self.snapped],
+                'refinement_cells':[list(c) for c in self.refinement_cells],
+                'refine_rounds_used':self.refine_round,
+                **self.map_summary(),
                 'distance_estimated_m':self.distance,
                 'home_position_m':list(self.home_position),'return_tolerance_m':self.return_radius,
                 'estimated_return_error_m':None if self.last_pose is None else math.dist(self.last_pose[:2],self.home_position),
