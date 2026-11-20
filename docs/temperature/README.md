@@ -71,6 +71,53 @@ At 1.2 m, the spacing the compact runs use now, the rule finds 75% of the
 hotspots and the map 88%. The map grid is 0.1 m, so peak errors of 0.10 to
 0.14 m are just the grid.
 
+## With the walls of the compact layouts
+
+```
+python3 tools/sampling_layouts.py --trials 100
+```
+
+The open floor study above is a best case. This one picks points the way
+`integration/inspection.py` does: on a 0.2 m map, cells whose indices are
+multiples of the stride (spacing rounded up to whole cells, so 0.75 m becomes
+0.8 m), clear of walls by the 0.32 m radius plus half a cell diagonal, and
+reachable from the start. Walls, partitions and shelf posts are those of the
+three compact layouts. Hot regions only count where a robot centre can be, as
+in `integration/metrics.py`. Three ways of sampling:
+
+- grid: those points as they are
+- snap: also, for each grid point on open floor inside the wall margin, the
+  nearest reachable cell within half a stride, unless a point is already close
+- refine: snap, then up to 3 rounds of extra points
+  (`temperature_mapping/refine.py`): for each region where the map says a
+  hotspot may be (mean + 2 sd at or above 25 C, mean at least 1 C above
+  ambient) with no confirmed point within 0.35 m, one point at its hottest
+  reachable cell
+
+Layouts 0 to 2, 100 random map origins each:
+
+| Spacing (m) | Sampling | Points | Found by inspection rule | Found by map |
+| --- | --- | --- | --- | --- |
+| 0.6 | grid | 28.3 | 0.958 | 0.960 |
+| 0.6 | snap | 43.9 | 1.000 | 1.000 |
+| 0.8 | grid | 15.9 | 0.923 | 0.933 |
+| 0.8 | snap | 33.4 | 1.000 | 1.000 |
+| 1.0 | grid | 9.9 | 0.777 | 0.772 |
+| 1.0 | snap | 21.2 | 0.953 | 1.000 |
+| 1.0 | refine | 21.3 | 1.000 | 1.000 |
+| 1.2 | grid | 7.1 | 0.637 | 0.628 |
+| 1.2 | snap | 15.3 | 0.863 | 0.925 |
+| 1.2 | refine | 15.6 | 0.988 | 0.997 |
+
+Even at 0.6 m the grid misses 4% of the hotspots. Most of it is layout 2,
+where a partition runs through the first hotspot: the wall margin takes out
+the points next to it, and in about one map in six no point is left near
+the part of the hotspot above the partition. The rest is noise at the edge of a
+region. Snapping costs a lot of extra points, because the margin is a large
+part of these small rooms. Refining after a 1.2 m pass finds almost every
+hotspot with about half the points of a 0.6 m grid. The robot map here is
+built from the known walls, not from SLAM, so it has no mapping errors.
+
 ## Maps from the Webots runs
 
 ```

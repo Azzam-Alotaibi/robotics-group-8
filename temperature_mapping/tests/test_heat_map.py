@@ -16,6 +16,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from temperature_mapping.evaluate import evaluate_map, hot_radius, true_temperature  # noqa: E402
 from temperature_mapping.heat_map import build_heat_map, connected_regions, sample_arrays  # noqa: E402
 import sampling_spacing  # noqa: E402
+import sampling_layouts  # noqa: E402
+from temperature_mapping.refine import refinement_points  # noqa: E402
 
 FIELD = json.load(open(os.path.join(ROOT, "config", "temperature_field.json")))
 failures = 0
@@ -96,6 +98,33 @@ def main():
         check(f"confirm recall at {s} m, no noise", abs(sim - want) <= 0.06, f"sim {sim:.3f}, geometry {want:.3f}")
     check("full coverage limit", math.isclose(math.sqrt(2) * min(radii), 0.754, abs_tol=0.001),
           f"{math.sqrt(2) * min(radii):.3f} m")
+
+    # refinement: warm samples around a hotspot nobody has confirmed get one
+    # extra point near it; once a sample there is confirmed, none
+    h = sampling_spacing.COMPACT["hotspots"][1]
+    one = dict(sampling_spacing.COMPACT, hotspots=[h])
+    ring = [(h["x_m"] + 0.7 * math.cos(a), h["y_m"] + 0.7 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
+    far = [(x, y) for x in (-1.0, 1.0, 2.5) for y in (-2.0, -1.0, 2.0)]
+    pts = np.array(ring + far)
+    temps = true_temperature(one, pts[:, 0], pts[:, 1])
+    hm = build_heat_map([(x, y, t) for (x, y), t in zip(pts, temps)], (-3, 3, -2.5, 2.5), 0.1, 0.1)
+    extra = refinement_points(hm, pts, np.empty((0, 2)), 25.0)
+    near = [math.dist(p, (h["x_m"], h["y_m"])) for p in extra]
+    check("refine finds the unconfirmed hotspot", len(extra) == 1 and near[0] < 0.3,
+          f"{len(extra)} point(s), {near[0] if near else float('nan'):.2f} m from the centre")
+    extra = refinement_points(hm, pts, np.array([[h["x_m"], h["y_m"]]]), 25.0)
+    check("refine stops once confirmed", extra == [], f"{len(extra)} point(s)")
+
+    # robot map of the layouts: start reachable, grid points clear of walls
+    rng2 = np.random.default_rng(2)
+    worst = math.inf
+    for layout in (0, 1, 2):
+        robot = sampling_layouts.RobotMap(layout, rng2)
+        pts = robot.points(sampling_layouts.stride_of(0.8), (0, 0), snap=True)
+        boxes, _ = sampling_layouts.walls(layout)
+        worst = min(worst, float(sampling_layouts.box_distance(pts[:, 0], pts[:, 1], boxes).min()))
+        check(f"layout {layout} start reachable", robot.can_reach(*sampling_layouts.SPAWN))
+    check("points clear of walls", worst > sampling_layouts.RADIUS, f"closest {worst:.2f} m")
 
     print(f"\n{failures} failures")
     return 1 if failures else 0
