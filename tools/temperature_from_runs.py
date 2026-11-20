@@ -22,9 +22,9 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from sampling_spacing import COMPACT, CONFIRM_TOLERANCE, MAP_TOLERANCE, gap  # noqa: E402
+from sampling_spacing import COMPACT, CONFIRM_TOLERANCE, MAP_TOLERANCE  # noqa: E402
 from temperature_mapping.evaluate import evaluate_map, true_hot_regions  # noqa: E402
-from temperature_mapping.heat_map import build_heat_map  # noqa: E402
+from temperature_mapping.heat_map import build_heat_map, min_distance  # noqa: E402
 
 BOUNDS = (-3.0, 3.0, -2.5, 2.5)
 SPAWN = (0.0, -1.5, math.pi / 2)   # map frame origin in the world, as in the runner
@@ -51,7 +51,7 @@ def score(policy, plot_dir=None, name=""):
     m = evaluate_map(hm, COMPACT, tolerance=MAP_TOLERANCE)
     regions = true_hot_regions(COMPACT, hm.xs, hm.ys)
     confirmed = np.array([p for s, p in zip(samples, world) if s["confirmed_above_threshold"]]).reshape(-1, 2)
-    rule_found = sum(gap(r["cells_xy"], confirmed) <= CONFIRM_TOLERANCE for r in regions)
+    rule_found = sum(min_distance(r["cells_xy"], confirmed) <= CONFIRM_TOLERANCE for r in regions)
     if plot_dir:
         plot(hm, world, confirmed, os.path.join(plot_dir, name + ".png"))
     return {"samples": len(samples), "regions": len(regions), "rule_found": rule_found,

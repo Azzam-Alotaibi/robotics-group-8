@@ -21,7 +21,7 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 from temperature_mapping.evaluate import evaluate_map, hot_radius, true_hot_regions, true_temperature  # noqa: E402
-from temperature_mapping.heat_map import build_heat_map  # noqa: E402
+from temperature_mapping.heat_map import build_heat_map, min_distance  # noqa: E402
 
 SPACINGS = (0.5, 0.6, 0.75, 0.9, 1.0, 1.1, 1.2, 1.37, 1.5)
 READINGS = 3            # per point, as in the inspection mission
@@ -52,13 +52,6 @@ def grid_points(bounds, spacing, offset):
     return np.column_stack([gx.ravel(), gy.ravel()])
 
 
-def gap(cells, points):
-    """Smallest distance between two point sets, inf if either is empty."""
-    if len(cells) == 0 or len(points) == 0:
-        return math.inf
-    return float(np.min(np.hypot(cells[:, None, 0] - points[None, :, 0], cells[:, None, 1] - points[None, :, 1])))
-
-
 def run_window(field, bounds, spacing, rng):
     pts = grid_points(bounds, spacing, rng.uniform(0, spacing, 2))
     sd = field["sensor_noise_c"]
@@ -69,7 +62,7 @@ def run_window(field, bounds, spacing, rng):
     hm = build_heat_map(samples, bounds, 0.1, sd)
     regions = true_hot_regions(field, hm.xs, hm.ys)
     confirmed = pts[(readings >= field["threshold_c"]).all(1)]
-    confirm_found = sum(gap(reg["cells_xy"], confirmed) <= CONFIRM_TOLERANCE for reg in regions)
+    confirm_found = sum(min_distance(reg["cells_xy"], confirmed) <= CONFIRM_TOLERANCE for reg in regions)
     m = evaluate_map(hm, field, tolerance=MAP_TOLERANCE)
     return {"points": len(pts), "regions": len(regions), "confirm_found": confirm_found,
             "map_found": m["matched"], "map_false_pos": m["false_positives"],

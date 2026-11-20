@@ -155,6 +155,15 @@ def build_heat_map(samples, bounds, resolution=0.1, noise_sd=0.2, length_scale=N
                    resolution, ambient, float(length_scale), float(signal_sd))
 
 
+def min_distance(a, b):
+    """Smallest distance between two sets of xy points, inf if either is empty."""
+    a = np.asarray(a, float).reshape(-1, 2)
+    b = np.asarray(b, float).reshape(-1, 2)
+    if len(a) == 0 or len(b) == 0:
+        return math.inf
+    return float(np.min(np.hypot(a[:, None, 0] - b[None, :, 0], a[:, None, 1] - b[None, :, 1])))
+
+
 def connected_regions(mask):
     """4-connected regions of a boolean grid, as lists of (row, col)."""
     todo = set(zip(*np.nonzero(mask)))
