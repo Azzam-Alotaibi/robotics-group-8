@@ -19,7 +19,7 @@ class InspectionMission:
                  linear_speed_m_s=.12, angular_speed_rad_s=.5,
                  allow_start_margin=False, settle_s=.6, dynamic_wait_s=60.,
                  max_dynamic_backoffs=3, snap_margin=False, refine_rounds=0,
-                 reading_sd_c=.2):
+                 reading_sd_c=.2, extra_point_budget_s=90.):
         if strategy not in ('uniform', 'adaptive'):
             raise ValueError('Unknown sampling strategy')
         if spacing_m <= 0 or radius_m <= 0 or repeats < 1 or timeout_s <= 0:
@@ -87,6 +87,8 @@ class InspectionMission:
             raise ValueError('Refinement rounds must be a nonnegative integer')
         if not math.isfinite(reading_sd_c) or reading_sd_c<=0:
             raise ValueError('Temperature reading sd must be positive and finite')
+        if not math.isfinite(extra_point_budget_s) or extra_point_budget_s<=0:
+            raise ValueError('Extra point budget must be positive and finite')
         self.reachable = reachable
         stride = max(1, math.ceil(spacing_m / grid.resolution))
         candidates = [p for p in reachable if p[0] % stride == 0 and p[1] % stride == 0]
@@ -101,6 +103,13 @@ class InspectionMission:
         self.refinement_cells = []
         self.reading_sd = reading_sd_c
         self.visited = set()
+        # snapped and refinement points are best effort: the map can show free
+        # floor where the robot can't go (a shelf below the lidar plane), so
+        # each gets a time budget and is dropped if it can't be reached
+        self.extra_points = set(self.snapped)
+        self.extra_budget = extra_point_budget_s
+        self.extra_started = {}
+        self.abandoned = []
         self.samples = []
         self.hotspots = []
         self.state = 'inspecting'
@@ -550,6 +559,7 @@ class InspectionMission:
                 if extra:
                     self.refine_round += 1
                     self.refinement_cells += extra
+                    self.extra_points.update(extra)
                     self.remaining += extra
                 else:
                     self.refine_done = True
@@ -563,6 +573,15 @@ class InspectionMission:
         point = self.goal_point(self.target)
         target_distance = math.dist(pose[:2],point)
         arrival_radius=self.return_radius if self.state=='returning' else self.arrival_radius
+        if (self.target in self.extra_points and target_distance >= arrival_radius
+                and now - self.extra_started.setdefault(self.target, now) > self.extra_budget):
+            self.remaining.remove(self.target)
+            self.abandoned.append(self.target)
+            self.target, self.path = None, []
+            self.reset_passage()
+            self.arrived_since = None
+            self.readings, self.reading_positions = [], []
+            return 0.0, 0.0
         if target_distance < arrival_radius:
             if self.state == 'returning':
                 self.state = 'complete'
@@ -805,6 +824,7 @@ class InspectionMission:
                 'snapped_cells':[list(c) for c in self.snapped],
                 'refinement_cells':[list(c) for c in self.refinement_cells],
                 'refine_rounds_used':self.refine_round,
+                'abandoned_cells':[list(c) for c in self.abandoned],
                 **self.map_summary(),
                 'distance_estimated_m':self.distance,
                 'home_position_m':list(self.home_position),'return_tolerance_m':self.return_radius,

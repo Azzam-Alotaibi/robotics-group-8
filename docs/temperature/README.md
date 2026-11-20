@@ -134,11 +134,17 @@ existing runs are unchanged:
 - `refine_rounds`: after the grid, up to this many rounds of extra points
   from the temperature map (the "refine" above)
 - `reading_sd_c`: sensor sd per reading, used by the map
+- `extra_point_budget_s` (90 s): how long the robot may try to reach a
+  snapped or refinement point before dropping it. The map can show free floor
+  where the robot can't go: in the first Webots run with snapping, one point
+  landed under the shelf, whose bottom board is below the lidar plane, and the
+  robot spent the rest of the 30 minutes trying to reach it. Grid points have
+  no budget, so runs without these options behave as before.
 
 The same candidate points are used for both strategies, and refinement works
 the same way for both, so uniform and adaptive stay comparable. Samples taken
 at refinement points have `"refinement": true`. The mission summary also
-lists `snapped_cells`, `refinement_cells` and `map_hotspots`, the hotspots in
+lists `snapped_cells`, `refinement_cells`, `abandoned_cells` and `map_hotspots`, the hotspots in
 the temperature map of all samples (map frame).
 
 The experiment runner takes `--snap` and `--refine N`, for example

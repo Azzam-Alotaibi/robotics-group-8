@@ -45,11 +45,12 @@ def temperature(x, y, hotspot=HOTSPOT, peak=8., radius=.5):
     return 20. + peak * math.exp(-((x - hotspot[0]) ** 2 + (y - hotspot[1]) ** 2) / (2 * radius ** 2))
 
 
-def run(mission, rng, limit=5000):
-    """Put the robot on each target in turn and feed it readings."""
+def run(mission, rng, limit=5000, blocked=()):
+    """Put the robot on each target in turn and feed it readings. Targets in
+    blocked are never reached, like a spot under a shelf."""
     pose, now = (1.1, 1.1, 0.), 0.
     for _ in range(limit):
-        if mission.target is not None:
+        if mission.target is not None and mission.target not in blocked:
             x, y = mission.goal_point(mission.target)
             pose = (float(x), float(y), 0.)
         t = temperature(*pose[:2]) + rng.normal(0, .05)
@@ -98,11 +99,21 @@ def main():
           f"{len(refined.samples) - len(base.samples)} extra sample(s), "
           f"{len(refined.refinement_cells)} refinement point(s) over {refined.refine_round} round(s)")
 
+    # a snapped point the robot can't get to is dropped after its budget,
+    # and the mission still finishes; grid points have no budget
+    stuck = InspectionMission(room(partition=True), (1.1, 1.1, 0.), spacing_m=1.2, snap_margin=True,
+                              extra_point_budget_s=20.)
+    blocked = stuck.snapped[0]
+    run(stuck, rng, blocked={blocked})
+    check("unreachable extra point dropped", stuck.state == "complete" and stuck.abandoned == [blocked]
+          and len(stuck.samples) == len(stuck.candidates) - 1,
+          f"state {stuck.state}, dropped {stuck.abandoned}, {len(stuck.samples)} of {len(stuck.candidates)} sampled")
+
     # the summary carries the map hotspots and stays valid json
     summary = refined.summary(0.)
     text = json.dumps(summary)
     peaks = summary["map_hotspots"] or []
-    check("summary", "snapped_cells" in summary and len(peaks) > 0
+    check("summary", "snapped_cells" in summary and "abandoned_cells" in summary and len(peaks) > 0
           and math.dist(peaks[0]["peak_xy"], HOTSPOT) < .35 and len(text) > 0,
           f"{len(peaks)} map hotspot(s), peak at {peaks[0]['peak_xy'] if peaks else None}")
 
