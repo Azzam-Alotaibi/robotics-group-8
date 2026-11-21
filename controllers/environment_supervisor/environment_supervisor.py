@@ -49,15 +49,20 @@ run_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
 log_path = log_dir / f"ground_truth_{run_id}.jsonl"
 
 print(f"Ground-truth log: {log_path}", flush=True)
-print(f"Temperature field: {len(field.hotspots)} hotspots, "
+print(f"Temperature field: {len(field.hotspots)} hotspots (hotspot seed {field.hotspot_seed}), "
       f"sensor noise {field.sensor_noise_c} C", flush=True)
 
 with log_path.open("x", encoding="utf-8") as log_file:
     log_file.write(json.dumps({
         "type": "metadata",
         "frame": "world",
-        "temperature_field": json.loads(
-            field_path.read_text(encoding="utf-8")),
+        "temperature_field": {
+            "base_temperature_c": field.base_temperature_c,
+            "threshold_c": field.threshold_c,
+            "sensor_noise_c": field.sensor_noise_c,
+            "hotspot_seed": field.hotspot_seed,
+            "hotspots": field.hotspots,
+        },
     }) + "\n")
 
     step_count = 0

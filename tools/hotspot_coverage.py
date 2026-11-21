@@ -1,10 +1,12 @@
 # find the maximum grid spacing that ensures there is a sampling point in each hotspot region
 
-import json
 import math
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from simulated_sensors import TemperatureField
 
 def hot_radius(base_c, threshold_c, peak_rise_c, radius_m):
     needed_rise = threshold_c - base_c
@@ -13,12 +15,13 @@ def hot_radius(base_c, threshold_c, peak_rise_c, radius_m):
     return radius_m * math.sqrt(2 * math.log(peak_rise_c / needed_rise))
 
 def main():
-    field = json.loads((ROOT / "config" / "temperature_field.json").read_text(encoding="utf-8"))
-    base = field["base_temperature_c"]
-    threshold = field["threshold_c"]
+    field = TemperatureField.from_config(ROOT / "config" / "temperature_field.json")
+    base = field.base_temperature_c
+    threshold = field.threshold_c
+    print(f"Hotspot seed: {field.hotspot_seed}")
 
     radii = []
-    for i, spot in enumerate(field["hotspots"], start=1):
+    for i, spot in enumerate(field.hotspots, start=1):
         r_hot = hot_radius(base, threshold, spot["peak_rise_c"], spot["radius_m"])
         print(f"Hotspot {i} at ({spot['x_m']}, {spot['y_m']}): above {threshold} C within {r_hot:.2f} m")
         if r_hot == 0.0:
