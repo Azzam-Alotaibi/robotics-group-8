@@ -133,9 +133,10 @@ while r.step(ts)!=-1:
 '''
 
 
-def project(destination, world, field, noise, mapping, limit, speed=.12, spacing=.8,map_resolution=None):
+def project(destination, world, field, noise, mapping, limit, speed=.12, spacing=.8,map_resolution=None,
+            snap=False, refine=0, en_route=False):
     destination.mkdir(parents=True,exist_ok=False)
-    for sub in ('integration','slam','localisation','perception','simulated_sensors','config'):
+    for sub in ('integration','slam','localisation','perception','simulated_sensors','temperature_mapping','config'):
         shutil.copytree(ROOT/sub,destination/sub,ignore=shutil.ignore_patterns('__pycache__'))
     for sub in ('robot_interface','environment_supervisor'):
         shutil.copytree(ROOT/'controllers'/sub,destination/'controllers'/sub,
@@ -164,6 +165,11 @@ except BaseException:
     settings['inspection']['timeout_s']=limit-10
     settings['inspection']['linear_speed_m_s']=speed
     settings['inspection']['spacing_m']=spacing
+    settings['inspection']['snap_margin']=snap
+    settings['inspection']['refine_rounds']=refine
+    settings['inspection']['en_route_readings']=en_route
+    # sensor spec only, so the robot's map weights readings right; no hotspot data
+    settings['inspection']['reading_sd_c']=field['sensor_noise_c']
     (destination/'config/inspection.json').write_text(json.dumps(settings))
     (destination/'config/observer.json').write_text(json.dumps({'mapping':mapping,'limit_s':limit}))
     folder=destination/'controllers/experiment_observer'
@@ -213,7 +219,8 @@ def run_pair(args, layout, seed):
         # mapping run learns a parked cart as a permanent wall.
         text='\n'.join(line for line in text.split('\n')
                        if not line.startswith('DEF DYNAMIC_OBSTACLE '))
-    project(mapping,text,field,noise,True,args.limit,args.speed,args.spacing,args.map_resolution)
+    project(mapping,text,field,noise,True,args.limit,args.speed,args.spacing,args.map_resolution,
+            args.snap,args.refine,args.en_route)
     mapping_ok=launch(mapping,args.webots,args.port,args.wall_timeout)
     handoff=latest(mapping/'logs','slam_*/handoff.json')
     results=[]
@@ -237,7 +244,8 @@ def run_pair(args, layout, seed):
         text=text.replace('rotation 0 0 1 SPAWN_YAW',
                           'rotation '+' '.join(map(str,physical['rotation'])))
         text=text.replace('ROBOT_ARGUMENTS',f'"--rooms" "--auto" "--strategy" "{strategy}" "--load-map" "{map_directory.as_posix()}"')
-        project(dest,text,field,noise,False,args.limit,args.speed,args.spacing,args.map_resolution)
+        project(dest,text,field,noise,False,args.limit,args.speed,args.spacing,args.map_resolution,
+                args.snap,args.refine,args.en_route)
         launch(dest,args.webots,args.port,args.wall_timeout)
         path=latest(dest/'logs','inspection_*.json')
         if path is None:
@@ -290,6 +298,12 @@ def main():
     parser.add_argument('--port',type=int,default=1300)
     parser.add_argument('--speed',type=float,default=.12)
     parser.add_argument('--spacing',type=float,default=.8)
+    parser.add_argument('--snap',action='store_true',
+                        help='Move grid points that fall in the wall margin to the nearest reachable cell')
+    parser.add_argument('--refine',type=int,default=0,
+                        help='Rounds of extra points where the temperature map suggests an unconfirmed hotspot')
+    parser.add_argument('--en-route',action='store_true',
+                        help='Keep temperature readings taken while driving, for the map and refinement')
     parser.add_argument('--map-resolution',type=float,choices=(.05,.1,.2),default=None,
                         help='Explicit occupancy and histogram spatial resolution; default uses config')
     args=parser.parse_args()
@@ -299,6 +313,8 @@ def main():
         parser.error('Require positive seeds and simulation limit > 20 seconds')
     if not 0<args.speed<=.4 or args.spacing<=0:
         parser.error('Require 0 < speed <= .4 and positive spacing')
+    if args.refine<0:
+        parser.error('Require refine >= 0')
     if not math.isfinite(args.cart_y) or not -2.1<=args.cart_y<=-1.0:
         parser.error('Require -2.1 <= cart-y <= -1.0')
     args.output.mkdir(parents=True,exist_ok=False)
@@ -306,7 +322,7 @@ def main():
     # cannot silently change the implementation between seeds or policies.
     snapshot=args.output/'source_snapshot'
     snapshot.mkdir()
-    for sub in ('integration','slam','localisation','perception','simulated_sensors',
+    for sub in ('integration','slam','localisation','perception','simulated_sensors','temperature_mapping',
                 'controllers','config','worlds','scripts','tools'):
         shutil.copytree(ROOT/sub,snapshot/sub,ignore=shutil.ignore_patterns(
             '__pycache__','runtime.ini','*.wbproj','logs'))
@@ -316,7 +332,8 @@ def main():
     fingerprint=hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest()
     runtime_manifest={path:value for path,value in manifest.items()
                       if path.endswith('.py') and (path.split('/')[0] in (
-                          'integration','slam','localisation','perception','simulated_sensors') or
+                          'integration','slam','localisation','perception','simulated_sensors',
+                          'temperature_mapping') or
                           path.startswith(('controllers/robot_interface/','controllers/environment_supervisor/')))}
     runtime_fingerprint=hashlib.sha256(json.dumps(runtime_manifest,sort_keys=True).encode()).hexdigest()
     (args.output/'source_manifest.json').write_text(json.dumps(manifest,indent=2))
@@ -325,7 +342,9 @@ def main():
     report={'scope':'Webots compact room/corridor experiment suite; not full-factory certification',
             'noise':args.noise,'dynamic':args.dynamic,'speed_m_s':args.speed,
             'cart_route_y_m':args.cart_y if args.dynamic else None,
-            'spacing_m':args.spacing,'source_fingerprint':fingerprint,
+            'spacing_m':args.spacing,'snap_margin':args.snap,'refine_rounds':args.refine,
+            'en_route_readings':args.en_route,
+            'source_fingerprint':fingerprint,
             'map_resolution_m':args.map_resolution or json.loads((ROOT/'config/inspection.json').read_text())['map_resolution_m'],
             'runtime_implementation_fingerprint':runtime_fingerprint,
             'planned_pairs':len(args.layouts)*args.seeds,'pairs':[]}
