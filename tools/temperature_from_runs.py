@@ -1,8 +1,8 @@
 """Temperature maps from the samples of the compact layout runs.
 
 Reads the results.json written by scripts/run_inspection_experiments.py,
-builds a map from each run's samples and scores it against the field those
-runs use. Next to it, the inspection rule's own result on the same samples
+builds a map from each run's samples (and the readings taken while driving,
+if the run kept them) and scores it against the field those runs use. Next to it, the inspection rule's own result on the same samples
 (a confirmed point within 0.35 m of a hot region), so the two can be compared.
 Hot regions here are of the whole field; integration/metrics.py only counts
 the part a robot can reach, so its recall can differ a little (layout 2 has a

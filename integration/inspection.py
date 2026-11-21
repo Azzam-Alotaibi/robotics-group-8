@@ -106,15 +106,15 @@ class InspectionMission:
         self.refinement_cells = []
         self.reading_sd = reading_sd_c
         self.visited = set()
-        # snapped and refinement points are best effort: the map can show free
-        # floor where the robot can't go (a shelf below the lidar plane), so
-        # each gets a time budget and is dropped if it can't be reached
         # readings taken while driving between points: one per en_route_spacing_m
         # travelled. They only feed the temperature map and refinement; a
         # hotspot is still confirmed only by stopping and reading at a point
         self.en_route_enabled = en_route_readings
         self.en_route_spacing = en_route_spacing_m
         self.en_route = []
+        # snapped and refinement points are best effort: the map can show free
+        # floor where the robot can't go (a shelf below the lidar plane), so
+        # each gets a time budget and is dropped if it can't be reached
         self.extra_points = set(self.snapped)
         self.extra_budget = extra_point_budget_s
         self.extra_started = {}
@@ -252,10 +252,11 @@ class InspectionMission:
         return heat.hotspots(self.threshold), heat.length_scale
 
     def map_summary(self):
-        # a failed fit must not stop the mission result being saved
+        # a failed fit, or a copy of the code without temperature_mapping/,
+        # must not stop the mission result being saved
         try:
             hotspots, length = self.map_hotspots()
-        except (ValueError, np.linalg.LinAlgError) as error:
+        except (ImportError, ValueError, np.linalg.LinAlgError) as error:
             return {'map_hotspots':None,'map_error':str(error)}
         return {'map_hotspots':hotspots,'map_length_scale_m':length}
 

@@ -1,7 +1,9 @@
 # Temperature map and sampling spacing
 
-Owner: Kaiyu Feng. Code in `temperature_mapping/`, the spacing study in
-`tools/sampling_spacing.py`, results in `results/temperature/`.
+Owner: Kaiyu Feng. Code in `temperature_mapping/` and the sampling options in
+`integration/inspection.py`; the studies and the scoring of Webots runs in
+`tools/sampling_spacing.py`, `tools/sampling_layouts.py` and
+`tools/temperature_from_runs.py`; results in `results/temperature/`.
 
 ## Temperature map
 
@@ -18,10 +20,10 @@ sensor sd above the median). With no warm samples the map is flat.
 with their peak, centre and area.
 
 Hotspots only count inside the area the samples cover: the convex hull of the
-samples, and within one length scale of one. This came out of the first
-Webots runs, where a layout 0 run had a single warm sample near a wall and
-the fitted mean kept rising past it into the corner, so the map put the
-hotspot peak about a metre beyond the last sample.
+samples, and within one length scale of one. This came out of scoring the
+validation runs in `docs/validation/`: in a layout 0 run a single warm sample
+sat near a wall and the fitted mean kept rising past it into the corner, so
+the map put the hotspot peak about a metre beyond the last sample.
 
 ```python
 from temperature_mapping import build_heat_map
@@ -196,8 +198,8 @@ Layout 2 is missing: its mapping run ended with `disconnected_frontiers`.
   the preference for cells off the margin edge. Their gain came from snapping
   alone: refinement found nothing to do.
 - With en-route readings each run kept over a hundred readings on the way,
-  the map error near hotspots fell to about a third, and refinement added a
-  point in both layout 0 runs.
+  the map error near hotspots fell from about 3 C to 0.7-1.8 C, and
+  refinement added a point in both layout 0 runs.
 - Points dropped as unreachable: the one under the shelf in every snap run,
   and in layout 1, with its partition, up to 4 more.
 - The layout 1 adaptive run of the en-route group came back as `no_result`
@@ -210,8 +212,12 @@ Layout 2 is missing: its mapping run ended with `disconnected_frontiers`.
 
 ## Limitations
 
-- No walls or shelves in the study. On the real map, grid points in the
-  inflated margin around obstacles are dropped, so coverage near walls is worse.
+- The open floor study has no walls. The walled study builds the robot map
+  from the known walls, so it has no SLAM error, and it can't see that the low
+  shelf board blocks the robot; only the Webots runs show that.
+- The Webots comparison so far is one seed on two layouts. Layout 2 failed
+  in mapping, and one run came back as `no_result` from the runner although
+  the robot had finished (see above).
 - The fitted length scale comes out longer than the hotspot radius (mostly
   0.8 m against 0.55 to 0.65 m in the compact field, 1.25 to 1.5 m against
   1.0 m in the factory), so the map flattens the peaks a bit.

@@ -27,8 +27,8 @@ READINGS = 3            # per point, as in the inspection mission
 CONFIRM_TOLERANCE = 0.35
 MAP_TOLERANCE = 0.5
 
-# field of the compact layout runs (scripts/run_inspection_experiments.py on
-# Letian's integration branch), in a 6 x 5 m room
+# field of the compact layout runs (scripts/run_inspection_experiments.py),
+# in a 6 x 5 m room
 COMPACT = {"base_temperature_c": 20, "threshold_c": 25, "sensor_noise_c": 0.1,
            "hotspots": [{"x_m": 1.6, "y_m": 1.5, "peak_rise_c": 9, "radius_m": 0.65},
                         {"x_m": -1.7, "y_m": 0.6, "peak_rise_c": 8, "radius_m": 0.55}]}

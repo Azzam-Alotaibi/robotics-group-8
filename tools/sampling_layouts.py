@@ -7,13 +7,14 @@ reachable from the start. The map origin is random. Then compares
 
   grid    those points as they are
   snap    plus, for each grid point that fell on open floor inside the wall
-          margin, the nearest reachable cell within half a stride
+          margin, the nearest reachable cell within half a stride, preferring
+          one off the very edge of the margin
   refine  snap, then up to 3 rounds of extra points from the temperature map
           where a hotspot may be but nothing is confirmed yet
 
 Hot regions and the 0.35 m match follow integration/metrics.py: only the part
 of a region a robot centre can reach counts. Walls, partitions and shelf are
-copied from scripts/run_inspection_experiments.py on Letian's branch.
+copied from scripts/run_inspection_experiments.py.
 
     python3 tools/sampling_layouts.py [--trials N]
 """
