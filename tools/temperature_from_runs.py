@@ -115,7 +115,8 @@ def main():
         for pair, policy in runs(results):
             name = f"s{results['spacing_m']}_{sampling}_l{pair['layout']}_seed{pair['seed']}_{policy['strategy']}"
             r = score(policy, args.plots, name)
-            row = {"spacing_m": results["spacing_m"], "sampling": sampling, "layout": pair["layout"],
+            row = {"source": os.path.basename(os.path.dirname(os.path.abspath(path))),
+                   "spacing_m": results["spacing_m"], "sampling": sampling, "layout": pair["layout"],
                    "seed": pair["seed"], "strategy": policy["strategy"], "state": policy.get("state"),
                    "refinement_samples": sum(bool(s.get("refinement")) for s in policy["samples"]), **r}
             rows.append(row)

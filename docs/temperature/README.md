@@ -180,23 +180,33 @@ prints, per run, how many hot regions the inspection rule and the map find,
 with the map errors. `--plots` saves the
 true field next to the map for each run. Rows go to `results/temperature/runs.csv`.
 
-### First Webots runs at 1.2 m
+### Webots runs at 1.2 m
 
-Layouts 0 and 1, seed 0, noise low, 0.25 m/s, both strategies, 8 hot regions
-per row (`results/temperature/webots_1.2_layouts01.csv`). Layout 2 is missing:
-its mapping run ended with `disconnected_frontiers`.
+Layouts 0 and 1, seed 0, noise low, 0.25 m/s, both strategies, so 4 runs and
+8 hot regions per row (`results/temperature/webots_1.2_layouts01.csv`).
+Layout 2 is missing: its mapping run ended with `disconnected_frontiers`.
 
-| Sampling | Stops per run | Found by inspection rule | Found by map | Map peak error max (m) |
-| --- | --- | --- | --- | --- |
-| grid | 6-7 | 4/8 | 4/8 | 0.50-0.58 |
-| snap + refine 3 | 11-15 | 7/8 | 7/8 | 0.22-0.36 |
+| Sampling | Stops per run | Found by inspection rule | Found by map | Map peak error max (m) | RMSE near hotspots (C) |
+| --- | --- | --- | --- | --- | --- |
+| grid | 6-7 | 4/8 | 4/8 | 0.50-0.58 | 2.9-3.0 |
+| snap + refine 3 | 11-15 | 7/8 | 7/8 | 0.22-0.36 | 2.5-3.0 |
+| snap + refine 3 + en-route | 10-15 | 8/8 | 8/8 | 0.10-0.58 | 0.7-1.8 |
 
-These runs had the 90 s budget but not the en-route readings or the
-preference for cells off the margin edge. The gain came from snapping alone:
-refinement found nothing to do. Points dropped as unreachable were the one
-under the shelf in every run, and in layout 1, with its partition, 2 to 4
-more. One seed and two layouts are too few to call this a result; the full
-comparison is 3 layouts x 5 seeds.
+- The snap + refine runs had the 90 s budget but not the en-route readings or
+  the preference for cells off the margin edge. Their gain came from snapping
+  alone: refinement found nothing to do.
+- With en-route readings each run kept over a hundred readings on the way,
+  the map error near hotspots fell to about a third, and refinement added a
+  point in both layout 0 runs.
+- Points dropped as unreachable: the one under the shelf in every snap run,
+  and in layout 1, with its partition, up to 4 more.
+- The layout 1 adaptive run of the en-route group came back as `no_result`
+  although its `inspection_*.json` was complete, so layout 1 was run again on
+  its own (`snap_refine_moving_1.2_l1` in the `source` column). Its uniform
+  run gave exactly the same numbers as the first time; the table uses the
+  rerun for layout 1.
+- One seed and two layouts are too few to call this a result; the full
+  comparison is 3 layouts x 5 seeds.
 
 ## Limitations
 
