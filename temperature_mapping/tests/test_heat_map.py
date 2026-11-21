@@ -7,19 +7,20 @@ import json
 import math
 import os
 import sys
+import tempfile
 
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from temperature_mapping.evaluate import evaluate_map, hot_radius, true_temperature  # noqa: E402
+from temperature_mapping.evaluate import evaluate_map, hot_radius, load_field, true_temperature  # noqa: E402
 from temperature_mapping.heat_map import build_heat_map, connected_regions, inside_hull, min_distance, sample_arrays  # noqa: E402
 import sampling_spacing  # noqa: E402
 import sampling_layouts  # noqa: E402
 from temperature_mapping.refine import refinement_points  # noqa: E402
 
-FIELD = json.load(open(os.path.join(ROOT, "config", "temperature_field.json")))
+FIELD = load_field(os.path.join(ROOT, "config", "temperature_field.json"))
 failures = 0
 
 
@@ -58,6 +59,19 @@ def main():
     # hot radius: the factory value matches tools/hotspot_coverage.py
     r = [round(hot_radius(FIELD, h), 3) for h in FIELD["hotspots"]]
     check("hot radius", r == [0.970, 0.970, 0.970], str(r))
+
+    # with a hotspot_seed the hotspots come from the generator, the same each time
+    with open(os.path.join(ROOT, "config", "temperature_field.json")) as f:
+        config = json.load(f)
+    fixed = [(h["x_m"], h["y_m"]) for h in config["hotspots"]]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "field.json")
+        with open(path, "w") as f:
+            json.dump(dict(config, hotspot_seed=7), f)
+        first, again = load_field(path)["hotspots"], load_field(path)["hotspots"]
+    placed = [(h["x_m"], h["y_m"]) for h in first]
+    check("seeded hotspots", first == again and placed != fixed and 1 <= len(placed) <= 4,
+          f"{len(placed)} hotspot(s) at {placed}")
 
     # nothing warm: flat map at ambient, no hotspots
     flat = [(x, y, 20.0 + rng.normal(0, 0.2)) for x in range(5) for y in range(5)]

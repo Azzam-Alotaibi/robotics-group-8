@@ -11,7 +11,6 @@ No walls or shelves here, so it's the best case for each spacing.
 """
 import argparse
 import csv
-import json
 import math
 import os
 import sys
@@ -20,7 +19,7 @@ import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
-from temperature_mapping.evaluate import evaluate_map, hot_radius, true_hot_regions, true_temperature  # noqa: E402
+from temperature_mapping.evaluate import evaluate_map, hot_radius, load_field, true_hot_regions, true_temperature  # noqa: E402
 from temperature_mapping.heat_map import build_heat_map, min_distance  # noqa: E402
 
 SPACINGS = (0.5, 0.6, 0.75, 0.9, 1.0, 1.1, 1.2, 1.37, 1.5)
@@ -39,7 +38,7 @@ def windows(name):
     """Field and the map bounds to use for it."""
     if name == "compact":
         return COMPACT, [(-3.0, 3.0, -2.5, 2.5)]
-    field = json.load(open(os.path.join(ROOT, "config", "temperature_field.json")))
+    field = load_field(os.path.join(ROOT, "config", "temperature_field.json"))
     # hotspots are far apart in the factory, so map a 10 m square around each
     return field, [(h["x_m"] - 5, h["x_m"] + 5, h["y_m"] - 5, h["y_m"] + 5) for h in field["hotspots"]]
 

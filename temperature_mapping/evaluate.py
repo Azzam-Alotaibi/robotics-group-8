@@ -1,9 +1,22 @@
 """Scores a temperature map against the true field. Offline only."""
+import json
 import math
 
 import numpy as np
 
 from .heat_map import connected_regions
+
+
+def load_field(path):
+    """The field file with the hotspots the simulator really uses: with a
+    hotspot_seed set they come from simulated_sensors/hotspot_generator.py,
+    not from the fixed list in the file."""
+    with open(path) as f:
+        field = json.load(f)
+    if field.get("hotspot_seed") is not None:
+        from simulated_sensors.hotspot_generator import generate_hotspots
+        field = dict(field, hotspots=generate_hotspots(field["random_hotspots"], field["hotspot_seed"]))
+    return field
 
 
 def true_temperature(field, x, y):
