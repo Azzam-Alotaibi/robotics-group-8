@@ -1,0 +1,4032 @@
+{
+  "reachable_frontier_layout2": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 1,
+      "attempted_pairs": 1,
+      "states": {
+        "incomplete": 2
+      },
+      "verified_return_successes": 0,
+      "all_planned_runs_complete": false,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 0,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": null,
+      "dynamic_actor_drive_verified": null,
+      "dynamic_actor_motion_verified": null,
+      "strategies": {
+        "uniform": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 1,
+          "mean_recall_among_evaluated_runs": 0.0
+        },
+        "adaptive": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 1,
+          "mean_recall_among_evaluated_runs": 0.0
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_2_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 37.312000000000005,
+        "invalidated_goals": 1,
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "9164392c95d2c668dd1b652976a4dbf0a81a0185e15d2a04a22583506e1b4781",
+    "current_runtime_byte_differences": [
+      "integration/exploration.py",
+      "integration/inspection.py"
+    ],
+    "current_runtime_logic_differences": [
+      "integration/exploration.py",
+      "integration/inspection.py"
+    ],
+    "policies": [
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 0,
+        "remaining": 4,
+        "shelter_backoffs": null,
+        "reason": "no_navigation_progress",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 0,
+            "room_accuracy": null,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.040397000248127056,
+          "inspection_position_rmse_m": 0.10300528898924952,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 1.2956721816561574,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 0,
+        "remaining": 4,
+        "shelter_backoffs": null,
+        "reason": "no_navigation_progress",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 0,
+            "room_accuracy": null,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.040397000248127056,
+          "inspection_position_rmse_m": 0.10300528898924952,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 1.2956721816561574,
+          "return_success": false
+        }
+      }
+    ]
+  },
+  "disconnected_rescan_layout2": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 1,
+      "attempted_pairs": 1,
+      "states": {
+        "complete": 2
+      },
+      "verified_return_successes": 2,
+      "all_planned_runs_complete": true,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 2,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": null,
+      "dynamic_actor_drive_verified": null,
+      "dynamic_actor_motion_verified": null,
+      "strategies": {
+        "uniform": {
+          "completed": 1,
+          "verified_returns": 1,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 1,
+          "mean_recall_among_evaluated_runs": 0.0
+        },
+        "adaptive": {
+          "completed": 1,
+          "verified_returns": 1,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 1,
+          "mean_recall_among_evaluated_runs": 0.0
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_2_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ],
+          [
+            -0.09999999999999987,
+            -0.7000000000000002
+          ],
+          [
+            -0.09999999999999987,
+            -0.2999999999999998
+          ],
+          [
+            -0.29999999999999993,
+            0.10000000000000009
+          ],
+          [
+            -0.09999999999999987,
+            0.5
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 171.968,
+        "invalidated_goals": 1,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [
+          [
+            1.2784934506958905,
+            0.2230660101504468
+          ]
+        ],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "97f7eb8b30d26ef917dd70063d87caea90ff1c198937200dc7e651c6b792132e",
+    "current_runtime_byte_differences": [
+      "integration/exploration.py",
+      "integration/inspection.py"
+    ],
+    "current_runtime_logic_differences": [
+      "integration/inspection.py"
+    ],
+    "policies": [
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 5,
+        "remaining": 0,
+        "shelter_backoffs": null,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.07911081232772733,
+          "inspection_position_rmse_m": 0.11665039638952333,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.2534027339722384,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 5,
+        "remaining": 0,
+        "shelter_backoffs": null,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.07911081232772733,
+          "inspection_position_rmse_m": 0.12136372237562636,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.10177997176498978,
+          "return_success": true
+        }
+      }
+    ]
+  },
+  "frontier_shelter_static": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 3,
+      "attempted_pairs": 3,
+      "states": {
+        "complete": 6
+      },
+      "verified_return_successes": 6,
+      "all_planned_runs_complete": true,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 6,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": null,
+      "dynamic_actor_drive_verified": null,
+      "dynamic_actor_motion_verified": null,
+      "strategies": {
+        "uniform": {
+          "completed": 3,
+          "verified_returns": 3,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        },
+        "adaptive": {
+          "completed": 3,
+          "verified_returns": 3,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_0_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.9000000000000001,
+            0.9000000000000004
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 36.064,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_1_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.5000000000000002,
+            0.2999999999999998
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 32.128,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_2_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ],
+          [
+            -0.09999999999999987,
+            -0.7000000000000002
+          ],
+          [
+            -0.09999999999999987,
+            -0.2999999999999998
+          ],
+          [
+            -0.29999999999999993,
+            0.10000000000000009
+          ],
+          [
+            -0.09999999999999987,
+            0.5
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 171.968,
+        "invalidated_goals": 1,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [
+          [
+            1.2784934506958905,
+            0.2230660101504468
+          ]
+        ],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "5252d17e5c1d90bc7e9cae64ec7e0b89f2931184ed914d3061c5bbdda13b3f2c",
+    "current_runtime_byte_differences": [
+      "integration/exploration.py",
+      "integration/inspection.py"
+    ],
+    "current_runtime_logic_differences": [
+      "integration/inspection.py"
+    ],
+    "policies": [
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 7,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.07033351259256272
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.744575237023027,
+              "time_s": 19.04,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 7,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.051631200062823075,
+          "inspection_position_rmse_m": 0.12017448196498921,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.1948850713302398,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 7,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.07033351259256272
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.744575237023027,
+              "time_s": 19.04,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 7,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.051631200062823075,
+          "inspection_position_rmse_m": 0.10891391107922999,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.3134577188538489,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 4,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 4,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.052723114736706905,
+          "inspection_position_rmse_m": 0.11338596876247985,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.3045654047448162,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 4,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 4,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.052723114736706905,
+          "inspection_position_rmse_m": 0.11338596876247985,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.3045654047448162,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 5,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.07917452422011122,
+          "inspection_position_rmse_m": 0.11657854300603042,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.2534027339722384,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 5,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.07917452422011122,
+          "inspection_position_rmse_m": 0.12134435045249001,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.10177997176498978,
+          "return_success": true
+        }
+      }
+    ]
+  },
+  "frontier_shelter_dynamic": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 3,
+      "attempted_pairs": 3,
+      "states": {
+        "incomplete": 6
+      },
+      "verified_return_successes": 0,
+      "all_planned_runs_complete": false,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 0,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": true,
+      "dynamic_actor_drive_verified": true,
+      "dynamic_actor_motion_verified": true,
+      "strategies": {
+        "uniform": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        },
+        "adaptive": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_0_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.9000000000000001,
+            0.9000000000000004
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 36.064,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_1_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.5000000000000002,
+            0.2999999999999998
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 32.128,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_2_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ],
+          [
+            -0.09999999999999987,
+            -0.7000000000000002
+          ],
+          [
+            -0.09999999999999987,
+            -0.2999999999999998
+          ],
+          [
+            -0.29999999999999993,
+            0.10000000000000009
+          ],
+          [
+            -0.09999999999999987,
+            0.5
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 171.968,
+        "invalidated_goals": 1,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [
+          [
+            1.2784934506958905,
+            0.2230660101504468
+          ]
+        ],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "5252d17e5c1d90bc7e9cae64ec7e0b89f2931184ed914d3061c5bbdda13b3f2c",
+    "current_runtime_byte_differences": [
+      "integration/exploration.py",
+      "integration/inspection.py"
+    ],
+    "current_runtime_logic_differences": [
+      "integration/inspection.py"
+    ],
+    "policies": [
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 5,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.07033351259256554
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.744575237023099,
+              "time_s": 19.04,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 5473,
+            "distance_m": 12.91704135182359,
+            "x_span_m": 2.0054417930062822,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.6971123161097739,
+            "yield_steps": 2665,
+            "commanded_motion_s": 89.856,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.051631200141809226,
+          "inspection_position_rmse_m": 0.11384882904979889,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2665,
+          "true_return_error_m": 0.5801533640455845,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 5,
+        "remaining": 2,
+        "shelter_backoffs": 3,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.07033351259256554
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.744575237023099,
+              "time_s": 19.04,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 7840,
+            "distance_m": 19.021138204200998,
+            "x_span_m": 2.0055148407414207,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.6711772072263399,
+            "yield_steps": 3705,
+            "commanded_motion_s": 132.32000000000005,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.051631200141809226,
+          "inspection_position_rmse_m": 0.2162797230344731,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 3705,
+          "true_return_error_m": 0.6451180907509867,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "no_navigation_progress",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 3329,
+            "distance_m": 6.768007389723125,
+            "x_span_m": 2.005441597953393,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7378688440863217,
+            "yield_steps": 1858,
+            "commanded_motion_s": 47.07200000000001,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.052432865932039684,
+          "inspection_position_rmse_m": 0.10531189940725633,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 1858,
+          "true_return_error_m": 0.5103311686800946,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "no_navigation_progress",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 3329,
+            "distance_m": 6.768007389723125,
+            "x_span_m": 2.005441597953393,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7378688440863217,
+            "yield_steps": 1858,
+            "commanded_motion_s": 47.07200000000001,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.052432865932039684,
+          "inspection_position_rmse_m": 0.10531189940725633,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 1858,
+          "true_return_error_m": 0.5103311686800946,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 1,
+        "remaining": 4,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 1,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 6017,
+            "distance_m": 5.788479010403639,
+            "x_span_m": 2.0008427019007256,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7335497332933358,
+            "yield_steps": 4759,
+            "commanded_motion_s": 40.256000000000014,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.07917452424895156,
+          "inspection_position_rmse_m": 0.17935034119267945,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 4759,
+          "true_return_error_m": 1.5302810017784638,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 1,
+        "remaining": 4,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 1,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 6017,
+            "distance_m": 5.788479010403639,
+            "x_span_m": 2.0008427019007256,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7335497332933358,
+            "yield_steps": 4759,
+            "commanded_motion_s": 40.256000000000014,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.07917452424895156,
+          "inspection_position_rmse_m": 0.17935034119267945,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 4759,
+          "true_return_error_m": 1.5302810017784638,
+          "return_success": false
+        }
+      }
+    ]
+  },
+  "clear_exit_static": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 3,
+      "attempted_pairs": 3,
+      "states": {
+        "complete": 6
+      },
+      "verified_return_successes": 6,
+      "all_planned_runs_complete": true,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 6,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": null,
+      "dynamic_actor_drive_verified": null,
+      "dynamic_actor_motion_verified": null,
+      "strategies": {
+        "uniform": {
+          "completed": 3,
+          "verified_returns": 3,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        },
+        "adaptive": {
+          "completed": 3,
+          "verified_returns": 3,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_0_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.9000000000000001,
+            0.9000000000000004
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 36.064,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_1_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.5000000000000002,
+            0.2999999999999998
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 32.128,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_2_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ],
+          [
+            -0.09999999999999987,
+            -0.7000000000000002
+          ],
+          [
+            -0.09999999999999987,
+            -0.2999999999999998
+          ],
+          [
+            -0.29999999999999993,
+            0.10000000000000009
+          ],
+          [
+            -0.09999999999999987,
+            0.5
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 171.968,
+        "invalidated_goals": 1,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [
+          [
+            1.2784934506958905,
+            0.2230660101504468
+          ]
+        ],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "d167ee65837629e7a9b3e17574880f6ff7f2bdefc2e222f4c1bddd46dc9cc2b4",
+    "current_runtime_byte_differences": [
+      "integration/exploration.py",
+      "integration/inspection.py"
+    ],
+    "current_runtime_logic_differences": [
+      "integration/inspection.py"
+    ],
+    "policies": [
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 7,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.07033351259256272
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.744575237023027,
+              "time_s": 19.04,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 7,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.051723761547855227,
+          "inspection_position_rmse_m": 0.12017448196498921,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.1948850713302398,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 7,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.07033351259256272
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.744575237023027,
+              "time_s": 19.04,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 7,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.051723761547855227,
+          "inspection_position_rmse_m": 0.10891391107922999,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.3134577188538489,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 4,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 4,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.052723114736706905,
+          "inspection_position_rmse_m": 0.11338596876247985,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.3045654047448162,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 4,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 4,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.052723114736706905,
+          "inspection_position_rmse_m": 0.11338596876247985,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.3045654047448162,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 5,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.07917452422011122,
+          "inspection_position_rmse_m": 0.11657854300603042,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.2534027339722384,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 5,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.07917452422011122,
+          "inspection_position_rmse_m": 0.12134435045249001,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.10177997176498978,
+          "return_success": true
+        }
+      }
+    ]
+  },
+  "clear_exit_dynamic": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 3,
+      "attempted_pairs": 3,
+      "states": {
+        "incomplete": 6
+      },
+      "verified_return_successes": 0,
+      "all_planned_runs_complete": false,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 0,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": true,
+      "dynamic_actor_drive_verified": true,
+      "dynamic_actor_motion_verified": true,
+      "strategies": {
+        "uniform": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        },
+        "adaptive": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_0_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.9000000000000001,
+            0.9000000000000004
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 36.064,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_1_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.5000000000000002,
+            0.2999999999999998
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 32.128,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_2_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ],
+          [
+            -0.09999999999999987,
+            -0.7000000000000002
+          ],
+          [
+            -0.09999999999999987,
+            -0.2999999999999998
+          ],
+          [
+            -0.29999999999999993,
+            0.10000000000000009
+          ],
+          [
+            -0.09999999999999987,
+            0.5
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 171.968,
+        "invalidated_goals": 1,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [
+          [
+            1.2784934506958905,
+            0.2230660101504468
+          ]
+        ],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "d167ee65837629e7a9b3e17574880f6ff7f2bdefc2e222f4c1bddd46dc9cc2b4",
+    "current_runtime_byte_differences": [
+      "integration/exploration.py",
+      "integration/inspection.py"
+    ],
+    "current_runtime_logic_differences": [
+      "integration/inspection.py"
+    ],
+    "policies": [
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 5,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.07033351259256554
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.744575237023099,
+              "time_s": 19.04,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 5825,
+            "distance_m": 13.161361051739885,
+            "x_span_m": 2.0054417930062822,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7420335582823173,
+            "yield_steps": 2964,
+            "commanded_motion_s": 91.55200000000002,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.05172376162866875,
+          "inspection_position_rmse_m": 0.09388927601345078,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2964,
+          "true_return_error_m": 0.8753123738725245,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 5,
+        "remaining": 2,
+        "shelter_backoffs": 1,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.07033351259256554
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.744575237023099,
+              "time_s": 19.04,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 7137,
+            "distance_m": 19.237292437964935,
+            "x_span_m": 2.0055799526703315,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.6850454676163604,
+            "yield_steps": 2955,
+            "commanded_motion_s": 133.824,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.05172376162866875,
+          "inspection_position_rmse_m": 0.09458955045834537,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2955,
+          "true_return_error_m": 0.8751200189383765,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 4321,
+            "distance_m": 6.763067223734759,
+            "x_span_m": 2.005441597953393,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7456228660734093,
+            "yield_steps": 2851,
+            "commanded_motion_s": 47.03999999999999,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.052723114852061395,
+          "inspection_position_rmse_m": 0.09369152696938794,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2851,
+          "true_return_error_m": 0.49675622069467845,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 4321,
+            "distance_m": 6.763067223734759,
+            "x_span_m": 2.005441597953393,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7456228660734093,
+            "yield_steps": 2851,
+            "commanded_motion_s": 47.03999999999999,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.052723114852061395,
+          "inspection_position_rmse_m": 0.09369152696938794,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2851,
+          "true_return_error_m": 0.49675622069467845,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 3,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 4640,
+            "distance_m": 5.55361564306092,
+            "x_span_m": 2.0008277048625116,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.6823816363226429,
+            "yield_steps": 3433,
+            "commanded_motion_s": 38.62399999999998,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.0791108123564084,
+          "inspection_position_rmse_m": 0.18358141458089858,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 3433,
+          "true_return_error_m": 1.2265297335348044,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 3,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 9056,
+            "distance_m": 5.755974487070054,
+            "x_span_m": 2.0008277048625116,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7452031647820095,
+            "yield_steps": 7805,
+            "commanded_motion_s": 40.032000000000004,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.0791108123564084,
+          "inspection_position_rmse_m": 0.1453946572134583,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 7805,
+          "true_return_error_m": 1.4957331142332888,
+          "return_success": false
+        }
+      }
+    ]
+  },
+  "clear_exit_heldout_layout2": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 1,
+      "attempted_pairs": 1,
+      "states": {
+        "incomplete": 1,
+        "complete": 1
+      },
+      "verified_return_successes": 1,
+      "all_planned_runs_complete": false,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 1,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": null,
+      "dynamic_actor_drive_verified": null,
+      "dynamic_actor_motion_verified": null,
+      "strategies": {
+        "uniform": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 1,
+          "mean_recall_among_evaluated_runs": 0.0
+        },
+        "adaptive": {
+          "completed": 1,
+          "verified_returns": 1,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 1,
+          "mean_recall_among_evaluated_runs": 0.5
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_2_seed_1",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.7000000000000004,
+            -0.7000000000000002
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 58.304,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "da30a797b8501440abde464d474b91cbf1b089881fe9f4db33e69d240394e621",
+    "current_runtime_byte_differences": [
+      "integration/exploration.py",
+      "integration/inspection.py"
+    ],
+    "current_runtime_logic_differences": [
+      "integration/inspection.py"
+    ],
+    "policies": [
+      {
+        "layout": 2,
+        "seed": 1,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 8,
+        "shelter_backoffs": 0,
+        "reason": "no_navigation_progress",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.061410056504100946,
+          "inspection_position_rmse_m": 0.1327845491310905,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.7906173679790076,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 1,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 10,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.05451123071650651
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 22.023355498751194,
+              "time_s": 128.512,
+              "recall": 0.5
+            },
+            {
+              "distance_m": 22.74483328449142,
+              "time_s": 133.792,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 9,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 5,
+            "correct_marked_interior_samples": 5,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.061410056504100946,
+          "inspection_position_rmse_m": 0.10589996243741573,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.2953076863165648,
+          "return_success": true
+        }
+      }
+    ]
+  },
+  "path_projection_static": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 3,
+      "attempted_pairs": 3,
+      "states": {
+        "complete": 4,
+        "mapping_failed": 2
+      },
+      "verified_return_successes": 4,
+      "all_planned_runs_complete": false,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 4,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": null,
+      "dynamic_actor_drive_verified": null,
+      "dynamic_actor_motion_verified": null,
+      "strategies": {
+        "uniform": {
+          "completed": 2,
+          "verified_returns": 2,
+          "completion_rate_over_planned_runs": 0.6666666666666666,
+          "runs_with_recall_metrics": 2,
+          "mean_recall_among_evaluated_runs": 0.25
+        },
+        "adaptive": {
+          "completed": 2,
+          "verified_returns": 2,
+          "completion_rate_over_planned_runs": 0.6666666666666666,
+          "runs_with_recall_metrics": 2,
+          "mean_recall_among_evaluated_runs": 0.25
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_0_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.9000000000000001,
+            0.9000000000000004
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 36.064,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_1_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.5000000000000002,
+            0.2999999999999998
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 32.128,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_2_seed_0",
+        "state": "incomplete",
+        "reason": "disconnected_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 54.24,
+        "invalidated_goals": 1,
+        "disconnected_goals": [
+          [
+            1.7000000000000004,
+            -1.1
+          ]
+        ],
+        "route_recovery_viewpoints": [
+          [
+            1.2334624972608357,
+            0.1886262136002536
+          ]
+        ],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "7cb17a8eeea9cbd79ea6f15851a3deba112fb8b71ff9cff471c5bc3ec2159f2e",
+    "current_runtime_byte_differences": [
+      "integration/exploration.py"
+    ],
+    "current_runtime_logic_differences": [
+      "integration/exploration.py"
+    ],
+    "policies": [
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 7,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.06214161760293069
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.368446717961279,
+              "time_s": 21.76,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 7,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.051723761547855227,
+          "inspection_position_rmse_m": 0.11740130319366048,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.2324548545478977,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 7,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.06214161760293069
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.368446717961279,
+              "time_s": 21.76,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 7,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.051723761547855227,
+          "inspection_position_rmse_m": 0.10125735700824125,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.20199495665334913,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 4,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 4,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.052723114736706905,
+          "inspection_position_rmse_m": 0.11506961376395565,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.14962475181981272,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 4,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 4,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.052723114736706905,
+          "inspection_position_rmse_m": 0.11506961376395565,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.14962475181981272,
+          "return_success": true
+        }
+      }
+    ]
+  },
+  "path_projection_dynamic": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 3,
+      "attempted_pairs": 3,
+      "states": {
+        "incomplete": 4,
+        "mapping_failed": 2
+      },
+      "verified_return_successes": 0,
+      "all_planned_runs_complete": false,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 0,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": false,
+      "dynamic_actor_drive_verified": false,
+      "dynamic_actor_motion_verified": false,
+      "strategies": {
+        "uniform": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 2,
+          "mean_recall_among_evaluated_runs": 0.25
+        },
+        "adaptive": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 2,
+          "mean_recall_among_evaluated_runs": 0.25
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_0_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.9000000000000001,
+            0.9000000000000004
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 36.064,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_1_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.5000000000000002,
+            0.2999999999999998
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 32.128,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_2_seed_0",
+        "state": "incomplete",
+        "reason": "disconnected_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 54.24,
+        "invalidated_goals": 1,
+        "disconnected_goals": [
+          [
+            1.7000000000000004,
+            -1.1
+          ]
+        ],
+        "route_recovery_viewpoints": [
+          [
+            1.2334624972608357,
+            0.1886262136002536
+          ]
+        ],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "7cb17a8eeea9cbd79ea6f15851a3deba112fb8b71ff9cff471c5bc3ec2159f2e",
+    "current_runtime_byte_differences": [
+      "integration/exploration.py"
+    ],
+    "current_runtime_logic_differences": [
+      "integration/exploration.py"
+    ],
+    "policies": [
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 5,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.062141617602921445
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.368446717961486,
+              "time_s": 21.76,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 5984,
+            "distance_m": 13.699478946479157,
+            "x_span_m": 2.0054417930062822,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.745017268448388,
+            "yield_steps": 3006,
+            "commanded_motion_s": 95.29599999999999,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.05172376162866875,
+          "inspection_position_rmse_m": 0.09963223988468962,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 3006,
+          "true_return_error_m": 1.4191585011297223,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 5,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.062141617602921445
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.368446717961486,
+              "time_s": 21.76,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 5664,
+            "distance_m": 13.60711444882566,
+            "x_span_m": 2.0054417930062822,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7150052472221288,
+            "yield_steps": 2706,
+            "commanded_motion_s": 94.65599999999999,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.05172376162866875,
+          "inspection_position_rmse_m": 0.08024311547288694,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2706,
+          "true_return_error_m": 1.2929412734813732,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 4321,
+            "distance_m": 6.763067223734759,
+            "x_span_m": 2.005441597953393,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7456228660734093,
+            "yield_steps": 2851,
+            "commanded_motion_s": 47.03999999999999,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.052723114852061395,
+          "inspection_position_rmse_m": 0.09366974894500202,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2851,
+          "true_return_error_m": 0.49697512924088383,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 4320,
+            "distance_m": 6.763067223734759,
+            "x_span_m": 2.005441597953393,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7456228660734093,
+            "yield_steps": 2850,
+            "commanded_motion_s": 47.03999999999999,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.052723114852061395,
+          "inspection_position_rmse_m": 0.09370585966925549,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2850,
+          "true_return_error_m": 0.49697512924088383,
+          "return_success": false
+        }
+      }
+    ]
+  },
+  "path_projection_heldout": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 1,
+      "attempted_pairs": 1,
+      "states": {
+        "complete": 2
+      },
+      "verified_return_successes": 2,
+      "all_planned_runs_complete": true,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 2,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": null,
+      "dynamic_actor_drive_verified": null,
+      "dynamic_actor_motion_verified": null,
+      "strategies": {
+        "uniform": {
+          "completed": 1,
+          "verified_returns": 1,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 1,
+          "mean_recall_among_evaluated_runs": 0.5
+        },
+        "adaptive": {
+          "completed": 1,
+          "verified_returns": 1,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 1,
+          "mean_recall_among_evaluated_runs": 0.5
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_2_seed_1",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.7000000000000004,
+            -0.7000000000000002
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 58.304,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "7cb17a8eeea9cbd79ea6f15851a3deba112fb8b71ff9cff471c5bc3ec2159f2e",
+    "current_runtime_byte_differences": [
+      "integration/exploration.py"
+    ],
+    "current_runtime_logic_differences": [
+      "integration/exploration.py"
+    ],
+    "policies": [
+      {
+        "layout": 2,
+        "seed": 1,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 10,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.04178792430441801
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 37.237814872351876,
+              "time_s": 192.96,
+              "recall": 0.5
+            },
+            {
+              "distance_m": 38.08815591623913,
+              "time_s": 198.336,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 9,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 5,
+            "correct_marked_interior_samples": 5,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.0613192492990138,
+          "inspection_position_rmse_m": 0.11700609951324117,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.23257231496981626,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 1,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 10,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.06437783151180825
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 14.617978357566997,
+              "time_s": 81.21600000000001,
+              "recall": 0.5
+            },
+            {
+              "distance_m": 15.820172262677147,
+              "time_s": 87.488,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 9,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 5,
+            "correct_marked_interior_samples": 5,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.0613192492990138,
+          "inspection_position_rmse_m": 0.11942071927660063,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.31198124424045093,
+          "return_success": true
+        }
+      }
+    ]
+  },
+  "frontier_final_static": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 3,
+      "attempted_pairs": 3,
+      "states": {
+        "complete": 6
+      },
+      "verified_return_successes": 6,
+      "all_planned_runs_complete": true,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 6,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": null,
+      "dynamic_actor_drive_verified": null,
+      "dynamic_actor_motion_verified": null,
+      "strategies": {
+        "uniform": {
+          "completed": 3,
+          "verified_returns": 3,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        },
+        "adaptive": {
+          "completed": 3,
+          "verified_returns": 3,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_0_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.9000000000000001,
+            0.9000000000000004
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 36.064,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_1_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.5000000000000002,
+            0.2999999999999998
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 32.128,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_2_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ],
+          [
+            -0.09999999999999987,
+            -0.7000000000000002
+          ],
+          [
+            -0.09999999999999987,
+            -0.2999999999999998
+          ],
+          [
+            -0.29999999999999993,
+            0.10000000000000009
+          ],
+          [
+            -0.09999999999999987,
+            0.5
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 171.968,
+        "invalidated_goals": 1,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [
+          [
+            1.2784934506958905,
+            0.2230660101504468
+          ]
+        ],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "25b0706322bb9b76fb6e74f4747f758d9608d4154ea5f470f6d2beef4004c266",
+    "current_runtime_byte_differences": [],
+    "current_runtime_logic_differences": [],
+    "policies": [
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 7,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.06214161760293069
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.368446717961279,
+              "time_s": 21.76,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 7,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.051723761547855227,
+          "inspection_position_rmse_m": 0.11740130319366048,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.2324548545478977,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 7,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.06214161760293069
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.368446717961279,
+              "time_s": 21.76,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 7,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.051723761547855227,
+          "inspection_position_rmse_m": 0.10125735700824125,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.20199495665334913,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 4,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 4,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.052723114736706905,
+          "inspection_position_rmse_m": 0.11506961376395565,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.14962475181981272,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 4,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 4,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.052723114736706905,
+          "inspection_position_rmse_m": 0.11506961376395565,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.14962475181981272,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 5,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.07911081232772733,
+          "inspection_position_rmse_m": 0.11286682735639486,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.1525911953791864,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 5,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.07911081232772733,
+          "inspection_position_rmse_m": 0.1248524083448769,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.10420961615928291,
+          "return_success": true
+        }
+      }
+    ]
+  },
+  "frontier_final_heldout": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 1,
+      "attempted_pairs": 1,
+      "states": {
+        "complete": 2
+      },
+      "verified_return_successes": 2,
+      "all_planned_runs_complete": true,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 2,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": null,
+      "dynamic_actor_drive_verified": null,
+      "dynamic_actor_motion_verified": null,
+      "strategies": {
+        "uniform": {
+          "completed": 1,
+          "verified_returns": 1,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 1,
+          "mean_recall_among_evaluated_runs": 0.5
+        },
+        "adaptive": {
+          "completed": 1,
+          "verified_returns": 1,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 1,
+          "mean_recall_among_evaluated_runs": 0.5
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_2_seed_1",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.7000000000000004,
+            -0.7000000000000002
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 58.304,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "25b0706322bb9b76fb6e74f4747f758d9608d4154ea5f470f6d2beef4004c266",
+    "current_runtime_byte_differences": [],
+    "current_runtime_logic_differences": [],
+    "policies": [
+      {
+        "layout": 2,
+        "seed": 1,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 10,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.04178792430441801
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 37.237814872351876,
+              "time_s": 192.96,
+              "recall": 0.5
+            },
+            {
+              "distance_m": 38.08815591623913,
+              "time_s": 198.336,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 9,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 5,
+            "correct_marked_interior_samples": 5,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.061410056504100946,
+          "inspection_position_rmse_m": 0.11702840724698813,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.23257231496981626,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 1,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 10,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.06437783151180825
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 14.617978357566997,
+              "time_s": 81.21600000000001,
+              "recall": 0.5
+            },
+            {
+              "distance_m": 15.820172262677147,
+              "time_s": 87.488,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 9,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 5,
+            "correct_marked_interior_samples": 5,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.061410056504100946,
+          "inspection_position_rmse_m": 0.11938946376718833,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.31198124424045093,
+          "return_success": true
+        }
+      }
+    ]
+  },
+  "frontier_final_dynamic": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 3,
+      "attempted_pairs": 3,
+      "states": {
+        "complete": 6
+      },
+      "verified_return_successes": 6,
+      "all_planned_runs_complete": true,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 6,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": null,
+      "dynamic_actor_drive_verified": null,
+      "dynamic_actor_motion_verified": null,
+      "strategies": {
+        "uniform": {
+          "completed": 3,
+          "verified_returns": 3,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        },
+        "adaptive": {
+          "completed": 3,
+          "verified_returns": 3,
+          "completion_rate_over_planned_runs": 1.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_0_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.9000000000000001,
+            0.9000000000000004
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 36.064,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_1_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.5000000000000002,
+            0.2999999999999998
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 32.128,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_2_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ],
+          [
+            -0.09999999999999987,
+            -0.7000000000000002
+          ],
+          [
+            -0.09999999999999987,
+            -0.2999999999999998
+          ],
+          [
+            -0.29999999999999993,
+            0.10000000000000009
+          ],
+          [
+            -0.09999999999999987,
+            0.5
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 171.968,
+        "invalidated_goals": 1,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [
+          [
+            1.2784934506958905,
+            0.2230660101504468
+          ]
+        ],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "25b0706322bb9b76fb6e74f4747f758d9608d4154ea5f470f6d2beef4004c266",
+    "current_runtime_byte_differences": [],
+    "current_runtime_logic_differences": [],
+    "policies": [
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 7,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.06214161760293069
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.368446717961279,
+              "time_s": 21.76,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 7,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.051723761547855227,
+          "inspection_position_rmse_m": 0.11740130319366048,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.2324548545478977,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 7,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.06214161760293069
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.368446717961279,
+              "time_s": 21.76,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 7,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.051723761547855227,
+          "inspection_position_rmse_m": 0.10128891811387479,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.20199495665334913,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 4,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 4,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.052723114736706905,
+          "inspection_position_rmse_m": 0.11506961376395565,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.14962475181981272,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 4,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 4,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.052723114736706905,
+          "inspection_position_rmse_m": 0.11506961376395565,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.14962475181981272,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "complete",
+        "visited": 5,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.07917452422011122,
+          "inspection_position_rmse_m": 0.11287299567124957,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.1525911953791864,
+          "return_success": true
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "complete",
+        "visited": 5,
+        "remaining": 0,
+        "shelter_backoffs": 0,
+        "reason": null,
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "mapping_position_rmse_m": 0.07917452422011122,
+          "inspection_position_rmse_m": 0.12485135513434704,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 0,
+          "true_return_error_m": 0.10420961615928291,
+          "return_success": true
+        }
+      }
+    ]
+  },
+  "frontier_final_cart": {
+    "summary": {
+      "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+      "planned_pairs": 3,
+      "attempted_pairs": 3,
+      "states": {
+        "incomplete": 6
+      },
+      "verified_return_successes": 0,
+      "all_planned_runs_complete": false,
+      "note": "Failures are retained. Empty-hotspot recall is null, never a fabricated 100%.",
+      "contact_free_completed_runs": 0,
+      "collision_scope": "Mapping plus inspection contact events; phase counts are also included.",
+      "dynamic_actor_patrol_observed": true,
+      "dynamic_actor_drive_verified": true,
+      "dynamic_actor_motion_verified": true,
+      "strategies": {
+        "uniform": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        },
+        "adaptive": {
+          "completed": 0,
+          "verified_returns": 0,
+          "completion_rate_over_planned_runs": 0.0,
+          "runs_with_recall_metrics": 3,
+          "mean_recall_among_evaluated_runs": 0.16666666666666666
+        }
+      }
+    },
+    "mappings": [
+      {
+        "pair": "layout_0_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.9000000000000001,
+            0.9000000000000004
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 36.064,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_1_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            1.5000000000000002,
+            0.2999999999999998
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 32.128,
+        "invalidated_goals": 0,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      },
+      {
+        "pair": "layout_2_seed_0",
+        "state": "complete",
+        "reason": "no_reachable_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ],
+          [
+            3.0999999999999996,
+            -1.3
+          ],
+          [
+            -0.09999999999999987,
+            -0.7000000000000002
+          ],
+          [
+            -0.09999999999999987,
+            -0.2999999999999998
+          ],
+          [
+            -0.29999999999999993,
+            0.10000000000000009
+          ],
+          [
+            -0.09999999999999987,
+            0.5
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [],
+        "elapsed_s": 171.968,
+        "invalidated_goals": 1,
+        "disconnected_goals": [],
+        "route_recovery_viewpoints": [
+          [
+            1.2784934506958905,
+            0.2230660101504468
+          ]
+        ],
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ],
+    "runtime_implementation_fingerprint": "25b0706322bb9b76fb6e74f4747f758d9608d4154ea5f470f6d2beef4004c266",
+    "current_runtime_byte_differences": [],
+    "current_runtime_logic_differences": [],
+    "policies": [
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 5,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.062141617602921445
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.368446717961486,
+              "time_s": 21.76,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 5985,
+            "distance_m": 13.699478946479157,
+            "x_span_m": 2.0054417930062822,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.745017268448388,
+            "yield_steps": 3007,
+            "commanded_motion_s": 95.29599999999999,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.05172376162866875,
+          "inspection_position_rmse_m": 0.09963350477660671,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 3007,
+          "true_return_error_m": 1.4191585011297223,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 0,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 5,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 1,
+          "hotspot_recall": 0.5,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [
+            0.062141617602921445
+          ],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [
+            {
+              "distance_m": 4.368446717961486,
+              "time_s": 21.76,
+              "recall": 0.5
+            }
+          ],
+          "room_identification": {
+            "evaluated_samples": 5,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 3,
+            "correct_marked_interior_samples": 3,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 5664,
+            "distance_m": 13.60711444882566,
+            "x_span_m": 2.0054417930062822,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7150052472221288,
+            "yield_steps": 2706,
+            "commanded_motion_s": 94.65599999999999,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.05172376162866875,
+          "inspection_position_rmse_m": 0.08024311547288694,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2706,
+          "true_return_error_m": 1.2929412734813732,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 4320,
+            "distance_m": 6.763067223734759,
+            "x_span_m": 2.005441597953393,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7456228660734093,
+            "yield_steps": 2850,
+            "commanded_motion_s": 47.03999999999999,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.052723114852061395,
+          "inspection_position_rmse_m": 0.09370585966925549,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2850,
+          "true_return_error_m": 0.49697512924088383,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 1,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 2,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 2,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 0,
+            "correct_marked_interior_samples": 0,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 4320,
+            "distance_m": 6.763067223734759,
+            "x_span_m": 2.005441597953393,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7456228660734093,
+            "yield_steps": 2850,
+            "commanded_motion_s": 47.03999999999999,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.052723114852061395,
+          "inspection_position_rmse_m": 0.09370585966925549,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 2850,
+          "true_return_error_m": 0.49697512924088383,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "uniform",
+        "state": "incomplete",
+        "visited": 3,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 3,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 6688,
+            "distance_m": 13.386987454691383,
+            "x_span_m": 2.0009157501425268,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7172865747555097,
+            "yield_steps": 3778,
+            "commanded_motion_s": 93.11999999999995,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.0791108123564084,
+          "inspection_position_rmse_m": 0.16461048449293642,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 3778,
+          "true_return_error_m": 1.1225981612486984,
+          "return_success": false
+        }
+      },
+      {
+        "layout": 2,
+        "seed": 0,
+        "strategy": "adaptive",
+        "state": "incomplete",
+        "visited": 3,
+        "remaining": 2,
+        "shelter_backoffs": 0,
+        "reason": "dynamic_obstacle_timeout",
+        "metrics": {
+          "accessible_hotspot_regions": 2,
+          "matched_regions": 0,
+          "hotspot_recall": 0.0,
+          "false_positive_clusters": 0,
+          "position_error_to_region_m": [],
+          "matching_tolerance_m": 0.35,
+          "recall_curve": [],
+          "room_identification": {
+            "evaluated_samples": 3,
+            "room_accuracy": 1.0,
+            "marked_interior_samples": 1,
+            "correct_marked_interior_samples": 1,
+            "boundary_exclusion_m": 0.35
+          },
+          "dynamic_actor": {
+            "samples": 6401,
+            "distance_m": 13.34645123770635,
+            "x_span_m": 2.0008427019007256,
+            "centre_height_min_m": 0.3921519546582111,
+            "centre_height_max_m": 0.39864250810810814,
+            "nearest_robot_centre_m": 0.7172865747555097,
+            "yield_steps": 3500,
+            "commanded_motion_s": 92.83200000000004,
+            "longest_commanded_stall_s": 0.0,
+            "drive_tracking_verified": true,
+            "patrol_observed": true
+          },
+          "mapping_position_rmse_m": 0.0791108123564084,
+          "inspection_position_rmse_m": 0.16804297985768524,
+          "mapping_collisions": 0,
+          "inspection_collisions": 0,
+          "collisions": 0,
+          "actor_yield_steps": 3500,
+          "true_return_error_m": 1.0647268665099046,
+          "return_success": false
+        }
+      }
+    ]
+  }
+}

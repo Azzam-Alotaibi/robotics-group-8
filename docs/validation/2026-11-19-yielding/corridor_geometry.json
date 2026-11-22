@@ -1,0 +1,29 @@
+{
+  "scope": "Offline frozen-map geometric diagnostic only; not navigation input",
+  "static_path_cells": 20,
+  "cases": [
+    {
+      "cart_y_m": -1.5,
+      "stationary_cart_path_cells": 0,
+      "stationary_passing_route_exists": false
+    },
+    {
+      "cart_y_m": -1.95,
+      "stationary_cart_path_cells": 20,
+      "stationary_passing_route_exists": true
+    }
+  ],
+  "map_sha256": "46439ff2830ab3f7064376e98bcb7803be06145468391ca7565cea98fb8b0c4f",
+  "source_map": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\yield_priority_cart\\layout_0_seed_0\\mapping\\logs\\slam_20261119_225658_955586_0\\map.json",
+  "map_resolution_m": 0.2,
+  "planner_radius_m": 0.32,
+  "start_map_m": [
+    0.1,
+    -1.9
+  ],
+  "goal_map_m": [
+    0.1,
+    1.9
+  ],
+  "raster_method": "Cart is a 0.45 m square; cell centres inside its footprint are inflated with InspectionMission._inflate. World to map uses the compact-fixture spawn (0,-1.5,pi/2)."
+}

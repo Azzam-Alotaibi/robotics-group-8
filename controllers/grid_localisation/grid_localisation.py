@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from controller import Robot, Keyboard
 from localisation import GridMap, GridMarkov, relative_motion, wrap_angle
+from simulated_sensors import OdometryNoise, LidarNoise
 
 
 def main():
@@ -25,6 +26,8 @@ def main():
     initial_pose = config["initial_pose_map"]
     estimator = GridMarkov(grid, **config.get("filter", {}))
     estimator.initialise(initial_pose, **config.get("initial_uncertainty", {}))
+    odometry_noise = OdometryNoise.from_config(ROOT / "config" / "noise.json")
+    lidar_noise = LidarNoise.from_config(ROOT / "config" / "noise.json")
     robot = Robot()
     dt = int(robot.getBasicTimeStep())
     devices = {}
@@ -74,6 +77,7 @@ def main():
                 if not all(math.isfinite(v) for v in (left, right, previous_left, previous_right)):
                     raise RuntimeError("Non-finite wheel encoder reading")
                 dl, dr = (left - previous_left) * radius, (right - previous_right) * radius
+                dl, dr = odometry_noise.apply(dl, dr)
                 previous_left, previous_right = left, right
                 ds, da = (dl + dr) / 2, (dr - dl) / axle
                 odom[0] += ds * math.cos(odom[2] + da / 2)
@@ -86,6 +90,7 @@ def main():
                     # Point coordinates remove ambiguity over scan endpoints/bin centres.
                     points = lidar.getPointCloud()
                     ranges = [math.hypot(p.x, p.y) for p in points]
+                    ranges = lidar_noise.apply(ranges)
                     angles = [math.atan2(p.y, p.x) for p in points]
                     estimator.correct(ranges, angles, lidar.getMinRange(), lidar.getMaxRange(), sensor_pose)
                     record = {"type": "estimate", "simulation_time_s": now,

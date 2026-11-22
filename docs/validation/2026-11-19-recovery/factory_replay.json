@@ -1,0 +1,32 @@
+{
+  "scope": "Offline replay of the same recorded trajectory; not a fresh autonomous factory mission",
+  "scan_period_s": 0.256,
+  "samples": 12910,
+  "algorithms": {
+    "baseline": {
+      "position_rmse_m": 7.076266296502598,
+      "final_position_error_m": 11.217019348277226,
+      "keyframes": 3686,
+      "mapped": 80,
+      "reanchors": 0,
+      "scan_constraints": 79,
+      "loop_constraints": 0
+    },
+    "recovery": {
+      "position_rmse_m": 2.4400510204881294,
+      "final_position_error_m": 3.654393679515582,
+      "keyframes": 3686,
+      "mapped": 3243,
+      "reanchors": 63,
+      "scan_constraints": 3242,
+      "loop_constraints": 4
+    }
+  },
+  "source_sha256": {
+    "slam/pipeline.py": "fa647cdad7bef67138d46c4d5ee3282aab67e727c9fadb295e1c81ffbb061cc8",
+    "config/inspection_factory.json": "718b67250dfe4171421a271adbc14bc45ab4a10f260e059d0809abefa70bc00c",
+    "slam/matching.py": "306d6c9f471a8019c8d90399e51dd5083f0770def1d0fc8f0defc10e26c1cbb8",
+    "slam/graph.py": "f31bcedaf2064a21f5210f2e67dbb213a044d2d2b61d6a6c79070871cfccde62",
+    "slam/geometry.py": "5b195194569f6ee399c589383db95dd745800adce859da444ba2bf3554856191"
+  }
+}

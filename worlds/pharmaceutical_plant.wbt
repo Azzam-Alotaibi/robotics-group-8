@@ -12227,6 +12227,7 @@ DEF INSPECTION_ROBOT Pioneer3dx {
   rotation 0 0 1 0
   name "inspection_robot"
   controller "robot_interface"
+  controllerArgs [ "--slam" "--rooms" ]
   extensionSlot [
     Camera {
       translation 0.15 0 0.25
@@ -12238,6 +12239,440 @@ DEF INSPECTION_ROBOT Pioneer3dx {
       translation 0 0 0.3
       name "lidar"
       enablePhysics FALSE
+    }
+    Receiver {
+      name "temperature receiver"
+      channel 7
+    }
+  ]
+}
+
+Robot {
+  name "environment_supervisor"
+  controller "environment_supervisor"
+  supervisor TRUE
+  children [
+    Emitter {
+      name "temperature emitter"
+      channel 7
+    }
+  ]
+}
+Solid {
+  translation 42.907 1.85 0.351
+  rotation 0 0 1 -0.0
+  name "aruco_0"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_0.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation 42.907 4.15 0.351
+  rotation 0 0 1 -0.0
+  name "aruco_1"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_1.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation 42.907 6.35 0.351
+  rotation 0 0 1 -0.0
+  name "aruco_2"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_2.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation 42.907 8.65 0.351
+  rotation 0 0 1 -0.0
+  name "aruco_3"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_3.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -42.907 14.85 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_4.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -42.907 17.15 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_5"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_5.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -42.907 1.85 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_6"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_6.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -42.907 4.15 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_7"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_7.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -42.907 6.35 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_8"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_8.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -42.907 8.65 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_9"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_9.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation 20.907 19.35 0.351
+  rotation 0 0 1 -0.0
+  name "aruco_10"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_10.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation 20.907 21.15 0.351
+  rotation 0 0 1 -0.0
+  name "aruco_11"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_11.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -35.15 12.907 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_12"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_12.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -32.85 12.907 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_13"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_13.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -23.15 12.907 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_14"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_14.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -20.85 12.907 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_15"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_15.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -11.15 12.907 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_16"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_16.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -8.85 12.907 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_17"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_17.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation 1.85 12.907 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_18"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_18.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation 4.15 12.907 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_19"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_19.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation 16.35 12.907 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_20"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_20.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation 18.65 12.907 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_21"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_21.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
     }
   ]
 }

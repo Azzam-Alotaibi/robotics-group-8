@@ -1,0 +1,109 @@
+[
+  {
+    "layout": 1,
+    "seed": 1,
+    "strategy": "uniform",
+    "state": "incomplete",
+    "reason": "path_blocked",
+    "diagnostics": null
+  },
+  {
+    "layout": 2,
+    "seed": 0,
+    "phase": "mapping",
+    "state": "mapping_failed",
+    "outcomes": [
+      {
+        "state": "incomplete",
+        "reason": "unresolved_frontiers",
+        "visited_frontiers": [
+          [
+            0.9000000000000001,
+            -0.10000000000000009
+          ]
+        ],
+        "detail": null,
+        "failed_frontiers": [
+          [
+            1.7000000000000004,
+            -1.1
+          ]
+        ],
+        "elapsed_s": 57.888000000000005,
+        "invalidated_goals": 0,
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ]
+  },
+  {
+    "layout": 2,
+    "seed": 2,
+    "strategy": "uniform",
+    "state": "no_result",
+    "reason": null,
+    "diagnostics": [
+      {
+        "type": "inspection_refused",
+        "simulation_time_s": 1.056,
+        "reason": "Entrance is not reachable on the frozen known-free map"
+      }
+    ]
+  },
+  {
+    "layout": 2,
+    "seed": 2,
+    "strategy": "adaptive",
+    "state": "no_result",
+    "reason": null,
+    "diagnostics": [
+      {
+        "type": "inspection_refused",
+        "simulation_time_s": 1.056,
+        "reason": "Entrance is not reachable on the frozen known-free map"
+      }
+    ]
+  },
+  {
+    "layout": 2,
+    "seed": 3,
+    "strategy": "uniform",
+    "state": "incomplete",
+    "reason": "path_blocked",
+    "diagnostics": null
+  },
+  {
+    "layout": 2,
+    "seed": 3,
+    "strategy": "adaptive",
+    "state": "incomplete",
+    "reason": "path_blocked",
+    "diagnostics": null
+  },
+  {
+    "layout": 2,
+    "seed": 4,
+    "phase": "mapping",
+    "state": "mapping_failed",
+    "outcomes": [
+      {
+        "state": "incomplete",
+        "reason": "unresolved_frontiers",
+        "visited_frontiers": [],
+        "detail": null,
+        "failed_frontiers": [
+          [
+            1.9000000000000001,
+            0.9000000000000004
+          ]
+        ],
+        "elapsed_s": 44.160000000000004,
+        "invalidated_goals": 0,
+        "partial_scan_viewpoints": [],
+        "partial_scans": 0,
+        "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+      }
+    ]
+  }
+]
