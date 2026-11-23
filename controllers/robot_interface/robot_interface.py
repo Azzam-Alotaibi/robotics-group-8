@@ -417,7 +417,7 @@ try:
                     strategy = 'adaptive' if ord('B') in mission_keys else 'uniform'
                     entrance_diagnostics=None
                     try:
-                        mission = InspectionMission(pose_pipeline.filter.map, pose_pipeline.pose, strategy,
+                        mission = InspectionMission(pose_pipeline.navigation_map, pose_pipeline.pose, strategy,
                                                     **settings.get('inspection', {}))
                         mission_saved = False
                         # Return to the entrance in the learned map frame, not the

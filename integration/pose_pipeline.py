@@ -33,6 +33,7 @@ class PosePipeline:
                          **config.get('slam', {}))
         self.mode = 'mapping'
         self.filter = None
+        self.navigation_map = None
         self.filter_estimate = None
         self.pose = None
         self.last_scan_time = -math.inf
@@ -112,6 +113,7 @@ class PosePipeline:
         if self.mode != 'mapping' or self.last_odometry is None:
             raise ValueError('A running mapping session is required')
         summary = self.snapshot(destination, source)
+        navigation_map=GridMap.load(Path(destination)/'map.json')
         grid = self.measurement_map(destination)
         if 'tracking_window_m' in self.config:
             from integration.window_filter import WindowMarkov
@@ -130,6 +132,7 @@ class PosePipeline:
                    'note': 'Pose is in the learned map frame, not the Webots world frame.'}
         (Path(destination) / 'handoff.json').write_text(json.dumps(handoff, indent=2), encoding='utf-8')
         self.filter = candidate
+        self.navigation_map = navigation_map
         self.filter_estimate = candidate.estimate()
         self.filter_odometry = self.last_odometry.copy()
         self.frozen_directory = Path(destination)
@@ -146,6 +149,7 @@ class PosePipeline:
         """
         directory = Path(directory)
         handoff = json.loads((directory/'handoff.json').read_text())
+        navigation_map=GridMap.load(directory/'map.json')
         grid = self.measurement_map(directory)
         if 'tracking_window_m' in self.config:
             from integration.window_filter import WindowMarkov
@@ -155,6 +159,7 @@ class PosePipeline:
             candidate = GridMarkov(grid,**self.config.get('filter',{}))
         candidate.initialise(handoff['pose'],**handoff['initial_uncertainty'])
         self.filter, self.mode = candidate,'localising'
+        self.navigation_map = navigation_map
         self.filter_estimate = candidate.estimate()
         self.filter_odometry = np.zeros(3)
         self.last_odometry = np.zeros(3)

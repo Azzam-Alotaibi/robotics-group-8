@@ -124,6 +124,17 @@ class NavigationRegressions(unittest.TestCase):
             loaded=PosePipeline.measurement_map(destination)
             primary=GridMap.load(destination/'primary_lidar_map.json')
             np.testing.assert_array_equal(loaded.data,primary.data)
+            with patch('integration.pose_pipeline.GridMarkov') as factory:
+                factory.return_value.estimate.return_value={}
+                pipeline=PosePipeline(metadata,{'map_resolution_m':.1})
+                pipeline.slam=result;pipeline.last_odometry=np.asarray(result.last_odometry)
+                pipeline.freeze(Path(folder)/'handoff')
+                np.testing.assert_array_equal(pipeline.navigation_map.data,GridMap.load(destination/'map.json').data)
+                np.testing.assert_array_equal(factory.call_args.args[0].data,primary.data)
+                self.assertFalse(np.array_equal(pipeline.navigation_map.data,primary.data))
+                pipeline.resume(Path(folder)/'handoff')
+                np.testing.assert_array_equal(factory.call_args.args[0].data,primary.data)
+                np.testing.assert_array_equal(pipeline.navigation_map.data,GridMap.load(destination/'map.json').data)
             (destination/'primary_lidar_map.json').unlink()
             with self.assertRaisesRegex(ValueError,'rebuild'):
                 PosePipeline.measurement_map(destination)
