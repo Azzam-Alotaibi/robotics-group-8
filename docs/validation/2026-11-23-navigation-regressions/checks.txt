@@ -6,14 +6,14 @@ test_exploration_uses_encoder_motion_across_unchanged_route_metrics (__main__.Na
 test_fine_map_preserves_doorway_across_grid_phases_without_editing_walls (__main__.NavigationRegressions.test_fine_map_preserves_doorway_across_grid_phases_without_editing_walls) ... ok
 test_high_free_rays_cannot_erase_a_low_obstacle_layer (__main__.NavigationRegressions.test_high_free_rays_cannot_erase_a_low_obstacle_layer) ... ok
 test_local_route_resets_cannot_restart_turn_oscillation_progress (__main__.NavigationRegressions.test_local_route_resets_cannot_restart_turn_oscillation_progress) ... ok
-test_low_shelf_return_is_transformed_from_the_front_mount_before_braking (__main__.NavigationRegressions.test_low_shelf_return_is_transformed_from_the_front_mount_before_braking) ... ok
+test_low_shelf_return_is_transformed_from_the_central_mount_before_braking (__main__.NavigationRegressions.test_low_shelf_return_is_transformed_from_the_central_mount_before_braking) ... ok
 test_motion_progress_does_not_count_repeated_turn_oscillation (__main__.NavigationRegressions.test_motion_progress_does_not_count_repeated_turn_oscillation) ... ok
 test_recovery_rechecks_blind_sector_hits_for_an_active_reverse (__main__.NavigationRegressions.test_recovery_rechecks_blind_sector_hits_for_an_active_reverse) ... ok
 test_refusal_diagnostics_distinguish_inflation_from_a_raw_wall (__main__.NavigationRegressions.test_refusal_diagnostics_distinguish_inflation_from_a_raw_wall) ... ok
 test_rejected_frame_cannot_introduce_low_layer_occupied_hits (__main__.NavigationRegressions.test_rejected_frame_cannot_introduce_low_layer_occupied_hits) ... ok
 
 ----------------------------------------------------------------------
-Ran 12 tests in 0.119s
+Ran 12 tests in 0.088s
 
 OK
 
@@ -89,7 +89,7 @@ test_window_refuses_to_drop_a_separated_mode (__main__.AutonomyTests.test_window
 test_yielding_prefers_a_mapped_open_bay_over_the_same_narrow_corridor (__main__.AutonomyTests.test_yielding_prefers_a_mapped_open_bay_over_the_same_narrow_corridor) ... ok
 
 ----------------------------------------------------------------------
-Ran 69 tests in 9.878s
+Ran 69 tests in 8.047s
 
 OK
 
@@ -109,7 +109,7 @@ test_policies_visit_identical_candidates_confirm_and_return (__main__.Integratio
 test_windows_marker_arguments_are_literal_forward_slash_paths (__main__.IntegrationTests.test_windows_marker_arguments_are_literal_forward_slash_paths) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 6.074s
+Ran 13 tests in 3.081s
 
 OK
 
@@ -126,7 +126,7 @@ test_unexpected_near_returns_preserve_tracking_until_static_walls_return (__main
 test_unknown_cells_are_not_robot_hypotheses (__main__.LocalisationTests.test_unknown_cells_are_not_robot_hypotheses) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 0.372s
+Ran 10 tests in 0.293s
 
 OK
 

@@ -71,8 +71,8 @@ class NavigationRegressions(unittest.TestCase):
         value=build_map(slam,.1)
         self.assertLessEqual(np.max(value['data']),.5)
 
-    def test_low_shelf_return_is_transformed_from_the_front_mount_before_braking(self):
-        ranges,angles=body_observations([.1],[0.],.02,4.)
+    def test_low_shelf_return_is_transformed_from_the_central_mount_before_braking(self):
+        ranges,angles=body_observations([.29],[0.],.02,4.)
         self.assertAlmostEqual(ranges[0],.29)
         self.assertEqual(guard_motion(ranges,angles,.25,0.,
                          clearance_fn=pioneer_clearance)[2],'path_blocked')

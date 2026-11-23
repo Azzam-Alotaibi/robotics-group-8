@@ -202,8 +202,8 @@ DEF INSPECTION_ROBOT Pioneer3dx {
   controller "robot_interface"
   controllerArgs [ "--slam" "--rooms" "--auto" "--strategy" "uniform" "--inspection-config" "config/inspection.json" ]
   extensionSlot [
-    Lidar { translation 0.19 0 0.15 name "safety lidar" horizontalResolution 181
-            fieldOfView 2.8 numberOfLayers 1 minRange 0.02 maxRange 4.095 }
+    Lidar { translation 0 0 0.165 name "safety lidar" horizontalResolution 360
+            fieldOfView 6.283185307179586 numberOfLayers 1 minRange 0.02 maxRange 4.095 }
     Receiver { name "temperature receiver" channel 7 }
     Camera {
       translation 0.15 0 0.25

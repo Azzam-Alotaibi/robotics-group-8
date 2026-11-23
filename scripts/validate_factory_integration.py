@@ -95,6 +95,8 @@ for scene in ('temperature_mapping','inspection_demo','inspection_demo_autonomou
     mount=re.search(r'Lidar\s*\{\s*translation\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+name "safety lidar"',text)
     assert mount is not None, f'Missing low-obstacle scan: {scene}'
     assert tuple(map(float,mount.groups()))==SAFETY_MOUNT, f'Safety lidar extrinsics: {scene}'
+    safety=text[mount.start():text.index('}',mount.start())]
+    assert 'horizontalResolution 360' in safety and 'fieldOfView 6.283185307179586' in safety, scene
 
 # Factory SolidBox nodes are unrotated boxes inside untransformed Groups. Use their XY
 # rectangles at all heights, conservatively including overhead lintels.

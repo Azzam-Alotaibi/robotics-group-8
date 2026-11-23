@@ -1,7 +1,7 @@
 """Project a measured auxiliary scan from its mount into the robot frame."""
 import math
 
-SAFETY_MOUNT=(.19,0.,.15)
+SAFETY_MOUNT=(0.,0.,.165)
 
 
 def body_observations(ranges,angles,min_range,max_range):
