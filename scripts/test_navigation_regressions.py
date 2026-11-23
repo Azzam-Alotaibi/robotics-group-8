@@ -41,6 +41,35 @@ def doorway_grid(resolution,phase):
 
 
 class NavigationRegressions(unittest.TestCase):
+    def test_drive_guard_feedback_requests_a_body_route_despite_a_geometric_path(self):
+        nav=InspectionMission(doorway_grid(.1,0.),(0.,-1.,0.))
+        explorer=FrontierExplorer();explorer.state='exploring';explorer.navigator=nav
+        explorer.target=np.array([0.,1.]);explorer.progress=0.;explorer.last_refresh=100.
+        explorer.guard_blocked=True
+        start,goal=nav.cell((0.,-1.)),nav.cell((0.,1.))
+        with patch.object(nav,'plan',return_value=[start,goal]),\
+             patch.object(nav.passage,'update',return_value=(.08,.1)):
+            self.assertEqual(explorer.update(None,(0.,-1.,0.),[],[],1.,odometry=(0.,0.,0.)),(.08,.1))
+        self.assertEqual(explorer.footprint_passage_steps,1)
+
+    def test_mapping_can_use_a_body_route_when_the_live_circular_route_is_blocked(self):
+        nav=InspectionMission(doorway_grid(.1,0.),(0.,-1.,0.))
+        explorer=FrontierExplorer();explorer.state='exploring';explorer.navigator=nav
+        explorer.target=np.array([0.,1.]);explorer.progress=0.;explorer.last_refresh=100.
+        start,goal=nav.cell((0.,-1.)),nav.cell((0.,1.))
+        with patch.object(nav,'plan',return_value=[]),patch.object(nav,'raw_guide',return_value=[start,goal]),\
+             patch.object(nav.passage,'update',return_value=(.08,.1)) as passage:
+            self.assertEqual(explorer.update(None,(0.,-1.,0.),[],[],1.,odometry=(0.,0.,0.)),(.08,.1))
+            self.assertFalse(passage.call_args.kwargs['allow_clearance_turn'])
+
+    def test_map_refresh_preserves_the_committed_body_follower(self):
+        grid=doorway_grid(.1,0.)
+        explorer=FrontierExplorer();explorer.navigator=InspectionMission(grid,(0.,-1.,0.))
+        follower=explorer.navigator.passage
+        with patch('integration.exploration.build_map',return_value={'data':grid.data,'origin_xy_m':grid.origin}):
+            explorer._refresh(None,(0.,-1.,0.),4.,.1)
+        self.assertIs(explorer.navigator.passage,follower)
+
     def test_active_and_terminal_navigation_diagnostics_are_json_serializable(self):
         nav=InspectionMission(doorway_grid(.1,0.),(0.,-1.,0.))
         nav.target=nav.cell((0.,1.))

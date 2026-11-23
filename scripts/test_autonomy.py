@@ -767,7 +767,7 @@ class AutonomyTests(unittest.TestCase):
         nav=InspectionMission(GridMap(data,.2),(.9,.9,0))
         e=FrontierExplorer();e.state='exploring';e.navigator=nav
         e.target=np.array([2.5,2.5]);e.progress=0.;e.last_refresh=100.
-        with patch.object(nav,'plan',return_value=[]):
+        with patch.object(nav,'plan',return_value=[]),patch.object(nav.passage,'update',return_value=None):
             v,w=e.update(None,[.9,.9,0],[],[],1.)
             self.assertEqual(v,0.)
             self.assertLessEqual(abs(w),.25)

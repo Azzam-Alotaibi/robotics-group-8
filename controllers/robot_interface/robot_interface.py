@@ -397,7 +397,7 @@ try:
                     explorer.state,explorer.reason = 'incomplete','mapping_limit'
                 v,omega = explorer.update(slam, pose_pipeline.pose, drive_ranges, drive_angles, now,
                                          settings.get('map_resolution_m',.2),scan_yaw=theta,
-                                         odometry=(x,y,theta))
+                                         odometry=(x,y,theta),allow_reverse=reverse_permitted)
                 if explorer.state in ('complete','incomplete'):
                     if explorer.navigator is not None:
                         explorer.navigator.grid.save(log_dir/f'mapping_view_{run_id}.json')
@@ -556,6 +556,8 @@ try:
                 v,omega,guard_state=guard_motion(drive_ranges,drive_angles,v,omega,scan_ready,
                                                 measured_v,measured_w,clearance_fn=pioneer_clearance)
             blocked = guard_state in ('path_blocked', 'scan_not_ready')
+            if explorer is not None:
+                explorer.guard_blocked=blocked
             if ord(' ') in pressed:
                 integration_fault = None
             if integration_fault is not None:
