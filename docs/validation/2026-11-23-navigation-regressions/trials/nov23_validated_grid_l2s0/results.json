@@ -1,0 +1,62 @@
+{
+  "scope": "Webots compact room/corridor experiment suite; not full-factory certification",
+  "noise": "low",
+  "dynamic": false,
+  "speed_m_s": 0.25,
+  "cart_route_y_m": null,
+  "spacing_m": 1.2,
+  "snap_margin": false,
+  "refine_rounds": 0,
+  "en_route_readings": false,
+  "source_fingerprint": "3ff2e6ce84a895029de718f6fce3395f4c8f2cc98eed63bc398835ea3798eafd",
+  "map_resolution_m": 0.1,
+  "runtime_implementation_fingerprint": "723f0c60c713160cec9af7c7a0a4dd80bbb596859bab3a080dd8e656c2025f4e",
+  "planned_pairs": 1,
+  "pairs": [
+    {
+      "layout": 2,
+      "seed": 0,
+      "state": "mapping_failed",
+      "detail": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\nov23_validated_grid_l2s0\\layout_2_seed_0\\mapping",
+      "exploration_outcomes": [
+        {
+          "state": "incomplete",
+          "reason": "unresolved_frontiers",
+          "visited_frontiers": [
+            [
+              0.8500000000000001,
+              0.25
+            ],
+            [
+              1.35,
+              0.4500000000000002
+            ],
+            [
+              2.95,
+              -0.75
+            ]
+          ],
+          "detail": null,
+          "failed_frontiers": [
+            [
+              0.44999999999999996,
+              -1.95
+            ],
+            [
+              0.44999999999999996,
+              -1.15
+            ]
+          ],
+          "elapsed_s": 147.744,
+          "invalidated_goals": 0,
+          "disconnected_goals": [],
+          "route_recovery_viewpoints": [],
+          "partial_scan_viewpoints": [],
+          "partial_scans": 0,
+          "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+        }
+      ],
+      "policies": []
+    }
+  ]
+}

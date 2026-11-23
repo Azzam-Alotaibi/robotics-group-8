@@ -1,0 +1,113 @@
+#VRML_SIM R2025a utf8
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/floors/protos/Floor.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/solids/protos/SolidBox.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3dx.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/devices/hokuyo/protos/HokuyoUrg04lx.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/appearances/protos/Parquetry.proto"
+
+WorldInfo {
+}
+Viewpoint {
+  orientation 0.6278986116754324 -0.4908088445069098 -0.604028154649977 4.023830403106231
+  position -1.0361829517450465 -2.3344336731262074 8.733544764590926
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+Floor { size 8 7 }
+SolidBox { translation -3.0 0.0 1.25 name "wall_0" size 0.20000000000000018 5.2 2.5
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation 3.0 0.0 1.25 name "wall_1" size 0.20000000000000018 5.2 2.5
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation 0.0 -2.5 1.25 name "wall_2" size 6.2 0.20000000000000018 2.5
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation 0.0 2.5 1.25 name "wall_3" size 6.2 0.20000000000000018 2.5
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation -1.85 -0.6 1.25 name "wall_4" size 2.3 0.19999999999999996 2.5
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation 1.85 -0.6 1.25 name "wall_5" size 2.3 0.19999999999999996 2.5
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation 0.0 1.5499999999999998 1.25 name "wall_6" size 0.2 1.7 2.5
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation 2.0 0.9 1.25 name "wall_7" size 1.4000000000000001 0.19999999999999996 2.5
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation -2.1 1.7 0.25 name "shelf_0.25" size 1.1 0.45 0.06
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation -2.1 1.7 0.8 name "shelf_0.8" size 1.1 0.45 0.06
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation -2.1 1.7 1.35 name "shelf_1.35" size 1.1 0.45 0.06
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation -2.65 1.475 0.8 name "post_-2.65_1.475" size 0.06 0.06 1.6
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation -2.65 1.925 0.8 name "post_-2.65_1.925" size 0.06 0.06 1.6
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation -1.55 1.475 0.8 name "post_-1.55_1.475" size 0.06 0.06 1.6
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+SolidBox { translation -1.55 1.925 0.8 name "post_-1.55_1.925" size 0.06 0.06 1.6
+ appearance PBRAppearance { baseColor .65 .72 .78 roughness 1 metalness 0 } }
+Solid {
+  translation -0.95 -0.705 0.3475
+  rotation 0 0 1 -1.5707963267948966
+  name "aruco_12"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_12.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation 0.95 -0.705 0.3475
+  rotation 0 0 1 -1.5707963267948966
+  name "aruco_13"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_13.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+DEF INSPECTION_ROBOT Pioneer3dx {
+  translation -0.23482201842103834 -1.6434558536449457 0.09487700010585093
+  rotation 0.019281666869169944 -0.0020024745823692277 0.9998120860533208 2.911698543712703
+  name "inspection_robot"
+  controller "robot_interface"
+  controllerArgs [ "--rooms" "--auto" "--strategy" "adaptive" "--load-map" "C:/Users/Its/Documents/Codex/2026-11-07/we-ll-need-to-do-room/work/autonomous_validation/nov23_baseline_l2s0/layout_2_seed_0/mapping/logs/slam_20261123_204538_769567_0" ]
+  extensionSlot [
+    Receiver { name "temperature receiver" channel 7 }
+    Camera {
+      translation 0.15 0 0.25
+      fieldOfView 1.0472
+      width 640
+      height 480
+    }
+    HokuyoUrg04lx {
+      translation 0 0 0.3
+      name "lidar"
+      enablePhysics FALSE
+    }
+  ]
+}
+Robot { name "environment_supervisor" supervisor TRUE controller "environment_supervisor" controllerArgs [ "--field" "config/experiment_field.json"  ] children [ Emitter { name "temperature emitter" channel 7 } ] }
+
+Robot { name "experiment_observer" supervisor TRUE controller "experiment_observer" }

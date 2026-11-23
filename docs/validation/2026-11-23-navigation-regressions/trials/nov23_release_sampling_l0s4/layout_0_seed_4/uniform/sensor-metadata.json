@@ -1,0 +1,84 @@
+{
+  "type": "metadata",
+  "schema_version": 1,
+  "robot": "Pioneer3dx",
+  "distance_unit": "m",
+  "angle_unit": "rad",
+  "time_unit": "s",
+  "odometry_frame": "initial_robot_pose",
+  "wheel_radius_m": 0.0975,
+  "axle_length_m": 0.33,
+  "odometry_noise": {
+    "level": "low",
+    "seed": 4
+  },
+  "lidar_noise": {
+    "level": "low",
+    "seed": 5
+  },
+  "basic_time_step_ms": 32,
+  "log_period_ms": 128,
+  "lidar": {
+    "name": "lidar",
+    "horizontal_resolution": 667,
+    "number_of_layers": 1,
+    "field_of_view_rad": 4.18879,
+    "min_range_m": 0.06,
+    "max_range_m": 4.096,
+    "scan_order": "native Webots order, left to right per layer",
+    "invalid_range": null,
+    "mount_translation_m": [
+      0.0,
+      0.0,
+      0.3
+    ],
+    "mount_rotation_axis_angle": [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ]
+  },
+  "camera": {
+    "width": 640,
+    "height": 480,
+    "field_of_view_rad": 1.0472,
+    "mount_translation_m": [
+      0.15,
+      0.0,
+      0.25
+    ],
+    "mount_rotation_axis_angle": [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    "images_saved": false
+  },
+  "safety_lidar": {
+    "horizontal_resolution": 360,
+    "number_of_layers": 1,
+    "field_of_view_rad": 6.283185307179586,
+    "min_range_m": 0.02,
+    "max_range_m": 4.095,
+    "mount_translation_m": [
+      0.0,
+      0.0,
+      0.165
+    ],
+    "mount_rotation_axis_angle": [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    "purpose": "Low shelf collision observations; occupancy layer, not ICP or pose measurement"
+  },
+  "integration": {
+    "slam": true,
+    "rooms": true,
+    "map_frame": "first_SLAM_observation",
+    "guard": "directional_braking_sweep"
+  }
+}

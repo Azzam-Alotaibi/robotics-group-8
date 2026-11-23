@@ -3,9 +3,11 @@
 ## Shared controller integration
 
 The factory enables `--slam --rooms` in the Pioneer3dx `robot_interface`.
-Current worlds include a front low-plane `safety lidar` to observe shelf boards
+Current worlds include a central full-circle low-plane `safety lidar` to observe shelf boards
 below the primary lidar. The updated configurations require that device; update
-the world and controller together. The compact configuration now uses a 0.1 m
+the world and controller together and rebuild frozen maps. Navigation uses the
+combined-height map; primary-lidar localisation uses `primary_lidar_map.json`.
+The compact configuration now uses a 0.1 m
 map. See the [23 November investigation](docs/validation/2026-11-23-navigation-regressions/README.md)
 for the changed experiment protocol and targeted verification status.
 M saves a stopped SLAM snapshot; H freezes the learned map and switches to
