@@ -87,6 +87,11 @@ def save_run(slam, directory, resolution=0.1, source=None):
     for name, value in [('map.json', grid), ('trajectory.json', records),
                         ('graph.json', edges), ('summary.json', summary)]:
         (directory / name).write_text(json.dumps(value, allow_nan=False, indent=2) + '\n', encoding='utf-8')
+    if grid['observation_layers']>1:
+        # High lidar likelihoods must use walls observed at the high plane.
+        # Navigation still uses the conservative union saved in map.json.
+        primary=build_map(slam,resolution,include_safety=False)
+        (directory/'primary_lidar_map.json').write_text(json.dumps(primary,allow_nan=False,indent=2)+'\n',encoding='utf-8')
     return summary
 
 

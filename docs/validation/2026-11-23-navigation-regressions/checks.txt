@@ -1,4 +1,5 @@
 === scripts/test_navigation_regressions.py ===
+test_active_and_terminal_navigation_diagnostics_are_json_serializable (__main__.NavigationRegressions.test_active_and_terminal_navigation_diagnostics_are_json_serializable) ... ok
 test_auxiliary_obstacles_do_not_change_primary_icp_pose_estimation (__main__.NavigationRegressions.test_auxiliary_obstacles_do_not_change_primary_icp_pose_estimation) ... ok
 test_auxiliary_scan_survives_recording_replay (__main__.NavigationRegressions.test_auxiliary_scan_survives_recording_replay) ... ok
 test_exploration_uses_encoder_motion_across_unchanged_route_metrics (__main__.NavigationRegressions.test_exploration_uses_encoder_motion_across_unchanged_route_metrics) ... ok
@@ -12,7 +13,7 @@ test_refusal_diagnostics_distinguish_inflation_from_a_raw_wall (__main__.Navigat
 test_rejected_frame_cannot_introduce_low_layer_occupied_hits (__main__.NavigationRegressions.test_rejected_frame_cannot_introduce_low_layer_occupied_hits) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 0.068s
+Ran 12 tests in 0.262s
 
 OK
 
@@ -88,7 +89,7 @@ test_window_refuses_to_drop_a_separated_mode (__main__.AutonomyTests.test_window
 test_yielding_prefers_a_mapped_open_bay_over_the_same_narrow_corridor (__main__.AutonomyTests.test_yielding_prefers_a_mapped_open_bay_over_the_same_narrow_corridor) ... ok
 
 ----------------------------------------------------------------------
-Ran 69 tests in 8.189s
+Ran 69 tests in 18.402s
 
 OK
 
@@ -108,7 +109,7 @@ test_policies_visit_identical_candidates_confirm_and_return (__main__.Integratio
 test_windows_marker_arguments_are_literal_forward_slash_paths (__main__.IntegrationTests.test_windows_marker_arguments_are_literal_forward_slash_paths) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 3.259s
+Ran 13 tests in 9.167s
 
 OK
 
@@ -125,7 +126,7 @@ test_unexpected_near_returns_preserve_tracking_until_static_walls_return (__main
 test_unknown_cells_are_not_robot_hypotheses (__main__.LocalisationTests.test_unknown_cells_are_not_robot_hypotheses) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 0.323s
+Ran 10 tests in 1.356s
 
 OK
 

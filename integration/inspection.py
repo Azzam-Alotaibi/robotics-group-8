@@ -835,7 +835,7 @@ class InspectionMission:
         target=goal if goal is not None else self.target
         detail={'map_resolution_m':self.grid.resolution,
                 'configured_radius_m':self.radius,'pose_m_rad':list(pose),
-                'current_cell':current,'current_inflated_free':self.is_free(current),
+                'current_cell':current,'current_inflated_free':bool(self.is_free(current)),
                 'target_cell':target,'blocked_since_s':self.blocked_since,
                 'last_progress_s':self.progress_time,
                 'odometry_progress_anchor':self.motion_progress.anchor,
@@ -844,7 +844,7 @@ class InspectionMission:
             detail.update(target_kind=('entrance' if target==self.home and not self.remaining else
                                       'refinement' if target in self.refinement_cells else
                                       'snapped' if target in self.snapped else 'grid'),
-                          target_inflated_free=self.is_free(target),
+                          target_inflated_free=bool(self.is_free(target)),
                           raw_known_free_connection=bool(self.raw_guide(current,target)),
                           static_inflated_connection=bool(self.plan(current,target,set())))
         return detail

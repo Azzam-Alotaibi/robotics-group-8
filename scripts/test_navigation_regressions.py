@@ -41,6 +41,15 @@ def doorway_grid(resolution,phase):
 
 
 class NavigationRegressions(unittest.TestCase):
+    def test_active_and_terminal_navigation_diagnostics_are_json_serializable(self):
+        nav=InspectionMission(doorway_grid(.1,0.),(0.,-1.,0.))
+        nav.target=nav.cell((0.,1.))
+        for state in ('inspecting','incomplete','complete'):
+            nav.state=state
+            detail=json.loads(json.dumps(nav.summary(30.)))['navigation_diagnostics']
+            self.assertIsInstance(detail['current_inflated_free'],bool)
+            self.assertIsInstance(detail['target_inflated_free'],bool)
+
     def test_refusal_diagnostics_distinguish_inflation_from_a_raw_wall(self):
         for phase in np.arange(0,.2,.02):
             grid=doorway_grid(.2,float(phase));original=grid.data.copy()
@@ -79,6 +88,11 @@ class NavigationRegressions(unittest.TestCase):
         cell=np.floor((np.array([2.,1.89])-grid.origin)/.1).astype(int)
         self.assertGreater(grid.data[cell[1],cell[0]],.9)
         self.assertEqual(value['observation_layers'],2)
+        primary=build_map(slam,.1,include_safety=False)
+        high_grid=GridMap(primary['data'],.1,primary['origin_xy_m'],require_occupied=False)
+        high_cell=np.floor((np.array([2.,1.89])-high_grid.origin)/.1).astype(int)
+        self.assertLess(high_grid.data[high_cell[1],high_cell[0]],.1)
+        self.assertEqual(primary['observation_layers'],1)
 
     def test_auxiliary_obstacles_do_not_change_primary_icp_pose_estimation(self):
         high=LidarModel(np.linspace(-1.4,1.4,80),.02,3.,np.zeros(3))
@@ -103,6 +117,16 @@ class NavigationRegressions(unittest.TestCase):
             path=Path(folder)/'recording.jsonl'
             path.write_text(json.dumps(metadata)+'\n'+json.dumps(sample)+'\n')
             result=replay(path)
+            from slam.io import save_run
+            from integration.pose_pipeline import PosePipeline
+            destination=Path(folder)/'frozen'
+            save_run(result,destination,.1)
+            loaded=PosePipeline.measurement_map(destination)
+            primary=GridMap.load(destination/'primary_lidar_map.json')
+            np.testing.assert_array_equal(loaded.data,primary.data)
+            (destination/'primary_lidar_map.json').unlink()
+            with self.assertRaisesRegex(ValueError,'rebuild'):
+                PosePipeline.measurement_map(destination)
         self.assertAlmostEqual(result.keyframes[0].safety_ranges[0],.7)
         self.assertEqual(build_map(result,.1)['observation_layers'],2)
 

@@ -22,7 +22,7 @@ def ray_cells(start, end):
             y += sy
 
 
-def build_map(slam, resolution=0.1, max_cells=4_000_000):
+def build_map(slam, resolution=0.1, max_cells=4_000_000, include_safety=True):
     if not np.isfinite(resolution) or resolution <= 0:
         raise ValueError('Map resolution must be finite and positive')
     scans, bounds = [], []
@@ -30,7 +30,7 @@ def build_map(slam, resolution=0.1, max_cells=4_000_000):
         if not frame.mapped and not getattr(slam,'allow_odometry_mapping',False):
             continue
         sensors=[(0,slam.lidar,frame.ranges)]
-        if getattr(frame,'safety_ranges',None) is not None:
+        if include_safety and getattr(frame,'safety_ranges',None) is not None:
             sensors.append((1,slam.safety_lidar,frame.safety_ranges))
         for layer,lidar,values in sensors:
             valid = np.isfinite(values) & (values >= lidar.min_range)

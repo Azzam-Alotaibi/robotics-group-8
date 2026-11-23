@@ -12,6 +12,17 @@ from slam.io import save_run
 
 
 class PosePipeline:
+    @staticmethod
+    def measurement_map(directory):
+        """Load the map at the primary scanner's height for its likelihoods."""
+        directory=Path(directory)
+        if (directory/'primary_lidar_map.json').exists():
+            return GridMap.load(directory/'primary_lidar_map.json')
+        data=json.loads((directory/'map.json').read_text())
+        if data.get('observation_layers',1)>1:
+            raise ValueError('This multi-height map lacks its primary lidar map; rebuild the frozen map.')
+        return GridMap.load(directory/'map.json')
+
     def __init__(self, metadata, config):
         self.model = LidarModel.from_metadata(metadata)
         safety=metadata.get('safety_lidar')
@@ -101,7 +112,7 @@ class PosePipeline:
         if self.mode != 'mapping' or self.last_odometry is None:
             raise ValueError('A running mapping session is required')
         summary = self.snapshot(destination, source)
-        grid = GridMap.load(Path(destination) / 'map.json')
+        grid = self.measurement_map(destination)
         if 'tracking_window_m' in self.config:
             from integration.window_filter import WindowMarkov
             candidate = WindowMarkov(grid, window_m=self.config['tracking_window_m'],
@@ -135,7 +146,7 @@ class PosePipeline:
         """
         directory = Path(directory)
         handoff = json.loads((directory/'handoff.json').read_text())
-        grid = GridMap.load(directory/'map.json')
+        grid = self.measurement_map(directory)
         if 'tracking_window_m' in self.config:
             from integration.window_filter import WindowMarkov
             candidate = WindowMarkov(grid,window_m=self.config['tracking_window_m'],
