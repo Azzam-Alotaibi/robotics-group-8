@@ -1,0 +1,177 @@
+=== scripts/test_navigation_regressions.py ===
+test_auxiliary_obstacles_do_not_change_primary_icp_pose_estimation (__main__.NavigationRegressions.test_auxiliary_obstacles_do_not_change_primary_icp_pose_estimation) ... ok
+test_auxiliary_scan_survives_recording_replay (__main__.NavigationRegressions.test_auxiliary_scan_survives_recording_replay) ... ok
+test_exploration_uses_encoder_motion_across_unchanged_route_metrics (__main__.NavigationRegressions.test_exploration_uses_encoder_motion_across_unchanged_route_metrics) ... ok
+test_fine_map_preserves_doorway_across_grid_phases_without_editing_walls (__main__.NavigationRegressions.test_fine_map_preserves_doorway_across_grid_phases_without_editing_walls) ... ok
+test_high_free_rays_cannot_erase_a_low_obstacle_layer (__main__.NavigationRegressions.test_high_free_rays_cannot_erase_a_low_obstacle_layer) ... ok
+test_local_route_resets_cannot_restart_turn_oscillation_progress (__main__.NavigationRegressions.test_local_route_resets_cannot_restart_turn_oscillation_progress) ... ok
+test_low_shelf_return_is_transformed_from_the_front_mount_before_braking (__main__.NavigationRegressions.test_low_shelf_return_is_transformed_from_the_front_mount_before_braking) ... ok
+test_motion_progress_does_not_count_repeated_turn_oscillation (__main__.NavigationRegressions.test_motion_progress_does_not_count_repeated_turn_oscillation) ... ok
+test_recovery_rechecks_blind_sector_hits_for_an_active_reverse (__main__.NavigationRegressions.test_recovery_rechecks_blind_sector_hits_for_an_active_reverse) ... ok
+test_refusal_diagnostics_distinguish_inflation_from_a_raw_wall (__main__.NavigationRegressions.test_refusal_diagnostics_distinguish_inflation_from_a_raw_wall) ... ok
+test_rejected_frame_cannot_introduce_low_layer_occupied_hits (__main__.NavigationRegressions.test_rejected_frame_cannot_introduce_low_layer_occupied_hits) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.068s
+
+OK
+
+=== scripts/test_autonomy.py ===
+test_actor_commands_do_not_substitute_for_observed_movement (__main__.AutonomyTests.test_actor_commands_do_not_substitute_for_observed_movement) ... ok
+test_autonomous_site_boundary_is_physical_and_preserves_the_base_world (__main__.AutonomyTests.test_autonomous_site_boundary_is_physical_and_preserves_the_base_world) ... ok
+test_blocked_destination_allows_clear_approach_but_never_false_sampling (__main__.AutonomyTests.test_blocked_destination_allows_clear_approach_but_never_false_sampling) ... ok
+test_blocked_frontier_refresh_turn_is_bounded_and_cancellable (__main__.AutonomyTests.test_blocked_frontier_refresh_turn_is_bounded_and_cancellable) ... ok
+test_body_can_only_exit_an_existing_occupied_map_margin (__main__.AutonomyTests.test_body_can_only_exit_an_existing_occupied_map_margin) ... ok
+test_body_cell_area_overlap_rejects_rotated_unknown_corners (__main__.AutonomyTests.test_body_cell_area_overlap_rejects_rotated_unknown_corners) ... ok
+test_body_escape_reverses_only_with_verified_recent_trail_context (__main__.AutonomyTests.test_body_escape_reverses_only_with_verified_recent_trail_context) ... ok
+test_body_planning_is_not_gated_by_the_failed_circular_escape (__main__.AutonomyTests.test_body_planning_is_not_gated_by_the_failed_circular_escape) ... ok
+test_body_search_finds_a_door_away_from_the_destination (__main__.AutonomyTests.test_body_search_finds_a_door_away_from_the_destination) ... ok
+test_braked_candidates_cannot_ping_pong_and_reset_progress_forever (__main__.AutonomyTests.test_braked_candidates_cannot_ping_pong_and_reset_progress_forever) ... ok
+test_broad_uncertainty_is_rejected_not_silently_cropped (__main__.AutonomyTests.test_broad_uncertainty_is_rejected_not_silently_cropped) ... ok
+test_clearance_observation_turn_is_bounded_and_improves_measured_space (__main__.AutonomyTests.test_clearance_observation_turn_is_bounded_and_improves_measured_space) ... ok
+test_clearance_recovery_reverses_only_on_a_recent_trail (__main__.AutonomyTests.test_clearance_recovery_reverses_only_on_a_recent_trail) ... ok
+test_clearance_turn_does_not_preempt_a_reachable_staging_route (__main__.AutonomyTests.test_clearance_turn_does_not_preempt_a_reachable_staging_route) ... ok
+test_corrected_pose_follows_remaining_route_not_a_past_corner (__main__.AutonomyTests.test_corrected_pose_follows_remaining_route_not_a_past_corner) ... ok
+test_disconnected_map_component_is_not_reported_as_finished_mapping (__main__.AutonomyTests.test_disconnected_map_component_is_not_reported_as_finished_mapping) ... ok
+test_dynamic_holding_point_increases_clearance_without_sampling (__main__.AutonomyTests.test_dynamic_holding_point_increases_clearance_without_sampling) ... ok
+test_dynamic_wait_resumes_and_permanent_obstacle_has_a_deadline (__main__.AutonomyTests.test_dynamic_wait_resumes_and_permanent_obstacle_has_a_deadline) ... ok
+test_explicit_start_margin_can_exit_but_never_accepts_unknown (__main__.AutonomyTests.test_explicit_start_margin_can_exit_but_never_accepts_unknown) ... ok
+test_frontier_detects_open_unknown_boundary_and_never_targets_it (__main__.AutonomyTests.test_frontier_detects_open_unknown_boundary_and_never_targets_it) ... ok
+test_frontier_does_not_chase_unknown_behind_a_wall (__main__.AutonomyTests.test_frontier_does_not_chase_unknown_behind_a_wall) ... ok
+test_large_localisation_correction_invalidates_a_cached_body_route (__main__.AutonomyTests.test_large_localisation_correction_invalidates_a_cached_body_route) ... ok
+test_live_escape_can_use_a_narrower_but_statically_clear_exit (__main__.AutonomyTests.test_live_escape_can_use_a_narrower_but_statically_clear_exit) ... ok
+test_local_tracking_uses_relative_encoder_motion_once_in_map_frame (__main__.AutonomyTests.test_local_tracking_uses_relative_encoder_motion_once_in_map_frame) ... ok
+test_local_turn_does_not_chase_a_histogram_position_jump (__main__.AutonomyTests.test_local_turn_does_not_chase_a_histogram_position_jump) ... ok
+test_lost_scan_overlap_reanchors_locally_without_resetting_map_frame (__main__.AutonomyTests.test_lost_scan_overlap_reanchors_locally_without_resetting_map_frame) ... ok
+test_map_invalidated_goal_is_reselected_not_blacklisted (__main__.AutonomyTests.test_map_invalidated_goal_is_reselected_not_blacklisted) ... ok
+test_map_refresh_reselects_a_clear_but_disconnected_frontier (__main__.AutonomyTests.test_map_refresh_reselects_a_clear_but_disconnected_frontier) ... ok
+test_measurements_wait_for_settling_and_reset_after_departure (__main__.AutonomyTests.test_measurements_wait_for_settling_and_reset_after_departure) ... ok
+test_narrow_aisle_scan_has_a_time_budget_and_records_partial_coverage (__main__.AutonomyTests.test_narrow_aisle_scan_has_a_time_budget_and_records_partial_coverage) ... ok
+test_new_target_discards_cached_motion_from_the_previous_target (__main__.AutonomyTests.test_new_target_discards_cached_motion_from_the_previous_target) ... ok
+test_observed_motion_survives_a_change_of_route_progress_metric (__main__.AutonomyTests.test_observed_motion_survives_a_change_of_route_progress_metric) ... ok
+test_obstructed_candidate_is_deferred_without_fabricating_a_sample (__main__.AutonomyTests.test_obstructed_candidate_is_deferred_without_fabricating_a_sample) ... ok
+test_occupied_sample_goal_uses_clear_staging_without_discarding_samples (__main__.AutonomyTests.test_occupied_sample_goal_uses_clear_staging_without_discarding_samples) ... ok
+test_off_route_pose_correction_replans_before_the_regular_timer (__main__.AutonomyTests.test_off_route_pose_correction_replans_before_the_regular_timer) ... ok
+test_open_space_fallback_clears_without_inventing_obstacle_hits (__main__.AutonomyTests.test_open_space_fallback_clears_without_inventing_obstacle_hits) ... ok
+test_overlapping_wall_and_live_margins_allow_only_a_joint_clearance_exit (__main__.AutonomyTests.test_overlapping_wall_and_live_margins_allow_only_a_joint_clearance_exit) ... ok
+test_padded_pioneer_discs_enclose_official_collision_primitives (__main__.AutonomyTests.test_padded_pioneer_discs_enclose_official_collision_primitives) ... ok
+test_parallel_walls_keep_encoder_direction_without_fake_information (__main__.AutonomyTests.test_parallel_walls_keep_encoder_direction_without_fake_information) ... ok
+test_patrol_span_does_not_hide_a_sleeping_cart_after_yield (__main__.AutonomyTests.test_patrol_span_does_not_hide_a_sleeping_cart_after_yield) ... ok
+test_permanently_blocked_refuge_has_a_failure_deadline (__main__.AutonomyTests.test_permanently_blocked_refuge_has_a_failure_deadline) ... ok
+test_pioneer_turn_clearance_and_measured_braking_use_the_same_shape (__main__.AutonomyTests.test_pioneer_turn_clearance_and_measured_braking_use_the_same_shape) ... ok
+test_rear_escape_needs_all_fresh_valid_clear_sonars (__main__.AutonomyTests.test_rear_escape_needs_all_fresh_valid_clear_sonars) ... ok
+test_rear_sonar_hit_stops_reverse_in_the_lidar_blind_sector (__main__.AutonomyTests.test_rear_sonar_hit_stops_reverse_in_the_lidar_blind_sector) ... ok
+test_recorded_arc_escape_keeps_curvature_and_finishes_without_repeated_stops (__main__.AutonomyTests.test_recorded_arc_escape_keeps_curvature_and_finishes_without_repeated_stops) ... ok
+test_rectangular_passage_can_turn_before_a_circular_plan_is_blocked (__main__.AutonomyTests.test_rectangular_passage_can_turn_before_a_circular_plan_is_blocked) ... ok
+test_rectangular_passage_never_fills_unknown_footprint_cells (__main__.AutonomyTests.test_rectangular_passage_never_fills_unknown_footprint_cells) ... ok
+test_refuge_waits_for_a_sustained_measured_route_before_departing (__main__.AutonomyTests.test_refuge_waits_for_a_sustained_measured_route_before_departing) ... ok
+test_rejected_static_prefix_cannot_reset_the_wait_forever (__main__.AutonomyTests.test_rejected_static_prefix_cannot_reset_the_wait_forever) ... ok
+test_repeated_encoder_turn_oscillation_is_not_new_navigation_progress (__main__.AutonomyTests.test_repeated_encoder_turn_oscillation_is_not_new_navigation_progress) ... ok
+test_report_counts_mapping_contacts_and_retains_missing_policies (__main__.AutonomyTests.test_report_counts_mapping_contacts_and_retains_missing_policies) ... ok
+test_rescan_clears_pending_frontier_only_after_its_route_reconnects (__main__.AutonomyTests.test_rescan_clears_pending_frontier_only_after_its_route_reconnects) ... ok
+test_return_targets_the_exact_entrance_instead_of_its_cell_centre (__main__.AutonomyTests.test_return_targets_the_exact_entrance_instead_of_its_cell_centre) ... ok
+test_rmse_aligns_map_frame_and_interpolates_truth_time (__main__.AutonomyTests.test_rmse_aligns_map_frame_and_interpolates_truth_time) ... ok
+test_robot_can_exit_live_inflation_margin_only_away_from_observed_hits (__main__.AutonomyTests.test_robot_can_exit_live_inflation_margin_only_away_from_observed_hits) ... ok
+test_room_crossing_survives_slam_handoff_and_checkpoint_restore (__main__.AutonomyTests.test_room_crossing_survives_slam_handoff_and_checkpoint_restore) ... ok
+test_scan_oscillation_does_not_count_as_a_complete_sweep (__main__.AutonomyTests.test_scan_oscillation_does_not_count_as_a_complete_sweep) ... ok
+test_scan_recovery_can_move_along_a_parallel_wall (__main__.AutonomyTests.test_scan_recovery_can_move_along_a_parallel_wall) ... ok
+test_short_local_route_finishes_inside_the_sampling_arrival_radius (__main__.AutonomyTests.test_short_local_route_finishes_inside_the_sampling_arrival_radius) ... ok
+test_side_refuge_need_not_be_wider_than_the_blocked_junction (__main__.AutonomyTests.test_side_refuge_need_not_be_wider_than_the_blocked_junction) ... ok
+test_sparse_graph_matches_dense_system_and_covariance (__main__.AutonomyTests.test_sparse_graph_matches_dense_system_and_covariance) ... ok
+test_stalled_staging_prefix_cannot_starve_a_clear_yielding_route (__main__.AutonomyTests.test_stalled_staging_prefix_cannot_starve_a_clear_yielding_route) ... ok
+test_threshold_regions_and_duplicate_detections (__main__.AutonomyTests.test_threshold_regions_and_duplicate_detections) ... ok
+test_turn_only_fallback_still_checks_measured_braking_motion (__main__.AutonomyTests.test_turn_only_fallback_still_checks_measured_braking_motion) ... ok
+test_waiting_retreat_requires_explicit_context_and_recent_trail (__main__.AutonomyTests.test_waiting_retreat_requires_explicit_context_and_recent_trail) ... ok
+test_weak_corridor_shape_does_not_create_strong_travel_information (__main__.AutonomyTests.test_weak_corridor_shape_does_not_create_strong_travel_information) ... ok
+test_window_recenter_keeps_global_pose_and_probability (__main__.AutonomyTests.test_window_recenter_keeps_global_pose_and_probability) ... ok
+test_window_refuses_to_drop_a_separated_mode (__main__.AutonomyTests.test_window_refuses_to_drop_a_separated_mode) ... ok
+test_yielding_prefers_a_mapped_open_bay_over_the_same_narrow_corridor (__main__.AutonomyTests.test_yielding_prefers_a_mapped_open_bay_over_the_same_narrow_corridor) ... ok
+
+----------------------------------------------------------------------
+Ran 69 tests in 8.189s
+
+OK
+
+=== scripts/test_integration.py ===
+test_astar_routes_around_static_and_live_obstacles (__main__.IntegrationTests.test_astar_routes_around_static_and_live_obstacles) ... ok
+test_directional_escape_and_front_stop (__main__.IntegrationTests.test_directional_escape_and_front_stop) ... ok
+test_failed_handoff_keeps_mapping_and_no_candidate_installed (__main__.IntegrationTests.test_failed_handoff_keeps_mapping_and_no_candidate_installed) ... ok
+test_frozen_map_loads_and_keeps_frame_without_double_motion (__main__.IntegrationTests.test_frozen_map_loads_and_keeps_frame_without_double_motion) ... ok
+test_handoff_accounts_for_motion_since_last_scan_once (__main__.IntegrationTests.test_handoff_accounts_for_motion_since_last_scan_once) ... ok
+test_keyframe_limit_is_a_stoppable_state (__main__.IntegrationTests.test_keyframe_limit_is_a_stoppable_state) ... ok
+test_legacy_noise_config_is_not_silently_disabled (__main__.IntegrationTests.test_legacy_noise_config_is_not_silently_disabled) ... ok
+test_localisation_carries_small_motion_without_repeated_grid_diffusion (__main__.IntegrationTests.test_localisation_carries_small_motion_without_repeated_grid_diffusion) ... ok
+test_missing_temperature_does_not_complete_or_confirm_a_hotspot (__main__.IntegrationTests.test_missing_temperature_does_not_complete_or_confirm_a_hotspot) ... ok
+test_nonfinite_time_is_rejected_before_mapping_or_localisation (__main__.IntegrationTests.test_nonfinite_time_is_rejected_before_mapping_or_localisation) ... ok
+test_path_can_exit_inflation_margin_but_not_an_occupied_start (__main__.IntegrationTests.test_path_can_exit_inflation_margin_but_not_an_occupied_start) ... ok
+test_policies_visit_identical_candidates_confirm_and_return (__main__.IntegrationTests.test_policies_visit_identical_candidates_confirm_and_return) ... ok
+test_windows_marker_arguments_are_literal_forward_slash_paths (__main__.IntegrationTests.test_windows_marker_arguments_are_literal_forward_slash_paths) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 3.259s
+
+OK
+
+=== scripts/test_localisation.py ===
+test_lidar_recovers_offset_initial_pose (__main__.LocalisationTests.test_lidar_recovers_offset_initial_pose) ... ok
+test_map_roundtrip_and_validation (__main__.LocalisationTests.test_map_roundtrip_and_validation) ... ok
+test_missing_and_max_range_measurements_do_not_change_belief (__main__.LocalisationTests.test_missing_and_max_range_measurements_do_not_change_belief) ... ok
+test_prediction_mass_direction_and_heading_wrap (__main__.LocalisationTests.test_prediction_mass_direction_and_heading_wrap) ... ok
+test_relative_motion_respects_frame_and_angle_wrap (__main__.LocalisationTests.test_relative_motion_respects_frame_and_angle_wrap) ... ok
+test_sensor_mount_offset (__main__.LocalisationTests.test_sensor_mount_offset) ... ok
+test_state_limit (__main__.LocalisationTests.test_state_limit) ... ok
+test_translation_does_not_wrap_across_map_edge (__main__.LocalisationTests.test_translation_does_not_wrap_across_map_edge) ... ok
+test_unexpected_near_returns_preserve_tracking_until_static_walls_return (__main__.LocalisationTests.test_unexpected_near_returns_preserve_tracking_until_static_walls_return) ... ok
+test_unknown_cells_are_not_robot_hypotheses (__main__.LocalisationTests.test_unknown_cells_are_not_robot_hypotheses) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.323s
+
+OK
+
+=== scripts/validate_factory_integration.py ===
+{
+  "collision_shapes_checked": 786,
+  "nearest_shape": "ADM_service_lintel",
+  "spawn_center_clearance_m": 1.39,
+  "robot_envelope_radius_m": 0.35,
+  "envelope_clearance_m": 1.04,
+  "preservation_and_python_syntax": "passed",
+  "controller_device_and_geometry_contract": "passed"
+}
+
+=== temperature_mapping/tests/test_heat_map.py ===
+sample input: [21.0, 25.0] [0.0133, 0.04]  ok
+4-connected regions: [1, 3, 4]  ok
+hot radius: [0.97, 0.97, 0.97]  ok
+seeded hotspots: 3 hotspot(s) at [(-8.4, 14.25), (-47.89, 1.88), (47.51, 7.43)]  ok
+ambient only: ambient 19.97, hotspots 0  ok
+dense map: recall 1.0, peak err 0.14 m, rmse near 0.053 C  ok
+map sd: sd 0.052 to 0.177 C  ok
+hotspots stay near samples: 1 hotspot(s), furthest peak 0.07 m from a sample  ok
+convex hull test: [True, False, True]  ok
+given hyperparameters:   ok
+confirm recall at 0.75 m, no noise: sim 1.000, geometry 1.000  ok
+confirm recall at 1.2 m, no noise: sim 0.778, geometry 0.779  ok
+full coverage limit: 0.754 m  ok
+refine finds the unconfirmed hotspot: 1 point(s), 0.07 m from the centre  ok
+refine stops once confirmed: 0 point(s)  ok
+layout 0 start reachable:   ok
+layout 1 start reachable:   ok
+layout 2 start reachable:   ok
+points clear of walls: closest 0.52 m  ok
+
+0 failures
+
+=== temperature_mapping/tests/test_inspection_sampling.py ===
+defaults unchanged: 9 points  ok
+snap adds reachable points: 9 + 3 points  ok
+open floor covered: furthest 0.60 m  ok
+grid alone misses the hotspot: 12 samples, state complete  ok
+refinement confirms it: 1 extra sample(s), 1 refinement point(s) over 1 round(s)  ok
+en-route readings lead refinement to it: stops only: 0 refinement point(s); with en-route readings (82): 1, 1 confirmed  ok
+en-route readings off by default: 0 readings  ok
+unreachable extra point dropped: state complete, dropped [(6, 9)], 11 of 12 sampled  ok
+summary: 1 map hotspot(s), peak at (1.9500000000000006, 1.2500000000000004)  ok
+
+0 failures

@@ -1,0 +1,34 @@
+{
+  "utc": "2026-11-23T21:05:17.300872+00:00",
+  "python": "3.13.9 (tags/v3.13.9:8183fa5, Oct 14 2025, 14:09:13) [MSC v.1944 64 bit (AMD64)]",
+  "checks": [
+    {
+      "script": "scripts/test_navigation_regressions.py",
+      "exit_code": 0
+    },
+    {
+      "script": "scripts/test_autonomy.py",
+      "exit_code": 0
+    },
+    {
+      "script": "scripts/test_integration.py",
+      "exit_code": 0
+    },
+    {
+      "script": "scripts/test_localisation.py",
+      "exit_code": 0
+    },
+    {
+      "script": "scripts/validate_factory_integration.py",
+      "exit_code": 0
+    },
+    {
+      "script": "temperature_mapping/tests/test_heat_map.py",
+      "exit_code": 0
+    },
+    {
+      "script": "temperature_mapping/tests/test_inspection_sampling.py",
+      "exit_code": 0
+    }
+  ]
+}

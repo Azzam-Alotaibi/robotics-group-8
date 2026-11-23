@@ -10,6 +10,7 @@ from collections import deque
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 from integration.footprint_search import FootprintPassage
+from integration.progress import MotionProgress
 
 
 class InspectionMission:
@@ -58,8 +59,7 @@ class InspectionMission:
         self.passage_goal=None
         self.guard_blocked=False
         self.passage_progress_anchor=None
-        self.navigation_motion_anchor=None
-        self.navigation_turn_extent=0.
+        self.motion_progress=MotionProgress()
         self.arrived_since=None
         self.strategy = strategy
         self.threshold = threshold_c
@@ -547,7 +547,7 @@ class InspectionMission:
         self.last_pose = tuple(pose)
         if self.state in ('complete','incomplete','cancelled'):
             return 0.0,0.0
-        if odometry is not None:self.observe_navigation_motion(odometry,now)
+        self.observe_navigation_motion(odometry if odometry is not None else pose,now)
         if now-self.started > self.timeout:
             self.state,self.reason = 'incomplete','mission_timeout'
             return 0.0,0.0
@@ -816,14 +816,7 @@ class InspectionMission:
         if self.blocked_since is not None:
             # Waiting for a route is distinct from failing to execute it.
             self.progress_time=now
-        if self.passage_progress_anchor is None:
-            self.passage_progress_anchor=observed
-            return
-        old=self.passage_progress_anchor
-        turn=abs(math.atan2(math.sin(observed[2]-old[2]),math.cos(observed[2]-old[2])))
-        if math.dist(observed[:2],old[:2])>.04 or turn>.12:
-            self.passage_progress_anchor=observed
-            self.progress_time=now
+        self.observe_navigation_motion(observed,now)
 
     def observe_navigation_motion(self,odometry,now):
         """Track real progress across changes between global and local routes.
@@ -832,20 +825,29 @@ class InspectionMission:
         between them must not time out a robot whose encoders show movement.
         A repeated turn oscillation cannot keep extending the deadline.
         """
-        observed=tuple(odometry)
-        if self.navigation_motion_anchor is None:
-            self.navigation_motion_anchor=observed
-            return
-        old=self.navigation_motion_anchor
-        if math.dist(observed[:2],old[:2])>.04:
-            self.navigation_motion_anchor=observed
-            self.navigation_turn_extent=0.
+        if self.motion_progress.observe(odometry):
             self.progress_time=now
-            return
-        extent=abs(math.atan2(math.sin(observed[2]-old[2]),math.cos(observed[2]-old[2])))
-        if extent>self.navigation_turn_extent+.12:
-            self.navigation_turn_extent=extent
-            self.progress_time=now
+
+    def navigation_diagnostics(self,goal=None):
+        """Explain a stopped route using observations, never simulator truth."""
+        pose=self.last_pose or (*self.home_position,0.)
+        current=self.cell(pose[:2])
+        target=goal if goal is not None else self.target
+        detail={'map_resolution_m':self.grid.resolution,
+                'configured_radius_m':self.radius,'pose_m_rad':list(pose),
+                'current_cell':current,'current_inflated_free':self.is_free(current),
+                'target_cell':target,'blocked_since_s':self.blocked_since,
+                'last_progress_s':self.progress_time,
+                'odometry_progress_anchor':self.motion_progress.anchor,
+                'turn_progress_extent_rad':self.motion_progress.turn_extent}
+        if target is not None:
+            detail.update(target_kind=('entrance' if target==self.home and not self.remaining else
+                                      'refinement' if target in self.refinement_cells else
+                                      'snapped' if target in self.snapped else 'grid'),
+                          target_inflated_free=self.is_free(target),
+                          raw_known_free_connection=bool(self.raw_guide(current,target)),
+                          static_inflated_connection=bool(self.plan(current,target,set())))
+        return detail
 
     def summary(self, now):
         return {'strategy':self.strategy,'state':self.state,'reason':self.reason,
@@ -866,6 +868,7 @@ class InspectionMission:
                 'distance_estimated_m':self.distance,
                 'home_position_m':list(self.home_position),'return_tolerance_m':self.return_radius,
                 'estimated_return_error_m':None if self.last_pose is None else math.dist(self.last_pose[:2],self.home_position),
+                'navigation_diagnostics':self.navigation_diagnostics(),
                 'elapsed_s':0 if self.started is None else now-self.started,
                 'return_success':self.state=='complete',
                 'note':'Hotspot clusters are detections, not ground-truth recall or accuracy.'}

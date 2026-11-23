@@ -6,6 +6,7 @@ from integration.inspection import InspectionMission
 from localisation import GridMap
 from slam.mapping import build_map
 from slam.mapping import ray_cells
+from integration.progress import MotionProgress
 
 
 class FrontierExplorer:
@@ -51,6 +52,7 @@ class FrontierExplorer:
         self.invalidated_goals = 0
         self.disconnected_goals = []
         self.route_recovery_views = []
+        self.motion_progress=MotionProgress()
 
     def cancel(self):
         self.state, self.reason = 'cancelled', 'manual_override'
@@ -104,7 +106,7 @@ class FrontierExplorer:
             choices.append((math.dist(point, pose[:2]) / math.sqrt(gain), cell))
         return sorted(choices)
 
-    def update(self, slam, pose, ranges, angles, now, resolution=.2, scan_yaw=None):
+    def update(self, slam, pose, ranges, angles, now, resolution=.2, scan_yaw=None,odometry=None):
         if self.started is None:
             self.started = now
             self.scan_last_progress = now
@@ -114,6 +116,9 @@ class FrontierExplorer:
         if now-self.started > self.timeout:
             self.state, self.reason = 'incomplete', 'exploration_timeout'
             return 0., 0.
+        observed=odometry if odometry is not None else pose
+        if self.state=='exploring' and self.motion_progress.observe(observed):
+            self.progress=now
         yaw=pose[2] if scan_yaw is None else scan_yaw
         if self.last_yaw is not None and self.state == 'scanning':
             delta = math.atan2(math.sin(yaw-self.last_yaw), math.cos(yaw-self.last_yaw))
@@ -181,6 +186,8 @@ class FrontierExplorer:
                     self.target = nav.xy(cell)
                     self.path = path
                     self.progress, self.best = now, math.inf
+                    self.motion_progress=MotionProgress()
+                    self.motion_progress.observe(observed)
                     self.empty_checks = 0
                     break
             if self.target is None:

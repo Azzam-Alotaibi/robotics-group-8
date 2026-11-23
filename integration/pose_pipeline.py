@@ -14,8 +14,11 @@ from slam.io import save_run
 class PosePipeline:
     def __init__(self, metadata, config):
         self.model = LidarModel.from_metadata(metadata)
+        safety=metadata.get('safety_lidar')
+        safety_model=LidarModel.from_metadata({**metadata,'lidar':safety}) if safety else None
         self.config = config
         self.slam = Slam(self.model, max_keyframes=config.get('max_keyframes', 600),
+                         safety_lidar=safety_model,
                          **config.get('slam', {}))
         self.mode = 'mapping'
         self.filter = None
@@ -27,7 +30,7 @@ class PosePipeline:
         self.frozen_directory = None
         self.mapping_limit = False
 
-    def update(self, ranges, odometry, now, force=False):
+    def update(self, ranges, odometry, now, force=False,safety_ranges=None):
         """Call every simulation step with observed ranges and encoder odometry."""
         odometry = np.asarray(odometry, dtype=float)
         if not math.isfinite(now):
@@ -41,7 +44,7 @@ class PosePipeline:
                 if len(self.slam.keyframes) >= self.slam.max_keyframes:
                     self.mapping_limit = True
                 else:
-                    self.slam.update(ranges, odometry, now)
+                    self.slam.update(ranges, odometry, now,safety_ranges=safety_ranges)
                     self.last_scan_time = now
             if self.slam.keyframes:
                 self.pose = compose(self.slam.graph.poses[-1], between(self.slam.keyframes[-1].odometry, odometry))

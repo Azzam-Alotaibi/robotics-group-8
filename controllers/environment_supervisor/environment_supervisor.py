@@ -82,7 +82,8 @@ with log_path.open("x", encoding="utf-8") as log_file:
             actor_yielding = ahead and math.hypot(x-ax,y-ay)<.75
             actor_command = 0. if actor_yielding else actor_direction*.15
             actor.setVelocity([actor_command,0,0,0,0,0])
-        contact = any(p.point[2] > .05 for p in robot_node.getContactPoints(True))
+        contact_points=[list(p.point) for p in robot_node.getContactPoints(True) if p.point[2]>.05]
+        contact = bool(contact_points)
         collision_events += int(contact and not previous_contact)
         previous_contact = contact
 
@@ -97,6 +98,7 @@ with log_path.open("x", encoding="utf-8") as log_file:
             "true_temperature_c": true_temperature,
             "measured_temperature_c": measured_temperature,
             "body_contact": contact,
+            "contact_points_world_m": contact_points,
             "collision_events": collision_events,
             "actor_yielding": actor_yielding,
             "actor_command_m_s": actor_command,
