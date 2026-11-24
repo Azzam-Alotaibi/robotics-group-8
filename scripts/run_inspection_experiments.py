@@ -18,6 +18,7 @@ import hashlib
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.process_cleanup import isolated_process_options,stop_owned_process_tree
+from integration.robot_geometry import PIONEER_DISCS
 
 
 def read_rows(path):
@@ -134,7 +135,7 @@ while r.step(ts)!=-1:
 
 
 def project(destination, world, field, noise, mapping, limit, speed=.12, spacing=.8,map_resolution=None,
-            snap=False, refine=0, en_route=False):
+            snap=False, refine=0, en_route=False, exploration_radius=.32):
     destination.mkdir(parents=True,exist_ok=False)
     for sub in ('integration','slam','localisation','perception','simulated_sensors','temperature_mapping','config'):
         shutil.copytree(ROOT/sub,destination/sub,ignore=shutil.ignore_patterns('__pycache__'))
@@ -160,7 +161,7 @@ except BaseException:
     (destination/'config/noise.json').write_text(json.dumps(noise))
     settings=json.loads((destination/'config/inspection.json').read_text())
     if map_resolution is not None:settings['map_resolution_m']=map_resolution
-    settings['exploration']={'timeout_s':limit-10,'refresh_s':4,'radius_m':.32,
+    settings['exploration']={'timeout_s':limit-10,'refresh_s':4,'radius_m':exploration_radius,
                              'linear_speed_m_s':speed}
     settings['inspection']['timeout_s']=limit-10
     settings['inspection']['linear_speed_m_s']=speed
@@ -248,7 +249,7 @@ def run_pair(args, layout, seed):
         text='\n'.join(line for line in text.split('\n')
                        if not line.startswith('DEF DYNAMIC_OBSTACLE '))
     project(mapping,text,field,noise,True,args.limit,args.speed,args.spacing,args.map_resolution,
-            args.snap,args.refine,args.en_route)
+            args.snap,args.refine,args.en_route,args.exploration_radius)
     mapping_ok=launch(mapping,args.webots,args.port,args.wall_timeout)
     handoff=latest(mapping/'logs','slam_*/handoff.json')
     results=[]
@@ -274,7 +275,7 @@ def run_pair(args, layout, seed):
                           'rotation '+' '.join(map(str,physical['rotation'])))
         text=text.replace('ROBOT_ARGUMENTS',f'"--rooms" "--auto" "--strategy" "{strategy}" "--load-map" "{map_directory.as_posix()}"')
         project(dest,text,field,noise,False,args.limit,args.speed,args.spacing,args.map_resolution,
-                args.snap,args.refine,args.en_route)
+                args.snap,args.refine,args.en_route,args.exploration_radius)
         launch(dest,args.webots,args.port,args.wall_timeout)
         path=latest(dest/'logs','inspection_*.json')
         if path is None:
@@ -335,6 +336,8 @@ def main():
                         help='Rounds of extra points where the temperature map suggests an unconfirmed hotspot')
     parser.add_argument('--en-route',action='store_true',
                         help='Keep temperature readings taken while driving, for the map and refinement')
+    parser.add_argument('--exploration-radius',type=float,default=.32,
+                        help='Inflation radius for frontier exploration only; inspection keeps its own')
     parser.add_argument('--map-resolution',type=float,choices=(.05,.1,.2),default=None,
                         help='Explicit occupancy and histogram spatial resolution; default uses config')
     args=parser.parse_args()
@@ -348,6 +351,10 @@ def main():
         parser.error('Require 0 < speed <= .4 and positive spacing')
     if args.refine<0:
         parser.error('Require refine >= 0')
+    # the circle still has to cover the padded Pioneer body when it turns
+    body_reach=max(math.hypot(x,y)+r for x,y,r in PIONEER_DISCS)
+    if not body_reach<=args.exploration_radius<=.5:
+        parser.error(f'Require {body_reach:.3f} <= exploration-radius <= 0.5')
     if not math.isfinite(args.cart_y) or not -2.1<=args.cart_y<=-1.0:
         parser.error('Require -2.1 <= cart-y <= -1.0')
     args.output.mkdir(parents=True,exist_ok=False)
@@ -376,7 +383,7 @@ def main():
             'noise':args.noise,'dynamic':args.dynamic,'speed_m_s':args.speed,
             'cart_route_y_m':args.cart_y if args.dynamic else None,
             'spacing_m':args.spacing,'snap_margin':args.snap,'refine_rounds':args.refine,
-            'en_route_readings':args.en_route,
+            'en_route_readings':args.en_route,'exploration_radius_m':args.exploration_radius,
             'source_fingerprint':fingerprint,
             'map_resolution_m':args.map_resolution or json.loads((ROOT/'config/inspection.json').read_text())['map_resolution_m'],
             'runtime_implementation_fingerprint':runtime_fingerprint,
