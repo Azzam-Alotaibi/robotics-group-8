@@ -60,6 +60,7 @@ class InspectionMission:
         self.guard_blocked=False
         self.passage_progress_anchor=None
         self.motion_progress=MotionProgress()
+        self.translation_progress_time=None
         self.arrived_since=None
         self.strategy = strategy
         self.threshold = threshold_c
@@ -127,6 +128,7 @@ class InspectionMission:
         self.path_anchor = None
         self.dynamic = {}
         self.blocked_since = None
+        self.blocked_by_guard = False
         self.readings = []
         self.reading_positions = []
         self.last_sample_time = -math.inf
@@ -540,6 +542,10 @@ class InspectionMission:
                 max(-self.angular_speed,min(self.angular_speed,error*1.5)))
 
     def update(self, pose, ranges, angles, temperature, now, odometry=None, allow_reverse=False):
+        # A veto describes the previous command, not every future route.
+        # Consume it once so an idle replan/target change cannot latch it.
+        # The controller still guards every new command against live scans.
+        guard_blocked,self.guard_blocked=self.guard_blocked,False
         if self.started is None:
             self.started = now
         if self.last_pose is not None:
@@ -554,7 +560,7 @@ class InspectionMission:
         self.record_en_route(pose, temperature, now)
         self.observe_obstacles(pose,ranges,angles,now)
         self.blocked_candidates={cell:until for cell,until in self.blocked_candidates.items() if until>now}
-        if self.guard_blocked and self.target is not None:
+        if guard_blocked and self.target is not None:
             self.blocked_candidates[self.target]=now+30.
         if self.holding_cell is not None:
             if math.dist(pose[:2],self.xy(self.holding_cell))<self.arrival_radius:
@@ -577,7 +583,7 @@ class InspectionMission:
             else:
                 path=self.plan(self.cell(pose[:2]),self.holding_cell,set(self.dynamic))
                 if path and now-self.holding_started<self.holding_budget:
-                    if self.guard_blocked or self.passage.path:
+                    if guard_blocked or self.passage.path:
                         self.passage_goal=self.xy(self.holding_cell)
                         command=self.passage.update(self.grid,pose,ranges,angles,self.passage_goal,
                             self.linear_speed,self.angular_speed,odometry,allow_reverse)
@@ -679,11 +685,16 @@ class InspectionMission:
             self.path = self.plan(current,self.target,set(self.dynamic))
             self.path_anchor=current
             self.last_plan = now
-        if self.guard_blocked:self.path=[]
+        # Live/grid boundary changes can alternate the global waypoint while
+        # every individual turn remains guard-safe. Commit a body route after
+        # sustained turning without translation instead of chasing new turns.
+        turn_stalled=(now-self.translation_progress_time>8.
+                      and self.motion_progress.turn_extent>.6)
+        if guard_blocked or turn_stalled:self.path=[]
         if not self.path:
             static_path=self.plan(current,self.target,set())
             guide_path=static_path or self.raw_guide(current,self.target)
-            if (static_path and self.state=='inspecting' and
+            if (static_path and not turn_stalled and self.state=='inspecting' and
                     self.deferrals_since_sample<max(1,len(self.remaining)-1)):
                 # A transient obstacle may cover the next sampling point.
                 # Visit another reachable candidate, retaining every deferred
@@ -737,6 +748,7 @@ class InspectionMission:
                     return self.passage_velocity
             if self.blocked_since is None:
                 self.blocked_since = now
+                self.blocked_by_guard = guard_blocked
             if (static_path and now-self.blocked_since>.5
                   and self.backoffs_since_sample<self.max_backoffs):
                 # A short staging prefix can end at the current grid cell.
@@ -767,7 +779,7 @@ class InspectionMission:
                     if cell!=current and not self.is_free(cell,self.dynamic):break
                     if prefix and cell not in dict(self.neighbours(prefix[-1],self.dynamic)):break
                     prefix.append(cell)
-                if (not self.guard_blocked and len(prefix)>1 and math.dist(pose[:2],self.xy(prefix[-1]))>self.arrival_radius
+                if (not guard_blocked and len(prefix)>1 and math.dist(pose[:2],self.xy(prefix[-1]))>self.arrival_radius
                         and now-self.blocked_since<=self.dynamic_wait):
                     if target_distance<self.best_distance-.04:
                         self.best_distance=target_distance
@@ -777,7 +789,7 @@ class InspectionMission:
                 # Never silently mark a blocked candidate as inspected.
                 self.state,self.reason = 'incomplete',('dynamic_obstacle_timeout' if static_path else 'path_blocked')
             return 0.0,0.0
-        if self.blocked_since is not None:
+        if self.blocked_since is not None and not self.blocked_by_guard:
             # Waiting for an obstacle is not a navigation-progress failure.
             self.progress_time,self.best_distance=now,math.inf
         self.blocked_since = None
@@ -813,7 +825,7 @@ class InspectionMission:
 
     def record_passage_progress(self,pose,odometry,now):
         observed=tuple(odometry if odometry is not None else pose)
-        if self.blocked_since is not None:
+        if self.blocked_since is not None and not self.blocked_by_guard:
             # Waiting for a route is distinct from failing to execute it.
             self.progress_time=now
         self.observe_navigation_motion(observed,now)
@@ -825,8 +837,11 @@ class InspectionMission:
         between them must not time out a robot whose encoders show movement.
         A repeated turn oscillation cannot keep extending the deadline.
         """
+        previous_anchor=self.motion_progress.anchor
         if self.motion_progress.observe(odometry):
             self.progress_time=now
+        if previous_anchor is None or self.motion_progress.anchor!=previous_anchor:
+            self.translation_progress_time=now
 
     def navigation_diagnostics(self,goal=None):
         """Explain a stopped route using observations, never simulator truth."""

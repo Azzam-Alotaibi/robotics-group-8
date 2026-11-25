@@ -164,6 +164,8 @@ class AutonomyTests(unittest.TestCase):
         mission.progress_time=0.;mission.guard_blocked=True
         with patch.object(mission.passage,'update',return_value=None):
             for now in (1.,2.,4.):
+                # Supply a fresh veto for every rejected proposal.
+                mission.guard_blocked=True
                 self.assertEqual(mission.update((1.1,1.1,0.),[4.],[0.],20.,now),(0.,0.))
         self.assertEqual(mission.state,'incomplete')
         self.assertEqual(mission.reason,'dynamic_obstacle_timeout')
@@ -271,7 +273,9 @@ class AutonomyTests(unittest.TestCase):
             self.assertEqual(m.target,second)
             self.assertEqual(m.target_deferrals,1)
             mode['blocked']=second
+            m.guard_blocked=True
             m.update((1.1,1.1,0.),[],[],None,1.1)
+            m.guard_blocked=True
             m.update((1.1,1.1,0.),[],[],None,1.2)
         self.assertEqual(m.target,second)
         self.assertEqual(m.target_deferrals,1)

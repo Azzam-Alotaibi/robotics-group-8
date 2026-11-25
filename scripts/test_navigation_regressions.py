@@ -41,6 +41,52 @@ def doorway_grid(resolution,phase):
 
 
 class NavigationRegressions(unittest.TestCase):
+    def test_guard_safe_turn_oscillation_requests_a_committed_body_route(self):
+        nav=InspectionMission(doorway_grid(.1,0.),(0.,-1.,0.))
+        nav.target=nav.cell((0.,1.));nav.remaining=[nav.target]
+        nav.progress_time=8.;nav.translation_progress_time=0.
+        nav.motion_progress.anchor=(0.,-1.,0.)
+        nav.motion_progress.turn_extent=.8
+        route=[nav.cell((0.,-1.)),nav.target]
+        with patch.object(nav,'plan',return_value=route),\
+             patch.object(nav.passage,'update',return_value=(.12,.2)) as body:
+            command=nav.update((0.,-1.,.8),[],[],None,9.,odometry=(0.,-1.,.8))
+        self.assertEqual(command,(.12,.2))
+        self.assertEqual(nav.target_deferrals,0)
+        self.assertEqual(nav.footprint_passage_steps,1)
+        body.assert_called_once()
+
+    def test_idle_replan_consumes_previous_guard_veto(self):
+        nav=InspectionMission(doorway_grid(.1,0.),(0.,-1.,0.))
+        nav.remaining=[];nav.state='returning'
+        nav.home_position=(0.,1.);nav.home=nav.cell(nav.home_position)
+        nav.target=nav.home;nav.progress_time=0.
+        nav.guard_blocked=True
+        route=[nav.cell((0.,-1.)),nav.home]
+        with patch.object(nav,'plan',return_value=route),\
+             patch.object(nav,'passage_candidates',return_value=[]),\
+             patch.object(nav.passage,'clearance_turn',return_value=None):
+            self.assertEqual(nav.update((0.,-1.,0.),[],[],None,1.),(0.,0.))
+            self.assertFalse(nav.guard_blocked)
+            command=nav.update((0.,-1.,0.),[],[],None,1.128)
+        self.assertNotEqual(command,(0.,0.))
+
+    def test_repeated_veto_idle_cycles_do_not_restart_progress_deadline(self):
+        nav=InspectionMission(doorway_grid(.1,0.),(0.,-1.,0.))
+        nav.remaining=[];nav.state='returning'
+        nav.home_position=(0.,1.);nav.home=nav.cell(nav.home_position)
+        nav.target=nav.home;nav.progress_time=0.;nav.max_backoffs=0
+        route=[nav.cell((0.,-1.)),nav.home]
+        with patch.object(nav,'plan',return_value=route),\
+             patch.object(nav,'passage_candidates',return_value=[]),\
+             patch.object(nav.passage,'clearance_turn',return_value=None):
+            for tick in range(66):
+                nav.guard_blocked=(tick%2==0)
+                nav.update((0.,-1.,0.),[],[],None,float(tick),odometry=(0.,0.,0.))
+                if nav.state=='incomplete':break
+        self.assertEqual(nav.reason,'no_navigation_progress')
+        self.assertLess(tick,35)
+
     def test_drive_guard_feedback_requests_a_body_route_despite_a_geometric_path(self):
         nav=InspectionMission(doorway_grid(.1,0.),(0.,-1.,0.))
         explorer=FrontierExplorer();explorer.state='exploring';explorer.navigator=nav
