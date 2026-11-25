@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.process_cleanup import isolated_process_options,stop_owned_process_tree
 from integration.robot_geometry import PIONEER_DISCS
+from simulated_sensors.hotspot_generator import generate_hotspots
 
 
 def read_rows(path):
@@ -227,6 +228,15 @@ def launcher_outcome(project_dir):
     return json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
 
 
+def random_hotspots(obstacles, seed):
+    """Two hotspots placed for this seed, inside the room and clear of walls
+    and the shelf, instead of the fixed pair."""
+    settings={'rooms_in_use':['room'],'rooms':{'room':[(-2.9,2.9,-2.4,2.4)]},
+              'obstacles':obstacles,'margin_m':.4,'count_min':2,'count_max':2,
+              'min_separation_m':1.5,'peak_rise_c':8,'radius_m':.6}
+    return [{k:v for k,v in h.items() if k!='room'} for h in generate_hotspots(settings,1000+seed)]
+
+
 def run_pair(args, layout, seed):
     from integration.metrics import accessible_regions,detection_metrics,position_rmse,room_metrics,actor_motion_metrics
     pair=args.output/f'layout_{layout}_seed_{seed}'
@@ -236,6 +246,8 @@ def run_pair(args, layout, seed):
     field={'base_temperature_c':20,'threshold_c':25,'sensor_noise_c':.1,
            'seed':seed,'hotspots':[{'x_m':1.6,'y_m':1.5,'peak_rise_c':9,'radius_m':.65},
                                   {'x_m':-1.7,'y_m':.6,'peak_rise_c':8,'radius_m':.55}]}
+    if args.random_hotspots:
+        field['hotspots']=random_hotspots(obstacles,seed)
     noise={'odometry_level':args.noise,'lidar_level':args.noise,'seed':seed}
     mapping=pair/'mapping'
     text=world.replace('SPAWN_POSITION','0 -1.5 .0975').replace('SPAWN_YAW',str(spawn[2]))
@@ -257,7 +269,7 @@ def run_pair(args, layout, seed):
         failures=[]
         for f in (mapping/'logs').glob('exploration_*.json'):
             failures.append(json.loads(f.read_text()))
-        return {'layout':layout,'seed':seed,'state':'mapping_failed',
+        return {'layout':layout,'seed':seed,'state':'mapping_failed','hotspots':field['hotspots'],
                 'detail':str(mapping),'launcher_outcome':launcher_outcome(mapping),
                 'exploration_outcomes':failures,'policies':[]}
     map_directory=handoff.parent
@@ -308,6 +320,7 @@ def run_pair(args, layout, seed):
     paired=(len(results)==2 and all('candidate_cells' in r for r in results) and
             results[0]['candidate_cells']==results[1]['candidate_cells'])
     return {'layout':layout,'seed':seed,'state':'evaluated','identical_candidates':paired,
+            'hotspots':field['hotspots'],
             'shared_map':str(map_directory),'shared_physical_checkpoint':checkpoint,
             'shared_physical_transform':physical,'mapping_launcher_outcome':launcher_outcome(mapping),
             'policies':results}
@@ -336,6 +349,8 @@ def main():
                         help='Rounds of extra points where the temperature map suggests an unconfirmed hotspot')
     parser.add_argument('--en-route',action='store_true',
                         help='Keep temperature readings taken while driving, for the map and refinement')
+    parser.add_argument('--random-hotspots',action='store_true',
+                        help='Place the two hotspots at random for each seed instead of the fixed pair')
     parser.add_argument('--exploration-radius',type=float,default=.32,
                         help='Inflation radius for frontier exploration only; inspection keeps its own')
     parser.add_argument('--map-resolution',type=float,choices=(.05,.1,.2),default=None,
@@ -384,6 +399,7 @@ def main():
             'cart_route_y_m':args.cart_y if args.dynamic else None,
             'spacing_m':args.spacing,'snap_margin':args.snap,'refine_rounds':args.refine,
             'en_route_readings':args.en_route,'exploration_radius_m':args.exploration_radius,
+            'random_hotspots':args.random_hotspots,
             'source_fingerprint':fingerprint,
             'map_resolution_m':args.map_resolution or json.loads((ROOT/'config/inspection.json').read_text())['map_resolution_m'],
             'runtime_implementation_fingerprint':runtime_fingerprint,

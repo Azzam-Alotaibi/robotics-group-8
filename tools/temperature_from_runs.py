@@ -51,7 +51,15 @@ def sampling_name(results):
         f"+refine{results['refine_rounds']}" if results.get("refine_rounds") else "") + (
         "+moving" if results.get("en_route_readings") else "")
     radius = results.get("exploration_radius_m", 0.32)
-    return name if radius == 0.32 else f"{name}+explore{radius:g}"
+    if radius != 0.32:
+        name += f"+explore{radius:g}"
+    return name + ("+randhot" if results.get("random_hotspots") else "")
+
+
+def pair_field(pair):
+    """The field of a run: the fixed compact one, or the hotspots the runner
+    placed for that seed."""
+    return dict(COMPACT, hotspots=pair["hotspots"]) if pair.get("hotspots") else COMPACT
 
 
 def runs(results):
@@ -83,7 +91,7 @@ def mission_fields(policy):
             "collisions": m.get("collisions"), "return_error_m": m.get("true_return_error_m")}
 
 
-def score(policy, plot_dir=None, name=""):
+def score(policy, field=COMPACT, plot_dir=None, name=""):
     world = to_world([s["position_m"] for s in policy["samples"]])
     samples = [dict(s, position_m=p.tolist()) for s, p in zip(policy["samples"], world)]
     # readings taken while driving, if the run kept them, go into the map too;
@@ -91,31 +99,31 @@ def score(policy, plot_dir=None, name=""):
     en_route = policy.get("en_route_readings") or []
     moving = [dict(r, position_m=p.tolist()) for r, p in
               zip(en_route, to_world([r["position_m"] for r in en_route]))] if en_route else []
-    hm = build_heat_map(samples + moving, BOUNDS, 0.1, COMPACT["sensor_noise_c"])
-    m = evaluate_map(hm, COMPACT, tolerance=MAP_TOLERANCE)
-    regions = true_hot_regions(COMPACT, hm.xs, hm.ys)
+    hm = build_heat_map(samples + moving, BOUNDS, 0.1, field["sensor_noise_c"])
+    m = evaluate_map(hm, field, tolerance=MAP_TOLERANCE)
+    regions = true_hot_regions(field, hm.xs, hm.ys)
     confirmed = np.array([p for s, p in zip(samples, world) if s["confirmed_above_threshold"]]).reshape(-1, 2)
     rule_found = sum(min_distance(r["cells_xy"], confirmed) <= CONFIRM_TOLERANCE for r in regions)
     if plot_dir:
-        plot(hm, world, confirmed, os.path.join(plot_dir, name + ".png"))
+        plot(hm, world, confirmed, os.path.join(plot_dir, name + ".png"), field)
     return {"samples": len(samples), "en_route": len(moving), "regions": len(regions), "rule_found": rule_found,
             "map_found": m["matched"], "map_false_pos": m["false_positives"],
             "peak_err_max_m": max(m["peak_errors_m"], default=None),
             "rmse_near_hotspots_c": m["rmse_near_hotspots_c"], "hot_area_iou": m["hot_area_iou"]}
 
 
-def plot(hm, world, confirmed, path):
+def plot(hm, world, confirmed, path, field=COMPACT):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from temperature_mapping.evaluate import true_temperature
 
     gx, gy = np.meshgrid(hm.xs, hm.ys)
-    truth = true_temperature(COMPACT, gx, gy)
+    truth = true_temperature(field, gx, gy)
     extent = (BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3])
-    lo, hi = COMPACT["base_temperature_c"], COMPACT["base_temperature_c"] + 9
+    lo, hi = field["base_temperature_c"], field["base_temperature_c"] + 9
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), constrained_layout=True)
-    hot = (truth >= COMPACT["threshold_c"], hm.hot_cells(COMPACT["threshold_c"]))
+    hot = (truth >= field["threshold_c"], hm.hot_cells(field["threshold_c"]))
     for ax, grid, edge, title in ((axes[0], truth, hot[0], "True field"), (axes[1], hm.mean, hot[1], "Map from samples")):
         im = ax.imshow(grid, origin="lower", extent=extent, vmin=lo, vmax=hi, cmap="inferno")
         if edge.any():
@@ -160,7 +168,7 @@ def main():
                       f"not scored: {row['failure']}")
                 continue
             name = f"s{results['spacing_m']}_{sampling}_l{pair['layout']}_seed{pair['seed']}_{strategy}"
-            r = score(policy, args.plots, name)
+            r = score(policy, pair_field(pair), args.plots, name)
             row.update(refinement_samples=sum(bool(s.get("refinement")) for s in policy["samples"]),
                        **mission_fields(policy), **r)
             pk = "-" if r["peak_err_max_m"] is None else f"{r['peak_err_max_m']:.2f}"
