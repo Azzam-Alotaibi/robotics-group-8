@@ -188,6 +188,20 @@ Each layout has a corridor, door opening, storage space, three-level shelf and
 ArUco signs. Partitions and obstacles differ between layouts. These are compact
 layout experiments; the 112 by 56 m factory is a separate validation case.
 
+Each launch writes `launcher_outcome.json`, including the owned PID, wall-clock
+outcome and cleanup result. macOS/Linux launches have a new session; a wall
+timeout sends TERM and then KILL to that launch's process group before reaping
+the parent. Windows cleanup targets that PID and its descendants with
+`taskkill /PID ... /T /F`. No process-name-wide cleanup is used. Interrupts also
+clean up the owned process tree. Failed cleanup stops the batch rather than
+launching further simulations beside a stuck instance. Startup/timeout failures
+are retained in pair/policy results and remain distinct from navigation outcomes.
+`--wall-timeout` must be finite and positive. Test this on each experiment host:
+
+```text
+python scripts/test_experiment_launcher.py
+```
+
 The runner freezes a source/config/template snapshot and writes a SHA-256
 manifest before starting. Each layout/seed maps once. Both policies load the
 same frozen map, SLAM uncertainty, true physical checkpoint and noise seed in

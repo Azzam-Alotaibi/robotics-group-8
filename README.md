@@ -10,6 +10,10 @@ combined-height map; primary-lidar localisation uses `primary_lidar_map.json`.
 The compact configuration now uses a 0.1 m
 map. See the [23 November investigation](docs/validation/2026-11-23-navigation-regressions/README.md)
 for the changed experiment protocol and targeted verification status.
+The [25 November guard-feedback report](docs/validation/2026-11-25-guard-feedback/README.md)
+records the subsequent stop-latch and turning fixes. A separate
+[reported Mac rerun](docs/validation/2026-11-25-mac-rerun/README.md) records the
+team's cross-platform confirmation and cold-start failures, with provenance.
 M saves a stopped SLAM snapshot; H freezes the learned map and switches to
 Grid Markov in the same frame. N/B then start uniform/adaptive known-map
 inspection. Manual movement or Space cancels inspection. See the

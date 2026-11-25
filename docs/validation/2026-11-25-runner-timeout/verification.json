@@ -1,0 +1,57 @@
+{
+  "Windows_launcher_tests": 12,
+  "POSIX_launcher_tests": 12,
+  "autonomy_tests": 69,
+  "POSIX_host": "Ubuntu 24.04 on WSL2; Linux 6.6.87.2, Python 3.12.3",
+  "Windows_host": "Windows, Python 3.13.9, Webots R2025a",
+  "same_port": 1550,
+  "forced_timeout": {
+    "status": "wall_timeout",
+    "command": [
+      "D:\\Webots\\msys64\\mingw64\\bin\\webots.exe",
+      "--batch",
+      "--minimize",
+      "--mode=fast",
+      "--stdout",
+      "--stderr",
+      "--port=1550",
+      "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\nov25_launcher_smoke\\timeout\\worlds\\experiment.wbt"
+    ],
+    "wall_timeout_s": 1.0,
+    "pid": 12860,
+    "cleanup": {
+      "pid": 12860,
+      "method": "owned_pid_tree",
+      "taskkill_returncode": 0,
+      "returncode": 1
+    },
+    "elapsed_wall_s": 1.2020245000021532,
+    "observer_result_exists": false
+  },
+  "following_launch": {
+    "status": "exited",
+    "command": [
+      "D:\\Webots\\msys64\\mingw64\\bin\\webots.exe",
+      "--batch",
+      "--minimize",
+      "--mode=fast",
+      "--stdout",
+      "--stderr",
+      "--port=1550",
+      "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\nov25_launcher_smoke\\next_run\\worlds\\experiment.wbt"
+    ],
+    "wall_timeout_s": 600.0,
+    "pid": 11900,
+    "returncode": 0,
+    "elapsed_wall_s": 145.4748368000146,
+    "observer_result_exists": true
+  },
+  "following_mission": {
+    "state": "complete",
+    "visited": 10,
+    "remaining": 0,
+    "contacts": 0,
+    "true_return_error_m": 0.12329022512771062
+  },
+  "limits": "Native macOS timeout cleanup still requires the new launcher test on Kaiyu Mac; the supplied navigation rerun predates this infrastructure change."
+}

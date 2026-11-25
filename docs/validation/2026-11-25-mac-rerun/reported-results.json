@@ -1,0 +1,133 @@
+{
+  "provenance": "User-supplied screenshot of Kaiyu Mac rerun report; original Mac raw logs have not been independently read here.",
+  "screenshot_sha256": "01d364f78b99feb045cc62a13a05949f91e8912d45cf3a2cdf6f4a080bf0b4ce",
+  "environment": {
+    "os": "macOS 15.7.9 (24G830)",
+    "webots": "R2025a",
+    "python": "3.14.6"
+  },
+  "main_commit": "c1f42cc",
+  "local_Mac_selector_commit": "38e42d1",
+  "reported_component_scripts_passed": 5,
+  "reported_idle_veto_latch_s": [
+    0.0,
+    0.0
+  ],
+  "reported_first_acceptance_after_veto_s": [
+    4.256,
+    23.712
+  ],
+  "reported_cold_start_failures": 2,
+  "completed_cases": [
+    {
+      "version": "main",
+      "case": "v2_all/layout_0_seed_0/uniform",
+      "state": "complete",
+      "stops": 12,
+      "mandatory_visited": 11,
+      "mandatory_total": 11,
+      "abandoned_optional": 1,
+      "collisions": 0,
+      "true_return_error_m": 0.065
+    },
+    {
+      "version": "main",
+      "case": "v2_all_l0s4/layout_0_seed_4/uniform",
+      "state": "complete",
+      "stops": 18,
+      "mandatory_visited": 9,
+      "mandatory_total": 9,
+      "abandoned_optional": 2,
+      "collisions": 0,
+      "true_return_error_m": 0.213
+    },
+    {
+      "version": "main",
+      "case": "v2_all_l12/layout_2_seed_3/uniform",
+      "state": "complete",
+      "stops": 13,
+      "mandatory_visited": 7,
+      "mandatory_total": 7,
+      "abandoned_optional": 1,
+      "collisions": 0,
+      "true_return_error_m": 0.07
+    },
+    {
+      "version": "main",
+      "case": "v2_grid/layout_1_seed_4/adaptive",
+      "state": "complete",
+      "stops": 10,
+      "mandatory_visited": 10,
+      "mandatory_total": 10,
+      "abandoned_optional": 0,
+      "collisions": 0,
+      "true_return_error_m": 0.06
+    },
+    {
+      "version": "main",
+      "case": "v2_grid/layout_1_seed_4/uniform",
+      "state": "complete",
+      "stops": 10,
+      "mandatory_visited": 10,
+      "mandatory_total": 10,
+      "abandoned_optional": 0,
+      "collisions": 0,
+      "true_return_error_m": 0.039
+    },
+    {
+      "version": "main",
+      "case": "v2_grid/layout_2_seed_3/uniform",
+      "state": "complete",
+      "stops": 7,
+      "mandatory_visited": 7,
+      "mandatory_total": 7,
+      "abandoned_optional": 0,
+      "collisions": 0,
+      "true_return_error_m": 0.078
+    },
+    {
+      "version": "main",
+      "case": "v2_grid/layout_2_seed_4/uniform",
+      "state": "complete",
+      "stops": 7,
+      "mandatory_visited": 7,
+      "mandatory_total": 7,
+      "abandoned_optional": 0,
+      "collisions": 0,
+      "true_return_error_m": 0.082
+    },
+    {
+      "version": "Mac selector",
+      "case": "v2_all/layout_0_seed_0/uniform",
+      "state": "complete",
+      "stops": 12,
+      "mandatory_visited": 11,
+      "mandatory_total": 11,
+      "abandoned_optional": 0,
+      "collisions": 0,
+      "true_return_error_m": 0.174
+    },
+    {
+      "version": "Mac selector",
+      "case": "v2_all_l0s4/layout_0_seed_4/uniform",
+      "state": "complete",
+      "stops": 18,
+      "mandatory_visited": 9,
+      "mandatory_total": 9,
+      "abandoned_optional": 0,
+      "collisions": 0,
+      "true_return_error_m": 0.112
+    },
+    {
+      "version": "Mac selector",
+      "case": "v2_all_l12/layout_2_seed_3/uniform",
+      "state": "complete",
+      "stops": 15,
+      "mandatory_visited": 7,
+      "mandatory_total": 7,
+      "abandoned_optional": 2,
+      "collisions": 0,
+      "true_return_error_m": 0.026
+    }
+  ]
+}

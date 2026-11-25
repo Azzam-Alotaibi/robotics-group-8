@@ -17,7 +17,7 @@ import hashlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from integration.metrics import accessible_regions, detection_metrics, position_rmse, room_metrics, actor_motion_metrics
+from scripts.process_cleanup import isolated_process_options,stop_owned_process_tree
 
 
 def read_rows(path):
@@ -180,26 +180,54 @@ except BaseException:
 
 
 def launch(project_dir, webots, port, timeout):
+    if not math.isfinite(timeout) or timeout<=0:
+        raise ValueError('Wall timeout must be finite and positive')
+    started=time.monotonic()
+    command=[str(webots),'--batch','--minimize','--mode=fast','--stdout','--stderr',
+             f'--port={port}',str(project_dir/'worlds/experiment.wbt')]
+    outcome={'status':'starting','command':command,'wall_timeout_s':timeout}
+    def save():
+        outcome['elapsed_wall_s']=time.monotonic()-started
+        outcome['observer_result_exists']=(project_dir/'observer_result.json').exists()
+        (project_dir/'launcher_outcome.json').write_text(json.dumps(outcome,indent=2),encoding='utf-8')
     with (project_dir/'webots_stdout.txt').open('w') as out, (project_dir/'webots_stderr.txt').open('w') as err:
-        kwargs={}
-        if os.name=='nt':
-            startup=subprocess.STARTUPINFO()
-            startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-            startup.wShowWindow=0
-            kwargs['startupinfo']=startup
-        process=subprocess.Popen([str(webots),'--batch','--minimize','--mode=fast','--stdout','--stderr',
-                                  f'--port={port}',str(project_dir/'worlds/experiment.wbt')],
-                                 stdout=out,stderr=err,**kwargs)
         try:
-            process.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            # Do not kill an unrelated/user Webots process. The supervisor's
-            # simulation limit will finish this explicitly identified child.
+            process=subprocess.Popen(command,stdout=out,stderr=err,**isolated_process_options())
+        except OSError as error:
+            outcome.update(status='spawn_error',error=str(error));save()
             return False
-    return (project_dir/'observer_result.json').exists()
+        outcome['pid']=process.pid
+        try:
+            outcome.update(status='exited',returncode=process.wait(timeout=timeout))
+        except subprocess.TimeoutExpired:
+            outcome['status']='wall_timeout'
+            try:
+                outcome['cleanup']=stop_owned_process_tree(process)
+            except Exception as error:
+                outcome.update(status='cleanup_failed',error=str(error));save()
+                raise
+            save()
+            return False
+        except BaseException:
+            outcome['status']='interrupted'
+            try:
+                outcome['cleanup']=stop_owned_process_tree(process)
+            except Exception as error:
+                outcome.update(status='cleanup_failed',error=str(error));save()
+                raise
+            save()
+            raise
+    save()
+    return outcome['returncode']==0 and outcome['observer_result_exists']
+
+
+def launcher_outcome(project_dir):
+    path=project_dir/'launcher_outcome.json'
+    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
 
 
 def run_pair(args, layout, seed):
+    from integration.metrics import accessible_regions,detection_metrics,position_rmse,room_metrics,actor_motion_metrics
     pair=args.output/f'layout_{layout}_seed_{seed}'
     pair.mkdir(parents=True,exist_ok=False)
     world,obstacles=layout_world(layout,args.dynamic,args.cart_y)
@@ -229,7 +257,8 @@ def run_pair(args, layout, seed):
         for f in (mapping/'logs').glob('exploration_*.json'):
             failures.append(json.loads(f.read_text()))
         return {'layout':layout,'seed':seed,'state':'mapping_failed',
-                'detail':str(mapping),'exploration_outcomes':failures,'policies':[]}
+                'detail':str(mapping),'launcher_outcome':launcher_outcome(mapping),
+                'exploration_outcomes':failures,'policies':[]}
     map_directory=handoff.parent
     map_truth=[r for r in read_rows(latest(mapping/'logs','ground_truth_*.jsonl')) if r['type']=='sample']
     map_robot=[r for r in read_rows(latest(mapping/'logs','robot_data_*.jsonl')) if r['type']=='sample']
@@ -252,7 +281,7 @@ def run_pair(args, layout, seed):
             events=[r for r in read_rows(latest(dest/'logs','robot_data_*.jsonl'))
                     if r.get('type') in ('inspection_refused','estimation_error','integration_error')]
             results.append({'strategy':strategy,'state':'no_result','directory':str(dest),
-                            'diagnostics':events[-5:]})
+                            'diagnostics':events[-5:],'launcher_outcome':launcher_outcome(dest)})
             continue
         result=json.loads(path.read_text())
         truth=[r for r in read_rows(latest(dest/'logs','ground_truth_*.jsonl')) if r['type']=='sample']
@@ -273,12 +302,14 @@ def run_pair(args, layout, seed):
                        actor_yield_steps=sum(r.get('actor_yielding',False) for r in truth),
                        true_return_error_m=return_error,
                        return_success=result['state']=='complete' and return_error is not None and return_error<.35)
-        results.append({'strategy':strategy,**result,'metrics':metrics})
+        results.append({'strategy':strategy,**result,'metrics':metrics,
+                        'launcher_outcome':launcher_outcome(dest)})
     paired=(len(results)==2 and all('candidate_cells' in r for r in results) and
             results[0]['candidate_cells']==results[1]['candidate_cells'])
     return {'layout':layout,'seed':seed,'state':'evaluated','identical_candidates':paired,
             'shared_map':str(map_directory),'shared_physical_checkpoint':checkpoint,
-            'shared_physical_transform':physical,'policies':results}
+            'shared_physical_transform':physical,'mapping_launcher_outcome':launcher_outcome(mapping),
+            'policies':results}
 
 
 def main():
@@ -311,6 +342,8 @@ def main():
     args.webots=args.webots.resolve()
     if args.seeds<1 or args.seed_start<0 or args.limit<=20:
         parser.error('Require positive seeds and simulation limit > 20 seconds')
+    if not math.isfinite(args.wall_timeout) or args.wall_timeout<=0:
+        parser.error('Require a finite positive wall-timeout')
     if not 0<args.speed<=.4 or args.spacing<=0:
         parser.error('Require 0 < speed <= .4 and positive spacing')
     if args.refine<0:
