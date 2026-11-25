@@ -291,6 +291,20 @@ not magically localise a robot spawned elsewhere on the floor.
 
 ## Checks and evidence
 
+Inspection consumes a drive-guard veto once, as feedback on the previous
+command. An idle replan or sampling-target change cannot retain that veto
+indefinitely; every new motor command still passes the independent live-scan
+guard. Retrying a rejected route does not restart the motion-progress deadline.
+After eight seconds without meaningful encoder translation and more than
+0.6 rad of turn extent, inspection requests a committed full-body route rather
+than repeatedly chasing changing global waypoints. This does not change the
+robot footprint, scan inputs, wall geometry, or sampling requirements.
+
+The [25 November guard-feedback report](validation/2026-11-25-guard-feedback/README.md)
+separates replayed observations from physical checkpoint reruns of the supplied
+Mac failures. The replay tool supports `--assert-no-idle-latch`; its frozen
+poses cannot demonstrate physical completion after the command first diverges.
+
 The [20 November recovery report](validation/2026-11-20-frontier-recovery/README.md)
 records final static regressions, an additional random seed, moving-cart
 failures, and the unsuccessful intermediate implementations. It distinguishes

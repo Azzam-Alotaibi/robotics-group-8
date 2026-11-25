@@ -41,6 +41,21 @@ def doorway_grid(resolution,phase):
 
 
 class NavigationRegressions(unittest.TestCase):
+    def test_recorded_turn_oscillation_has_a_guard_safe_body_escape(self):
+        value=json.loads((ROOT/'scripts/fixtures/inspection_turn_oscillation.json').read_text())
+        grid=GridMap(value['grid'],value['resolution'],value['origin'])
+        nav=InspectionMission(grid,value['pose'],allow_start_margin=True)
+        nav.target=tuple(value['target_cell']);nav.remaining=[nav.target]
+        nav.progress_time=8.;nav.translation_progress_time=0.
+        nav.motion_progress.anchor=(*value['odometry'][:2],value['odometry'][2]-.8)
+        nav.motion_progress.turn_extent=.8
+        command=nav.update(value['pose'],value['ranges'],value['angles'],None,9.,
+                           odometry=value['odometry'],allow_reverse=value['allow_reverse'])
+        self.assertGreater(command[0],.05)
+        self.assertTrue(nav.passage.path)
+        checked=guard_motion(value['ranges'],value['angles'],*command,clearance_fn=pioneer_clearance)
+        self.assertEqual(checked[:2],command)
+
     def test_guard_safe_turn_oscillation_requests_a_committed_body_route(self):
         nav=InspectionMission(doorway_grid(.1,0.),(0.,-1.,0.))
         nav.target=nav.cell((0.,1.));nav.remaining=[nav.target]

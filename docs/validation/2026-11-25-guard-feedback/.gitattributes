@@ -1,0 +1,4 @@
+# Preserve recorded input bytes and recognize their original CRLF endings.
+* -text whitespace=cr-at-eol
+# Unified patch context lines retain their required space prefix.
+*.diff -whitespace
