@@ -228,6 +228,39 @@ mission preservation, timeouts and collecting fresh temperature readings.
 The existing guard and recovery tests remain available. Physical pause/resume
 behaviour has not yet been verified in a fresh Webots run.
 
+## Failure-scenario tests
+
+Run `python scripts/test_localisation_scenarios.py` to test the filter and
+pause/recovery checks together. It uses the real pose pipeline and inspection
+guard with synthetic LiDAR scans. The scans come from ray intersections with
+rectangles, independently of the filter's distance-field measurement model.
+
+The eight scenarios check:
+
+- An initial error of 0.4 m in both x and y and 20 degrees in heading, using
+  a broad initial belief. Three fixed noise seeds each finish within 0.3 m
+  and 15 degrees after a scan correction.
+- One missing scan is tolerated, and the next good scan clears the streak.
+- A longer dropout pauses inspection, then three stable fresh corrections
+  resume it without collecting temperature samples during the pause.
+- A rejected scan during recovery resets the good-scan streak.
+- Repeated artificial 0.4 m obstacle returns are rejected without changing
+  the concentrated stationary belief, and eventually pause inspection.
+- A timed-out recovery stays paused even when good scans return later.
+- Two separated position hypotheses trigger a pause despite a recent correction.
+- Equal opposite headings trigger a pause and still produce valid JSON logs.
+
+The ambiguous beliefs are deliberately constructed test inputs, not evidence
+that the filter discovers every ambiguous scene. The obstacle case replaces
+all wall returns with short returns; it is a stress test, not a simulated cart
+trajectory. The dropout scenarios replay a stationary robot's sensors and check
+requested commands; they do not simulate braking or actual robot movement.
+The incorrect-pose test covers a broad nearby prior, not arbitrary lost-robot
+recovery or a confidently wrong initial pose.
+
+These tests passed offline. They do not establish factory accuracy or physical
+Webots safety. No production code was changed for this test addition.
+
 ## Current status
 
 The fixed-map histogram filter, sensor-log replay and synthetic evaluation are implemented.
