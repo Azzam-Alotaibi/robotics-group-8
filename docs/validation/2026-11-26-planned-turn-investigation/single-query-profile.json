@@ -1,0 +1,23 @@
+{
+  "scope": "Single recorded planner input; not physical acceptance or a general speed guarantee",
+  "sample_time_s": 867.232,
+  "same_route": true,
+  "results": [
+    {
+      "variant": "baseline",
+      "elapsed_wall_s": 0.7114413999952376,
+      "map_footprint_queries": 23645,
+      "route_points": 25
+    },
+    {
+      "variant": "single_query",
+      "elapsed_wall_s": 0.5308960999827832,
+      "map_footprint_queries": 11856,
+      "route_points": 25
+    }
+  ],
+  "modified_files": [
+    "integration/footprint_search.py"
+  ],
+  "source_sha256": "e8bebb4608cd077a28a8b46abe9cf23076b067c92e28aa1402ff2da4f252247e"
+}

@@ -379,6 +379,18 @@ No failed outcome is replaced by a later retry. Audit with
 the gate correctly exits nonzero for the two failures. Native Mac and
 whole-factory validation remain pending.
 
+The [planned-turn investigation](validation/2026-11-26-planned-turn-investigation/README.md)
+retains an additional unchanged-source timeout and a separate successful
+complete-refuge prototype replay (layout 1 seed 3 adaptive, 8/8 required,
+zero contacts, 0.041625 m physical return). It also reproduces a compressed
+long turn whose shortest-angle follower command takes the opposite direction
+and is refused by the map check. Revised stagnation-gated turn candidates pass
+135 component checks each, but their physical/regression results are pending
+in that source-pinned report. They are not deployed or pooled with the
+official 28/30 campaign. Audit this mixed-outcome record with
+`python scripts/verify_planned_turn_investigation.py`; audit success does not
+mean every mission passed or a candidate is qualified for main.
+
 Inspection consumes a drive-guard veto once, as feedback on the previous
 command. An idle replan or sampling-target change cannot retain that veto
 indefinitely; every new motor command still passes the independent live-scan
