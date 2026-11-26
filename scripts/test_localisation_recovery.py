@@ -13,7 +13,8 @@ from test_localisation_guard import mission, good_report
 
 def report(count=2, stamp=0):
     r=good_report()
-    r['localisation_health'].update(accepted_corrections=count,last_correction_time_s=stamp)
+    r['localisation_health'].update(accepted_corrections=count,last_correction_time_s=stamp,last_scan_status='corrected')
+    r['pose']={'x_m':1.1,'y_m':1.1,'theta_rad':0.}
     return r
 
 
@@ -59,7 +60,7 @@ class RecoveryTests(unittest.TestCase):
                              'observations_restored' if succeeds else 'waiting_for_observations')
             self.assertEqual(g.step(m,next_report,recovery_time_s=2),(0.,0.))
             self.assertEqual(m.localisation_recovery['state'],
-                             'observations_restored' if succeeds else 'failed')
+                             'failed')
             self.assertEqual(m.state,'paused_localisation')
             self.assertEqual(m.samples,[]);m.update.assert_not_called()
 

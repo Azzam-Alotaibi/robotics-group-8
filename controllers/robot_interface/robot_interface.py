@@ -466,7 +466,12 @@ try:
                                          **recovery_status})
                     if previous_recovery_state is not None:
                         mission_saved = False
-                        save_mission(now)
+                        if mission.state == 'paused_localisation':
+                            save_mission(now)
+                if previous_mission_state == 'paused_localisation' and mission.state in ('inspecting','returning'):
+                    mission_saved = False
+                    write_json(log_file, {'type':'localisation_resumed', 'simulation_time_s':now,
+                                         'phase':mission.state, 'recovery':recovery_status})
                 if len(mission.samples) > samples_before:
                     mission.samples[-1]['room'] = perception.room if perception is not None else None
                 if mission.state in ('complete','incomplete'):

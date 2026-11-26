@@ -50,7 +50,7 @@ this telemetry addition has not yet been verified in a fresh Webots mission.
 This checks whether localisation is still getting useful LiDAR updates. It
 tracks the time and distance travelled without a correction, and how many
 scans in a row were empty or rejected. If any limit is reached, it marks
-localisation as `degraded`. It does not stop the robot yet.
+localisation as `degraded`. The inspection guard below uses this status to decide when to pause.
 
 The log shows one of three states:
 
@@ -86,8 +86,7 @@ are logged as `uncorrected_duration_s` and `uncorrected_travel_m`. The older
 there has been a correction.
 
 An accepted correction resets the counters and clears the reasons. This does
-not mean recovery has been confirmed. Checking several good scans before
-resuming movement will be added separately. A new map handoff or checkpoint
+not mean recovery has been confirmed. The recovery checks below require several good scans before resuming movement. A new map handoff or checkpoint
 restart resets the monitor but keeps the chosen limits. The limits are also
 saved in the log.
 
@@ -132,99 +131,102 @@ uncertainty is not propagated through that pending motion yet. In window mode,
 they describe the retained local belief and rely on the existing checks that
 prevent significant probability from being discarded when the window moves.
 
-This change only adds measurements. It does not set uncertainty thresholds,
-stop the robot or decide when it is safe to resume.
+These measurements do not change the estimated pose. The inspection guard below
+uses configurable uncertainty limits for pausing and resuming.
 
 Run `python scripts/test_localisation_uncertainty.py`. The seven tests cover
 single and separated poses, correlated x/y spread, angle wrapping, ambiguous
 headings, moving the tracking window, and logging through the shared pipeline.
 No fresh Webots run has been made for this addition.
 
-## Pausing inspection when localisation is unreliable
+## Pausing and resuming inspection
 
-Inspection now checks localisation before moving or recording a temperature
-sample. It pauses if corrections are missing for too long, the filter is still
-waiting for its first correction, or the position/heading belief is too broad.
-Missing or non-finite uncertainty values also block inspection.
+Inspection checks localisation before moving or taking a temperature sample.
+It pauses if corrections have been missing too long, the first correction has
+not arrived, or position/heading uncertainty is too high. Missing or invalid
+uncertainty values also block inspection. Mapping/exploration are unchanged.
 
-The mission enters `paused_localisation` and requests zero wheel motion. The
-filter keeps receiving scans. No inspection updates run while paused, so no
-stopped or en-route temperature samples are added. Partial temperature readings
-are cleared so readings from before the pause cannot confirm a new hotspot.
-Completed samples and the map are kept. A `localisation_paused` event records
-why it stopped, and a partial mission result is saved with return success false.
-
-This version stays paused even if the next scans look better. Bounded stopped observation recovery is described below. Automatic
-resuming is not included yet. W/S/A/D or Space cancel the paused mission;
-manual driving still uses the existing obstacle guard. Once tracking is good,
-pressing N or B starts a NEW mission, not a continuation of the paused one.
-An unsuccessful restart leaves the old mission paused. Starting inspection is
-also refused while localisation is unreliable. Mapping/exploration are unchanged.
+While paused, the robot requests zero wheel motion and keeps receiving scans.
+It records no inspection samples, including readings while driving. Partial
+temperature readings are cleared, but completed samples and the map are kept.
+A `localisation_paused` event explains the stop and a partial result is saved.
 
 The default uncertainty limits are 0.5 m combined position spread and 0.5 rad
-heading spread. Reaching either limit pauses inspection. These are starting
-settings that still need live testing, not measured factory safety guarantees.
-They can be changed with this entry in the inspection configuration:
+heading spread. They are starting settings, not validated factory safety limits.
+Change them in the inspection configuration using `localisation_guard`:
 
 ```json
 "localisation_guard": {
   "max_position_std_m": 0.5,
-  "max_heading_std_rad": 0.5
+  "max_heading_std_rad": 0.5,
+  "recovery_timeout_s": 20.0,
+  "resume_corrections": 3,
+  "resume_stable_s": 1.0,
+  "resume_position_tolerance_m": 0.25,
+  "resume_heading_tolerance_rad": 0.2
 }
 ```
 
-Both values must be finite and positive. The earlier `localisation_health`
-settings still control missing-correction time, distance and scan limits.
-The guard uses the latest grid-belief uncertainty; it does not yet propagate
-uncertainty through pending encoder motion. It also cannot detect every
-confidently wrong estimate.
+Time, distance and angle settings must be positive and finite. At least two
+corrections are required if `resume_corrections` is changed. The earlier
+`localisation_health` settings still control missing-correction limits.
 
-Run `python scripts/test_localisation_guard.py`. Seven offline tests check
-pausing, rejected starts, clearing partial readings, keeping maps/samples,
-latched pauses, valid command forwarding and invalid settings. The controller
-also passes Python syntax compilation. A fresh Webots test is still needed to
-check physical stopping, false pauses and manual restart before relying on it
+## Recovery and stable resuming
+
+Recovery waits for useful scans while stopped. It does not rotate the robot,
+reset its belief, change the map or use the simulator's true pose. It can help
+when a temporary obstacle moves away or readings return. It cannot fix every
+lost or confidently wrong estimate.
+
+The default resume rule needs three distinct accepted corrections spanning at
+least one second. Health and uncertainty must pass, and the estimated poses
+must stay within 0.25 m and 0.2 rad of the first pose in that streak. Heading
+comparisons handle the -180/+180 degree boundary. The limits describe reported
+pose consistency, not a physical movement measurement or accuracy guarantee.
+
+Repeated logs of the same correction do not count. A rejected/empty scan,
+invalid pose, failed health check or large pose change resets the streak.
+A gap in correction counts starts a new streak rather than assuming the
+unobserved intermediate updates were good.
+
+Recovery states in the log are:
+
+- `waiting_for_observations`: no usable stable streak yet.
+- `observations_restored`: useful corrections have returned, but more evidence
+  or time is needed.
+- `ready_to_resume`: the correction count, time and pose-consistency checks pass.
+- `failed`: the recovery deadline was reached. This attempt stays stopped even
+  if a later scan looks good.
+
+The default recovery deadline is 20 simulation seconds. The complete stable
+streak must finish BEFORE it; finishing exactly at the deadline is too late.
+Failed scans do not reset the deadline.
+
+When ready, the SAME mission returns to its previous inspecting or returning
+phase. Completed samples, visited points, remaining points and the target are
+preserved. Old routes and temporary obstacle observations are discarded so the
+next step replans using the corrected pose and current scans. Progress checks
+restart, but the overall mission timeout is not extended. If it already expired,
+the mission ends as incomplete instead. The resume transition still commands
+zero motion and takes no sample; movement starts on a later update under the
+existing obstacle guard. Sampling must settle again and collect three new readings.
+
+State changes are logged as `localisation_recovery`; automatic continuation also
+logs `localisation_resumed`. Final results are still saved after a resumed mission
+finishes. A timeout keeps the mission paused with reason
+`localisation_recovery_timeout` and return success false. W/S/A/D or Space cancel
+it. N/B can start a NEW mission only after the startup health checks pass.
+
+The guard uses the latest grid-belief uncertainty. Pending encoder motion and
+map error are not included in that uncertainty, and a confidently wrong belief
+can still pass. These checks must be tested in Webots before relying on them
 for the final demonstration.
 
-## Recovery while stopped
-
-When inspection pauses, the robot now waits for useful scans for a limited
-time. The filter keeps its normal scan update rate. This does not rotate the
-robot, reset its belief, change the map or use the simulator's true pose.
-It can help when a temporary obstacle moves away or useful LiDAR readings
-return. It is not a solution for every wrong pose or lost-localisation case.
-
-Recovery is logged as one of these states:
-
-- `waiting_for_observations`: no fresh, usable correction yet.
-- `observations_restored`: a correction after the pause has been accepted,
-  and the health and uncertainty checks currently pass.
-- `failed`: the recovery deadline was reached without restoring observations.
-
-The default deadline is 20 simulation seconds. Set `recovery_timeout_s` in the
-existing `localisation_guard` configuration to change it. It must be finite
-and positive. This is a starting value that still needs Webots validation.
-A first correction arriving exactly at the deadline is too late. Repeated
-failed scans do not restart the timer, and a timed-out attempt stays failed.
-If observations return and are then lost again, the original deadline applies.
-
-An increasing accepted-correction count AND a correction timestamp after the
-pause are required. Re-reading an old log status cannot count as recovery.
-The robot stays paused in all three states and records no inspection samples.
-One good correction does not yet authorise movement. Requiring several stable
-updates and resuming the previous mission will be the next change.
-
-State changes produce `localisation_recovery` events. Partial mission results
-also include the recovery state, elapsed time and timeout. On failure the
-mission reason is `localisation_recovery_timeout`, with return success false.
-The paused mission still needs manual cancellation or an explicit new N/B
-mission after the startup checks pass.
-
-Run `python scripts/test_localisation_recovery.py`. Seven offline tests check
-freshness, exact timeouts, invalid time/settings, renewed observation loss,
-and that inspection stays stopped after recovery or failure. The controller
-passes Python syntax compilation. Physical stopping and recovery in Webots
-have not been verified for this change yet.
+Run `python scripts/test_localisation_resume.py` for ten offline tests covering
+stable resuming, duplicate updates, interruptions, pose drift, angle wrap,
+mission preservation, timeouts and collecting fresh temperature readings.
+The existing guard and recovery tests remain available. Physical pause/resume
+behaviour has not yet been verified in a fresh Webots run.
 
 ## Current status
 

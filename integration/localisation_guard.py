@@ -4,7 +4,9 @@ from integration.localisation_recovery import StoppedRecovery
 
 
 class LocalisationGuard:
-    def __init__(self, max_position_std_m=.5, max_heading_std_rad=.5, recovery_timeout_s=20.0):
+    def __init__(self, max_position_std_m=.5, max_heading_std_rad=.5, recovery_timeout_s=20.0,
+                 resume_corrections=3, resume_stable_s=1.0,
+                 resume_position_tolerance_m=.25, resume_heading_tolerance_rad=.2):
         for value in (max_position_std_m, max_heading_std_rad, recovery_timeout_s):
             if (isinstance(value, bool) or not isinstance(value, (int, float))
                     or not math.isfinite(value) or value <= 0):
@@ -12,6 +14,12 @@ class LocalisationGuard:
         self.position_limit = max_position_std_m
         self.heading_limit = max_heading_std_rad
         self.recovery_timeout = recovery_timeout_s
+        self.recovery_options = dict(resume_corrections=resume_corrections,
+                                     resume_stable_s=resume_stable_s,
+                                     resume_position_tolerance_m=resume_position_tolerance_m,
+                                     resume_heading_tolerance_rad=resume_heading_tolerance_rad)
+        # Validate the complete recovery configuration before any mission starts.
+        StoppedRecovery(0, {}, self.recovery_timeout, **self.recovery_options)
 
     def reasons(self, report):
         if not report or report.get('mode') != 'localising':
@@ -33,15 +41,19 @@ class LocalisationGuard:
     def step(self, mission, report, *args, recovery_time_s, **kwargs):
         """Check before mission.update so unreliable poses cannot add samples.
 
-        Paused missions stay paused even if later observations improve. This
-        version requires cancellation or an explicit new N/B mission.
+        Resume only after distinct corrections meet the stability checks.
+        The transition step still requests zero motion and adds no samples.
         """
         if mission.state == 'paused_localisation':
             recovery = getattr(mission, '_localisation_recovery', None)
             if recovery is None:
                 recovery = mission._localisation_recovery = StoppedRecovery(
-                    recovery_time_s, report, self.recovery_timeout)
+                    recovery_time_s, report, self.recovery_timeout, **self.recovery_options)
             mission.localisation_recovery = recovery.update(recovery_time_s, report, self.reasons(report))
+            if mission.localisation_recovery['state'] == 'ready_to_resume':
+                pose = report['pose']
+                mission.resume_after_localisation(recovery_time_s,
+                    (pose['x_m'], pose['y_m'], pose['theta_rad']))
             if mission.localisation_recovery['state'] == 'failed':
                 mission.reason = 'localisation_recovery_timeout'
             return 0.0, 0.0
@@ -49,8 +61,9 @@ class LocalisationGuard:
             return 0.0, 0.0
         reasons = self.reasons(report)
         if reasons:
-            mission._localisation_recovery = StoppedRecovery(recovery_time_s, report, self.recovery_timeout)
+            mission._localisation_recovery = StoppedRecovery(recovery_time_s, report, self.recovery_timeout, **self.recovery_options)
             mission.localisation_recovery = mission._localisation_recovery.describe()
+            mission._localisation_resume_state = mission.state
             mission.state = 'paused_localisation'
             mission.reason = 'localisation_unreliable: ' + ', '.join(reasons)
             mission.readings.clear()
