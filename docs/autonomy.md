@@ -292,7 +292,9 @@ route to the retained sampling target for 2 continuous seconds before departing.
 A persistently blocked route fails with `holding_route_timeout` after the
 configured dynamic waiting limit; samples are never fabricated or discarded.
 See the [lateral-refuge trials](validation/2026-11-20-lateral-refuges/README.md)
-for actual completion results and remaining failures.
+for historical failures, and the
+[26 November moving-cart acceptance](validation/2026-11-26-dynamic-obstacles/README.md)
+for the current-runtime paired campaign and its limits.
 
 Inspection advances its route past a corrected pose's
 current cell. A pose correction off the active route triggers immediate
@@ -304,6 +306,17 @@ the operator must restore the matching physical pose before using it. It does
 not magically localise a robot spawned elsewhere on the floor.
 
 ## Checks and evidence
+
+Inspection requires an estimated entrance distance below 0.08 m before
+completion, leaving allowance for localisation error within the separate
+0.35 m physical acceptance limit. A central-cart baseline completed every
+measurement but failed physical return at 0.357577 m with the former 0.12 m
+estimated stop. The stricter stop passed all six paired dynamic missions,
+the exact failed checkpoint, and two static regressions. The worst physical
+return was 0.325928 m; this remains a small margin, not an accuracy guarantee.
+Run `python scripts/verify_dynamic_acceptance.py --require-pass` to audit the
+retained raw evidence and current runtime. Broader seeds and native Mac
+dynamic trials remain pending.
 
 Inspection consumes a drive-guard veto once, as feedback on the previous
 command. An idle replan or sampling-target change cannot retain that veto

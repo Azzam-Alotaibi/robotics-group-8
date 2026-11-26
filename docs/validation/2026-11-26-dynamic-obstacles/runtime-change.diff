@@ -1,0 +1,16 @@
+diff --git a/integration/inspection.py b/integration/inspection.py
+index 7be2c2b..0fb641c 100644
+--- a/integration/inspection.py
++++ b/integration/inspection.py
+@@ -140,7 +140,10 @@ class InspectionMission:
+         self.progress_time = None
+         self.best_distance = math.inf
+         self.arrival_radius = max(.12, grid.resolution * .8)
+-        self.return_radius=.12
++        # This is an estimated-pose stopping tolerance, not physical accuracy.
++        # Keep margin for localisation error inside the independent 0.35 m
++        # physical return criterion; do not stop at the sampling tolerance.
++        self.return_radius=.08
+ 
+     def _inflate(self, blocked):
+         radius = math.ceil(self.radius / self.grid.resolution)

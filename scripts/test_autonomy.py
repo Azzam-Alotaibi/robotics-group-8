@@ -78,6 +78,16 @@ class AutonomyTests(unittest.TestCase):
         mission.update((.05,.05,0.),[],[],None,1.)
         self.assertEqual(mission.state,'complete')
 
+    def test_return_keeps_moving_inside_the_former_twelve_centimetre_stop(self):
+        data=np.zeros((40,40));data[[0,-1],:]=1;data[:,[0,-1]]=1
+        mission=InspectionMission(GridMap(data,.1,(-2.,-2.)),(0.,0.,0.))
+        mission.remaining=[]
+        command=mission.update((-.11,.02,0.),[],[],None,0.)
+        self.assertEqual(mission.state,'returning')
+        self.assertGreater(command[0],0.)
+        mission.update((-.07,.01,0.),[],[],None,1.)
+        self.assertEqual(mission.state,'complete')
+
     def test_observed_motion_survives_a_change_of_route_progress_metric(self):
         data=np.zeros((25,25));data[[0,-1],:]=1;data[:,[0,-1]]=1
         mission=InspectionMission(GridMap(data,.2),(1.1,1.1,0.))

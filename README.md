@@ -14,6 +14,10 @@ The [25 November guard-feedback report](docs/validation/2026-11-25-guard-feedbac
 records the subsequent stop-latch and turning fixes. A separate
 [reported Mac rerun](docs/validation/2026-11-25-mac-rerun/README.md) records the
 team's cross-platform confirmation and cold-start failures, with provenance.
+The [26 November moving-cart acceptance](docs/validation/2026-11-26-dynamic-obstacles/README.md)
+records six paired dynamic successes and three checkpoint regressions after
+tightening estimated entrance stopping from 12 cm to 8 cm. The physical return
+limit remains 35 cm; the failed baseline is retained separately.
 M saves a stopped SLAM snapshot; H freezes the learned map and switches to
 Grid Markov in the same frame. N/B then start uniform/adaptive known-map
 inspection. Manual movement or Space cancels inspection. See the
@@ -31,7 +35,7 @@ Measured outcomes and remaining failures are recorded in the
 Later tracking recovery, physical site boundaries and moving-actor checks are
 documented in the [recovery follow-up](docs/validation/2026-11-19-recovery/README.md).
 The [20 November control audit](docs/validation/2026-11-20-control-audit/README.md)
-records the latest motion, localisation and entrance-return fixes, including
+records the earlier motion, localisation and entrance-return fixes, including
 failed intermediate trials and the limits of whole-factory validation.
 
 ## SLAM
