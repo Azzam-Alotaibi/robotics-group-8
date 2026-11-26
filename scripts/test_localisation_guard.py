@@ -27,7 +27,7 @@ class GuardTests(unittest.TestCase):
     def test_good_tracking_delegates_without_changing_command(self):
         m = mission(); m.update = Mock(return_value=(.12,.2))
         args = ((1.1,1.1,0), [], [], 27., 1.)
-        self.assertEqual(LocalisationGuard().step(m,good_report(),*args),(.12,.2))
+        self.assertEqual(LocalisationGuard().step(m,good_report(),*args,recovery_time_s=1.),(.12,.2))
         m.update.assert_called_once_with(*args)
 
     def test_pause_prevents_sampling_and_clears_partial_readings(self):
@@ -35,7 +35,7 @@ class GuardTests(unittest.TestCase):
         m.update = Mock(side_effect=AssertionError('Mission must not run'))
         report = good_report(); report['localisation_health'] = {'state':'degraded','reasons':['correction_timeout']}
         original_map = m.grid.data.copy(); candidates = m.candidates
-        self.assertEqual(LocalisationGuard().step(m,report,(1.1,1.1,0),[],[],27.,1.), (0.,0.))
+        self.assertEqual(LocalisationGuard().step(m,report,(1.1,1.1,0),[],[],27.,1.,recovery_time_s=1.), (0.,0.))
         self.assertEqual(m.state,'paused_localisation')
         self.assertEqual(m.readings,[]); self.assertEqual(m.reading_positions,[])
         self.assertEqual(m.samples,[]); self.assertEqual(m.en_route,[])
@@ -48,8 +48,8 @@ class GuardTests(unittest.TestCase):
         m = mission(); m.state = 'returning'; m.update = Mock()
         report = good_report(); report['localisation_uncertainty']['position_std_m']=.5
         guard = LocalisationGuard()
-        self.assertEqual(guard.step(m,report),(0.,0.))
-        self.assertEqual(guard.step(m,good_report()),(0.,0.))
+        self.assertEqual(guard.step(m,report,recovery_time_s=1.),(0.,0.))
+        self.assertEqual(guard.step(m,good_report(),recovery_time_s=2.),(0.,0.))
         self.assertEqual(m.state,'paused_localisation')
         m.update.assert_not_called()
 
@@ -73,7 +73,7 @@ class GuardTests(unittest.TestCase):
     def test_cancelled_or_finished_mission_never_runs(self):
         for state in ('complete','cancelled','incomplete'):
             m=mission();m.state=state;m.update=Mock()
-            self.assertEqual(LocalisationGuard().step(m,good_report()),(0.,0.))
+            self.assertEqual(LocalisationGuard().step(m,good_report(),recovery_time_s=2.),(0.,0.))
             self.assertEqual(m.state,state);m.update.assert_not_called()
 
     def test_invalid_limits_fail_at_configuration(self):

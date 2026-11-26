@@ -237,6 +237,8 @@ def save_mission(now):
     if mission is not None and not mission_saved:
         path = log_dir / f'inspection_{run_id}_{int(now*1000)}.json'
         record = mission.summary(now)
+        if hasattr(mission, 'localisation_recovery'):
+            record['localisation_recovery'] = dict(mission.localisation_recovery)
         record['pose_source'] = 'GridMarkov_plus_unconsumed_encoder_motion'
         record['map_directory'] = str(pose_pipeline.frozen_directory)
         record['room'] = perception.room if perception is not None else None
@@ -449,14 +451,22 @@ try:
                 measured_temperature = temperature_c if now-temperature_received_time <= .5 else None
                 samples_before = len(mission.samples)
                 previous_mission_state = mission.state
+                previous_recovery_state = getattr(mission, 'localisation_recovery', {}).get('state')
                 v, omega = localisation_guard.step(mission, pose_pipeline.describe(),
-                                          pose_pipeline.pose, drive_ranges, drive_angles, measured_temperature, now,
+                                          pose_pipeline.pose, drive_ranges, drive_angles, measured_temperature, now, recovery_time_s=now,
                                           odometry=(x,y,theta),allow_reverse=reverse_permitted)
                 if mission.state == 'paused_localisation' and previous_mission_state != mission.state:
                     recovery.cancel()
                     write_json(log_file, {'type':'localisation_paused', 'simulation_time_s':now,
                                          'reason':mission.reason, 'pose_estimate':pose_pipeline.describe()})
                     save_mission(now)
+                recovery_status = getattr(mission, 'localisation_recovery', None)
+                if recovery_status and recovery_status['state'] != previous_recovery_state:
+                    write_json(log_file, {'type':'localisation_recovery', 'simulation_time_s':now,
+                                         **recovery_status})
+                    if previous_recovery_state is not None:
+                        mission_saved = False
+                        save_mission(now)
                 if len(mission.samples) > samples_before:
                     mission.samples[-1]['room'] = perception.room if perception is not None else None
                 if mission.state in ('complete','incomplete'):

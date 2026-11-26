@@ -154,8 +154,8 @@ are cleared so readings from before the pause cannot confirm a new hotspot.
 Completed samples and the map are kept. A `localisation_paused` event records
 why it stopped, and a partial mission result is saved with return success false.
 
-This version stays paused even if the next scans look better. Automatic recovery
-and resuming are not included yet. W/S/A/D or Space cancel the paused mission;
+This version stays paused even if the next scans look better. Bounded stopped observation recovery is described below. Automatic
+resuming is not included yet. W/S/A/D or Space cancel the paused mission;
 manual driving still uses the existing obstacle guard. Once tracking is good,
 pressing N or B starts a NEW mission, not a continuation of the paused one.
 An unsuccessful restart leaves the old mission paused. Starting inspection is
@@ -185,6 +185,46 @@ latched pauses, valid command forwarding and invalid settings. The controller
 also passes Python syntax compilation. A fresh Webots test is still needed to
 check physical stopping, false pauses and manual restart before relying on it
 for the final demonstration.
+
+## Recovery while stopped
+
+When inspection pauses, the robot now waits for useful scans for a limited
+time. The filter keeps its normal scan update rate. This does not rotate the
+robot, reset its belief, change the map or use the simulator's true pose.
+It can help when a temporary obstacle moves away or useful LiDAR readings
+return. It is not a solution for every wrong pose or lost-localisation case.
+
+Recovery is logged as one of these states:
+
+- `waiting_for_observations`: no fresh, usable correction yet.
+- `observations_restored`: a correction after the pause has been accepted,
+  and the health and uncertainty checks currently pass.
+- `failed`: the recovery deadline was reached without restoring observations.
+
+The default deadline is 20 simulation seconds. Set `recovery_timeout_s` in the
+existing `localisation_guard` configuration to change it. It must be finite
+and positive. This is a starting value that still needs Webots validation.
+A first correction arriving exactly at the deadline is too late. Repeated
+failed scans do not restart the timer, and a timed-out attempt stays failed.
+If observations return and are then lost again, the original deadline applies.
+
+An increasing accepted-correction count AND a correction timestamp after the
+pause are required. Re-reading an old log status cannot count as recovery.
+The robot stays paused in all three states and records no inspection samples.
+One good correction does not yet authorise movement. Requiring several stable
+updates and resuming the previous mission will be the next change.
+
+State changes produce `localisation_recovery` events. Partial mission results
+also include the recovery state, elapsed time and timeout. On failure the
+mission reason is `localisation_recovery_timeout`, with return success false.
+The paused mission still needs manual cancellation or an explicit new N/B
+mission after the startup checks pass.
+
+Run `python scripts/test_localisation_recovery.py`. Seven offline tests check
+freshness, exact timeouts, invalid time/settings, renewed observation loss,
+and that inspection stays stopped after recovery or failure. The controller
+passes Python syntax compilation. Physical stopping and recovery in Webots
+have not been verified for this change yet.
 
 ## Current status
 
