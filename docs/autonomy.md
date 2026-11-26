@@ -391,14 +391,44 @@ report's snapshot. Audit this mixed-outcome historical record with
 `python scripts/verify_planned_turn_investigation.py --historical`.
 
 The subsequent [guarded-turn qualification](validation/2026-11-26-guarded-turn-qualification/README.md)
-selects the combined runtime now in main: **14/14 physical checkpoint runs**
+qualified the previous combined runtime: **14/14 physical checkpoint runs**
 (12 dynamic, two static), all mandatory points, zero observed contacts,
 maximum physical return error **0.249728 m**. Both new campaign failures pass
 on that same source. The turn-only intermediate still fails one case and is
 retained separately. The original 28/30 study remains unchanged.
-Run `python scripts/verify_guarded_turn_qualification.py --require-pass` for
-the current source and physical audit. This qualification does not establish
+Run `python scripts/verify_guarded_turn_qualification.py --historical --require-pass`
+for that historical source and physical audit. This qualification does not establish
 a fresh 30-run result, native Mac completion or whole-factory certification.
+
+
+The current [productive-translation recovery](validation/2026-11-26-translation-refuge-recovery/README.md)
+passed **30/30 fresh dynamic inspection runs**, following 15 fresh mappings
+(three layouts, five seeds, both policies), plus two static checkpoint controls.
+Every mandatory sample and repeated reading passed, observed physical contacts
+were zero, and maximum physical return error was **0.302118 m**, below 0.35 m.
+The exact installed runtime also passed **175 component/regression checks**.
+Two additional dynamic checkpoint controls passed separately; they are not
+pooled into the fresh campaign denominator.
+
+The previous guarded-turn runtime's fresh campaign passed only **28/30**:
+layout 1 seed 1 uniform timed out with 8/10 mandatory samples, and layout 2
+seed 4 adaptive reached a holding-route timeout. These observations remain in
+[their complete campaign](validation/2026-11-26-guarded-five-seed-dynamic/README.md).
+The new fresh campaign passes both cases. Logical goal nonprogress for 30 s
+now requires at least 2 s without encoder translation progress before it can
+request retreat; a productive detour may initially increase goal distance.
+Existing independent encoder-stall recovery and all live safety checks remain.
+
+```text
+python scripts/verify_translation_refuge_recovery.py --require-pass
+python scripts/verify_dynamic_study.py --evidence docs/validation/2026-11-26-translation-five-seed-dynamic --require-pass
+```
+
+These are Windows Webots R2025a compact-layout tests with low noise and a
+central moving cart. Native Mac reruns, whole-factory missions, broader obstacle
+behaviours and noise/source-count sweeps remain separate work. The previous
+14-checkpoint qualification is historical and does not substitute for this
+fresh 30-run result.
 
 Compressed turns now retain signed planned angular extent. Safe shortest
 turns remain preferred; after the existing encoder stagnation gate, a refused

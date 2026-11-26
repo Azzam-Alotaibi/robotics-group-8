@@ -21,6 +21,7 @@ class LogicalRefugeTests(unittest.TestCase):
         m.target=(35,20);m.refuge_target=(m.state,m.target)
         m.dynamic_hits={(25,25):100.};m.dynamic={(25,25):100.}
         m.refuge_route_since=0.;m.logical_progress_time=0.
+        m.translation_progress_time=0.
         m.logical_best_distance=math.dist(self.pose[:2],m.goal_point(m.target))
 
     def attempt(self,pose,now):
@@ -32,6 +33,15 @@ class LogicalRefugeTests(unittest.TestCase):
 
     def test_turning_can_yield_only_after_thirty_seconds_of_goal_nonprogress(self):
         self.assertIsNone(self.attempt(self.pose,29.))
+        self.assertEqual(self.attempt(self.pose,30.),(.1,0.))
+
+    def test_logical_nonprogress_cannot_preempt_a_productive_detour(self):
+        self.m.translation_progress_time=29.5
+        self.assertIsNone(self.attempt(self.pose,30.))
+        self.assertEqual(self.m.proactive_backoffs,0)
+
+    def test_logical_nonprogress_can_yield_after_translation_stops(self):
+        self.m.translation_progress_time=28.
         self.assertEqual(self.attempt(self.pose,30.),(.1,0.))
 
     def test_real_approach_resets_logical_deadline_despite_a_blocked_grid_route(self):

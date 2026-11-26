@@ -571,7 +571,12 @@ class InspectionMission:
         # body route. Yield only after measured translation and new turn
         # extent both stop progressing; map corrections cannot reset this.
         encoder_stalled=(self.encoder_progress_time is not None and now-self.encoder_progress_time>=2.)
-        goal_stalled=(self.logical_progress_time is not None and now-self.logical_progress_time>=30.)
+        translation_stalled=(self.translation_progress_time is not None
+                             and now-self.translation_progress_time>=2.)
+        # A detour can increase goal distance while the body still advances.
+        # Logical nonprogress must not preempt that productive translation.
+        goal_stalled=(self.logical_progress_time is not None and now-self.logical_progress_time>=30.
+                      and translation_stalled)
         if not encoder_stalled and not goal_stalled:return None
         retreat=self.holding_path(current,set(self.dynamic))
         if not retreat:return None
