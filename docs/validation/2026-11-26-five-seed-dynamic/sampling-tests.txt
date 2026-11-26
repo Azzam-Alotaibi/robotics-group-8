@@ -1,0 +1,12 @@
+defaults unchanged: 9 points  ok
+snap adds reachable points: 9 + 3 points  ok
+open floor covered: furthest 0.60 m  ok
+no snapped point between shelf posts: 3 reachable cells in the pocket, snapped [(10, 12)]  ok
+grid alone misses the hotspot: 12 samples, state complete  ok
+refinement confirms it: 1 extra sample(s), 1 refinement point(s) over 1 round(s)  ok
+en-route readings lead refinement to it: stops only: 0 refinement point(s); with en-route readings (82): 1, 1 confirmed  ok
+en-route readings off by default: 0 readings  ok
+unreachable extra point dropped: state complete, dropped [(6, 9)], 11 of 12 sampled  ok
+summary: 1 map hotspot(s), peak at (1.9500000000000006, 1.2500000000000004)  ok
+
+0 failures

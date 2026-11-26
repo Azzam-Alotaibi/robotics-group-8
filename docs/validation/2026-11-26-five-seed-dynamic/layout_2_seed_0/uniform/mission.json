@@ -1,0 +1,341 @@
+{
+  "strategy": "uniform",
+  "state": "complete",
+  "reason": null,
+  "frame": "map",
+  "candidate_cells": [
+    [
+      48,
+      12
+    ],
+    [
+      12,
+      12
+    ],
+    [
+      12,
+      24
+    ],
+    [
+      48,
+      24
+    ],
+    [
+      24,
+      36
+    ],
+    [
+      12,
+      36
+    ],
+    [
+      12,
+      48
+    ],
+    [
+      36,
+      48
+    ]
+  ],
+  "visited": 8,
+  "remaining": 0,
+  "target_deferrals": 3,
+  "dynamic_backoffs": 0,
+  "shelter_backoffs": 0,
+  "lateral_backoffs": 0,
+  "footprint_passage_steps": 5480,
+  "samples": [
+    {
+      "position_m": [
+        -0.17261120917241213,
+        -2.0697136156743596
+      ],
+      "target_position_m": [
+        -0.2500000000000002,
+        -2.1500000000000004
+      ],
+      "estimated_pose_m_rad": [
+        -0.17261185353644687,
+        -2.0697141989213588,
+        -2.405941779448373
+      ],
+      "readings_c": [
+        24.97567644435727,
+        25.090784182004427,
+        25.052638702549245
+      ],
+      "mean_c": 25.03969977630365,
+      "confirmed_above_threshold": false,
+      "time_s": 20.96,
+      "distance_estimated_m": 1.269105988413366,
+      "refinement": false,
+      "room": null
+    },
+    {
+      "position_m": [
+        -0.33966539098237086,
+        -1.025055509978585
+      ],
+      "target_position_m": [
+        -0.2500000000000002,
+        -0.9500000000000002
+      ],
+      "estimated_pose_m_rad": [
+        -0.33966498250251215,
+        -1.0250545811442442,
+        1.156482486493053
+      ],
+      "readings_c": [
+        20.29160438054869,
+        20.329760707859815,
+        20.182499720857678
+      ],
+      "mean_c": 20.26795493642206,
+      "confirmed_above_threshold": false,
+      "time_s": 40.480000000000004,
+      "distance_estimated_m": 3.1787715051171137,
+      "refinement": false,
+      "room": null
+    },
+    {
+      "position_m": [
+        3.352703234535109,
+        -2.054627508792625
+      ],
+      "target_position_m": [
+        3.3500000000000005,
+        -2.1500000000000004
+      ],
+      "estimated_pose_m_rad": [
+        3.3527030719490347,
+        -2.054627236107133,
+        -1.033142163496095
+      ],
+      "readings_c": [
+        20.1330346572934,
+        19.98069410292162,
+        19.95198916311925
+      ],
+      "mean_c": 20.02190597444476,
+      "confirmed_above_threshold": false,
+      "time_s": 105.44,
+      "distance_estimated_m": 12.449228708175283,
+      "refinement": false,
+      "room": "W01"
+    },
+    {
+      "position_m": [
+        3.3493436393164995,
+        -1.0619498826679807
+      ],
+      "target_position_m": [
+        3.3500000000000005,
+        -0.9500000000000002
+      ],
+      "estimated_pose_m_rad": [
+        3.3493436359151847,
+        -1.0619483926961981,
+        1.573067079917156
+      ],
+      "readings_c": [
+        20.18640774676162,
+        19.993745353063765,
+        20.057542426800776
+      ],
+      "mean_c": 20.07923184220872,
+      "confirmed_above_threshold": false,
+      "time_s": 116.224,
+      "distance_estimated_m": 13.533238292480032,
+      "refinement": false,
+      "room": "W01"
+    },
+    {
+      "position_m": [
+        1.0460165597206783,
+        0.2523249973074704
+      ],
+      "target_position_m": [
+        0.95,
+        0.25
+      ],
+      "estimated_pose_m_rad": [
+        1.0460149743880176,
+        0.2523259376602958,
+        2.606226420202541
+      ],
+      "readings_c": [
+        20.06301677075145,
+        20.083814195951913,
+        19.929721128500475
+      ],
+      "mean_c": 20.025517365067945,
+      "confirmed_above_threshold": false,
+      "time_s": 130.976,
+      "distance_estimated_m": 17.633696095206865,
+      "refinement": false,
+      "room": "W01"
+    },
+    {
+      "position_m": [
+        -0.16596110912063014,
+        1.3746333575069876
+      ],
+      "target_position_m": [
+        -0.2500000000000002,
+        1.4500000000000002
+      ],
+      "estimated_pose_m_rad": [
+        -0.16596144933274415,
+        1.3746338031259262,
+        2.2228499094444887
+      ],
+      "readings_c": [
+        26.337867003472002,
+        26.352444994268126,
+        26.244332409821038
+      ],
+      "mean_c": 26.311548135853723,
+      "confirmed_above_threshold": true,
+      "time_s": 161.856,
+      "distance_estimated_m": 21.176056077180917,
+      "refinement": false,
+      "room": null
+    },
+    {
+      "position_m": [
+        -0.25463630870460935,
+        0.3574687770196969
+      ],
+      "target_position_m": [
+        -0.2500000000000002,
+        0.25
+      ],
+      "estimated_pose_m_rad": [
+        -0.2546360545035272,
+        0.357471360285633,
+        -1.668892159338122
+      ],
+      "readings_c": [
+        20.530377722617928,
+        20.40984747264306,
+        20.628733646090645
+      ],
+      "mean_c": 20.522986280450542,
+      "confirmed_above_threshold": false,
+      "time_s": 188.608,
+      "distance_estimated_m": 23.148755890041098,
+      "refinement": false,
+      "room": null
+    },
+    {
+      "position_m": [
+        2.1400071683962634,
+        1.3323816856710196
+      ],
+      "target_position_m": [
+        2.1500000000000004,
+        1.4500000000000002
+      ],
+      "estimated_pose_m_rad": [
+        2.1400071588020717,
+        1.3323818552555333,
+        1.6273157751490515
+      ],
+      "readings_c": [
+        20.007665185858166,
+        19.93689938111401,
+        20.004658988453272
+      ],
+      "mean_c": 19.98307451847515,
+      "confirmed_above_threshold": false,
+      "time_s": 229.28,
+      "distance_estimated_m": 27.70466704230472,
+      "refinement": false,
+      "room": "W01"
+    }
+  ],
+  "hotspots": [
+    {
+      "position_m": [
+        -0.16596110912063014,
+        1.3746333575069876
+      ],
+      "confirmations": 1
+    }
+  ],
+  "snapped_cells": [],
+  "refinement_cells": [],
+  "refine_rounds_used": 0,
+  "abandoned_cells": [],
+  "en_route_readings": [],
+  "map_hotspots": [
+    {
+      "peak_xy": [
+        -0.16466539098236987,
+        1.4052863843256245
+      ],
+      "peak_c": 26.304720142341164,
+      "centre_xy": [
+        -0.08295365490782682,
+        1.2889870483401304
+      ],
+      "area_m2": 0.13250000000000003
+    },
+    {
+      "peak_xy": [
+        -0.16466539098236987,
+        -2.094713615674363
+      ],
+      "peak_c": 25.03663876345298,
+      "centre_xy": [
+        -0.17982988600155053,
+        -2.0748661582500474
+      ],
+      "area_m2": 0.010000000000000002
+    }
+  ],
+  "map_length_scale_m": 0.5,
+  "distance_estimated_m": 32.341261453999714,
+  "home_position_m": [
+    0.0,
+    0.0
+  ],
+  "return_tolerance_m": 0.08,
+  "estimated_return_error_m": 0.05417270076025277,
+  "navigation_diagnostics": {
+    "map_resolution_m": 0.1,
+    "configured_radius_m": 0.32,
+    "pose_m_rad": [
+      0.023789021537562367,
+      -0.04866994927000936,
+      3.0512323635536727
+    ],
+    "current_cell": [
+      15,
+      33
+    ],
+    "current_inflated_free": true,
+    "target_cell": [
+      15,
+      34
+    ],
+    "blocked_since_s": null,
+    "last_progress_s": 265.79200000000003,
+    "odometry_progress_anchor": [
+      -1.971967228471316,
+      -0.1655352684935504,
+      -1.9241458991873586
+    ],
+    "turn_progress_extent_rad": 0.0,
+    "target_kind": "entrance",
+    "target_inflated_free": true,
+    "raw_known_free_connection": true,
+    "static_inflated_connection": true
+  },
+  "elapsed_s": 264.76800000000003,
+  "return_success": true,
+  "note": "Hotspot clusters are detections, not ground-truth recall or accuracy.",
+  "pose_source": "GridMarkov_plus_unconsumed_encoder_motion",
+  "map_directory": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\nov26_dynamic_five_seed_l2\\layout_2_seed_0\\mapping\\logs\\slam_20261126_120256_197630_0",
+  "room": null
+}

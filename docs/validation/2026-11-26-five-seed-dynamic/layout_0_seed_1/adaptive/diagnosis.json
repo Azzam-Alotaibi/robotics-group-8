@@ -1,0 +1,56 @@
+{
+  "case": "layout_0_seed_1",
+  "strategy": "adaptive",
+  "recorded_state": "incomplete",
+  "recorded_reason": "dynamic_obstacle_timeout",
+  "visited": 8,
+  "remaining": 1,
+  "pose_m_rad": [
+    -0.6422690195680875,
+    0.8611996661216812,
+    -1.4579354483672888
+  ],
+  "cell": [
+    6,
+    40
+  ],
+  "footprint_blocked_cells": [
+    {
+      "cell": [
+        4,
+        40
+      ],
+      "overlap_m": 0.07463406970875783,
+      "occupancy_probability": 0.450166,
+      "classification": "unknown"
+    },
+    {
+      "cell": [
+        4,
+        41
+      ],
+      "overlap_m": 0.07360243488108409,
+      "occupancy_probability": 0.622459,
+      "classification": "unknown"
+    },
+    {
+      "cell": [
+        4,
+        42
+      ],
+      "overlap_m": 0.05307622522976174,
+      "occupancy_probability": 0.622459,
+      "classification": "unknown"
+    }
+  ],
+  "strict_known_body_footprint": false,
+  "existing_occupied_escape_limits": [],
+  "observed_dynamic_hits": 8,
+  "current_cell_in_live_inflation": true,
+  "static_circle_path_cells": 7,
+  "live_circle_escape_cells": 0,
+  "live_holding_route_cells": 0,
+  "rear_observed_clear": false,
+  "reverse_trail_known": false,
+  "note": "Recorded-state feasibility only. No altered command trajectory or physical recovery is demonstrated."
+}

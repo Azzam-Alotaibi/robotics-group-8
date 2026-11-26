@@ -294,7 +294,7 @@ configured dynamic waiting limit; samples are never fabricated or discarded.
 See the [lateral-refuge trials](validation/2026-11-20-lateral-refuges/README.md)
 for historical failures, and the
 [26 November moving-cart acceptance](validation/2026-11-26-dynamic-obstacles/README.md)
-for the current-runtime paired campaign and its limits.
+for the source-pinned six-run paired campaign and its limits.
 
 Inspection advances its route past a corrected pose's
 current cell. A pose correction off the active route triggers immediate
@@ -314,9 +314,17 @@ measurement but failed physical return at 0.357577 m with the former 0.12 m
 estimated stop. The stricter stop passed all six paired dynamic missions,
 the exact failed checkpoint, and two static regressions. The worst physical
 return was 0.325928 m; this remains a small margin, not an accuracy guarantee.
-Run `python scripts/verify_dynamic_acceptance.py --require-pass` to audit the
-retained raw evidence and current runtime. Broader seeds and native Mac
-dynamic trials remain pending.
+Run `python scripts/verify_dynamic_acceptance.py --historical --require-pass`
+to audit that campaign's retained raw evidence after later runtime changes.
+The [five-seed moving-cart study](validation/2026-11-26-five-seed-dynamic/README.md)
+extends this to 30 planned outcomes on runtime `a4d6731`, with randomised
+hotspots and every failed mission retained. It exposes dynamic waiting
+timeouts, including an uncertain-map footprint overlap and a separate
+known-free body with no live circular escape/holding route. Its rejected
+early-refuge prototype is evidence of an unsuccessful experiment, not a
+deployed recovery fix. Run `python scripts/verify_dynamic_study.py` for the
+full audit; adding `--require-pass` rejects a study with failed missions.
+Native Mac and whole-factory dynamic validation remain pending.
 
 Inspection consumes a drive-guard veto once, as feedback on the previous
 command. An idle replan or sampling-target change cannot retain that veto
