@@ -1,0 +1,264 @@
+--- a/integration/pose_pipeline.py
++++ b/integration/pose_pipeline.py
+@@ -41,6 +41,11 @@
+         self.last_odometry = None
+         self.frozen_directory = None
+         self.mapping_limit = False
++        self.correction_hold_since = None
++        self.correction_hold_distance = 0.
++        self.correction_holds = 0
++        self.correction_status = 'unconstrained'
++
+ 
+     def update(self, ranges, odometry, now, force=False,safety_ranges=None):
+         """Call every simulation step with observed ranges and encoder odometry."""
+@@ -49,6 +54,7 @@
+             raise ValueError('Simulation time must be finite')
+         if odometry.shape != (3,) or not np.isfinite(odometry).all():
+             raise ValueError('Odometry must be a finite pose')
++        previous_odometry = self.last_odometry
+         self.last_odometry = odometry.copy()
+         if self.mode == 'mapping':
+             if now > self.last_scan_time and (force or now - self.last_scan_time >= self.config.get('scan_period_s', .128) - 1e-9):
+@@ -85,9 +91,44 @@
+                 self.filter_estimate = self.filter.estimate()
+             estimate = self.filter_estimate
+             # Carry only unconsumed motion between gated filter updates.
+-            self.pose = compose([estimate['x_m'], estimate['y_m'], estimate['theta_rad']],
++            candidate = compose([estimate['x_m'], estimate['y_m'], estimate['theta_rad']],
+                                 relative_motion(self.filter_odometry, odometry))
++            self.pose = self.constrain_correction(candidate, previous_odometry, odometry, now)
+         return self.describe()
++
++    def constrain_correction(self, candidate, previous_odometry, odometry, now):
++        """Bound a correction hold to three seconds and 0.3 m of encoder travel.
++
++        Never move the map or relax the full padded body. If a correction
++        leaves known-free body space, retain continuous encoders only while
++        that propagated body remains known free. A valid measurement pose
++        immediately resumes normal reporting. Expiry restores the original
++        estimate, where the unchanged planner can refuse movement.
++        """
++        from integration.footprint_search import known_footprint
++        if self.navigation_map is None or known_footprint(self.navigation_map, candidate[:2], candidate[2]):
++            self.correction_hold_since = None
++            self.correction_hold_distance = 0.
++            self.correction_status = 'accepted'
++            return candidate
++        if previous_odometry is None or self.pose is None:
++            return candidate
++        motion = between(previous_odometry, odometry)
++        continuous = compose(self.pose, motion)
++        if self.correction_hold_since is None:
++            if not known_footprint(self.navigation_map, continuous[:2], continuous[2]):
++                self.correction_status = 'no_known_free_continuation'
++                return candidate
++            self.correction_hold_since = now
++            self.correction_hold_distance = 0.
++        self.correction_hold_distance += math.hypot(*motion[:2])
++        if (now-self.correction_hold_since <= 3. and self.correction_hold_distance <= .3 and
++                known_footprint(self.navigation_map, continuous[:2], continuous[2])):
++            self.correction_holds += 1
++            self.correction_status = 'bounded_encoder_continuation'
++            return continuous
++        self.correction_status = 'hold_exhausted_or_unknown'
++        return candidate
+ 
+     def describe(self):
+         result={'mode': self.mode, 'frame': 'map', 'pose': None if self.pose is None else
+@@ -98,6 +139,7 @@
+             result['localisation_update']=dict(active.last_update)
+             result['peak_probability']=self.filter_estimate.get('peak_probability')
+             result['entropy_nats']=self.filter_estimate.get('entropy_nats')
++        result['correction_guard'] = {'status':self.correction_status, 'held_steps':self.correction_holds}
+         return result
+ 
+     def snapshot(self, destination, source=None):
+--- a/integration/inspection.py
++++ b/integration/inspection.py
+@@ -52,6 +52,11 @@
+         self.lateral_backoffs=0
+         self.hold_until=None
+         self.holding_clear_since=None
++        self.refuge_check_time=-math.inf
++        self.refuge_route_since=None
++        self.refuge_target=None
++        self.proactive_backoffs=0
++        self.body_refuge_releases=0
+         self.last_passage_plan=-math.inf
+         self.passage_velocity=None
+         self.footprint_passage_steps=0
+@@ -61,6 +66,7 @@
+         self.passage_progress_anchor=None
+         self.motion_progress=MotionProgress()
+         self.translation_progress_time=None
++        self.encoder_progress_time=None
+         self.arrived_since=None
+         self.strategy = strategy
+         self.threshold = threshold_c
+@@ -512,6 +518,56 @@
+             if path and (len(path)-1)*self.grid.resolution<=1.2:return path
+         return []
+ 
++    def begin_holding(self,retreat,pose,now):
++        current=self.cell(pose[:2])
++        self.holding_cell=retreat[-1]
++        self.reset_passage()
++        shelter=(self.clearance_map[self.holding_cell[1],self.holding_cell[0]]
++                 -self.clearance_map[current[1],current[0]]>=.25)
++        lateral=self.lateral_refuge(current,self.holding_cell)
++        self.holding_budget=25. if shelter or lateral else 15.
++        self.shelter_backoffs+=int(shelter)
++        self.lateral_backoffs+=int(lateral)
++        self.holding_started=now
++        self.hold_until=None
++        self.holding_clear_since=None
++        self.refuge_route_since=None
++        self.backoffs+=1
++        self.backoffs_since_sample+=1
++        return self.drive_path(retreat,pose)
++
++    def proactive_refuge(self,pose,now):
++        """Yield before a staging body route closes an available safe retreat.
++
++        A temporary body route can stay active while a moving obstacle blocks
++        the complete circular route. Check sustained live blockage independently
++        of that staging route, using the same mapped refuges and backoff budget.
++        """
++        key=(self.state,self.target)
++        if key!=self.refuge_target:
++            self.refuge_target=key
++            self.refuge_route_since=None
++        if not self.dynamic_hits or self.backoffs_since_sample>=self.max_backoffs:
++            self.refuge_route_since=None
++            return None
++        if now-self.refuge_check_time<.5:return None
++        self.refuge_check_time=now
++        current=self.cell(pose[:2])
++        if (self.plan(current,self.target,set(self.dynamic)) or
++                not self.plan(current,self.target,set())):
++            self.refuge_route_since=None
++            return None
++        if self.refuge_route_since is None:self.refuge_route_since=now
++        if now-self.refuge_route_since<3.:return None
++        # An unavailable circular path alone does not invalidate a productive
++        # body route. Yield only after measured translation and new turn
++        # extent both stop progressing; map corrections cannot reset this.
++        if self.encoder_progress_time is None or now-self.encoder_progress_time<2.:return None
++        retreat=self.holding_path(current,set(self.dynamic))
++        if not retreat:return None
++        self.proactive_backoffs+=1
++        return self.begin_holding(retreat,pose,now)
++
+     def advance_path(self,path,pose):
+         """Project a corrected pose onto its route without chasing past cells."""
+         current=self.cell(pose[:2])
+@@ -561,6 +617,37 @@
+         return (min(self.linear_speed,math.dist(pose[:2],point)*.8) if abs(error)<.25 else 0.,
+                 max(-self.angular_speed,min(self.angular_speed,error*1.5)))
+ 
++    def refuge_body_route(self,pose,ranges,angles,now,odometry,allow_reverse):
++        """Validate an executable full-body route before leaving a refuge.
++
++        A circular grid may stay disconnected in a narrow passage even when
++        the existing SE(2) body planner can move safely. Retain the logical
++        measurement target, map constraints and independent live drive guard.
++        Clearance-only turns do not qualify as a release route.
++        """
++        if now-self.last_passage_plan<.128:
++            return bool(self.passage.path and self.passage_velocity is not None)
++        self.last_passage_plan=now
++        if self.passage.path:
++            self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,
++                self.passage_goal,self.linear_speed,self.angular_speed,odometry,allow_reverse,
++                allow_clearance_turn=False)
++            return bool(self.passage.path and self.passage_velocity is not None)
++        current=self.cell(pose[:2])
++        guide=self.plan(current,self.target,set()) or self.raw_guide(current,self.target)
++        if not guide:return False
++        goal=self.goal_point(self.target)
++        for cell in guide:
++            if math.dist(pose[:2],self.xy(cell))>2.2:break
++            goal=self.goal_point(cell)
++        for candidate in self.passage_candidates(pose,goal):
++            self.passage_goal=candidate
++            self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,candidate,
++                self.linear_speed,self.angular_speed,odometry,allow_reverse,
++                allow_clearance_turn=False)
++            if self.passage.path and self.passage_velocity is not None:return True
++        return False
++
+     def update(self, pose, ranges, angles, temperature, now, odometry=None, allow_reverse=False):
+         # A veto describes the previous command, not every future route.
+         # Consume it once so an idle replan/target change cannot latch it.
+@@ -587,7 +674,8 @@
+                 if self.hold_until is None:self.hold_until=now+3.
+                 if now<self.hold_until:return 0.,0.
+                 route=self.plan(self.cell(pose[:2]),self.target,set(self.dynamic))
+-                if not route:
++                body_route=(not route and self.refuge_body_route(pose,ranges,angles,now,odometry,allow_reverse))
++                if not route and not body_route:
+                     self.holding_clear_since=None
+                 elif self.holding_clear_since is None:
+                     self.holding_clear_since=now
+@@ -597,7 +685,10 @@
+                     return 0.,0.
+                 self.holding_cell,self.hold_until=None,None
+                 self.holding_clear_since=None
+-                self.reset_passage()
++                if body_route:
++                    self.body_refuge_releases+=1
++                else:
++                    self.reset_passage()
+                 self.blocked_since=None
+                 self.progress_time,self.best_distance=now,math.inf
+             else:
+@@ -680,6 +771,8 @@
+         if self.arrived_since is not None:
+             self.arrived_since=None
+             self.readings,self.reading_positions=[],[]
++        refuge=self.proactive_refuge(pose,now)
++        if refuge is not None:return refuge
+         # Keep a committed pose route until it finishes or current sensor/map
+         # checks reject it. A briefly reopened circular route must not cancel
+         # the side-step half way through a narrow passage.
+@@ -776,20 +869,7 @@
+                 # yielding retreat: it prevents both actors from making room.
+                 retreat=self.holding_path(current,set(self.dynamic))
+                 if retreat and (self.lateral_refuge(current,retreat[-1]) or now-self.blocked_since>3.):
+-                    self.holding_cell=retreat[-1]
+-                    self.reset_passage()
+-                    shelter=(self.clearance_map[self.holding_cell[1],self.holding_cell[0]]
+-                             -self.clearance_map[current[1],current[0]]>=.25)
+-                    lateral=self.lateral_refuge(current,self.holding_cell)
+-                    self.holding_budget=25. if shelter or lateral else 15.
+-                    self.shelter_backoffs+=int(shelter)
+-                    self.lateral_backoffs+=int(lateral)
+-                    self.holding_started=now
+-                    self.hold_until=None
+-                    self.holding_clear_since=None
+-                    self.backoffs+=1
+-                    self.backoffs_since_sample+=1
+-                    return self.drive_path(retreat,pose)
++                    return self.begin_holding(retreat,pose,now)
+             if static_path:
+                 # A blocked destination must not stop us far from a doorway.
+                 # Follow only the contiguous live-clear prefix, retaining the
+@@ -858,7 +938,9 @@
+         A repeated turn oscillation cannot keep extending the deadline.
+         """
+         previous_anchor=self.motion_progress.anchor
++        if self.encoder_progress_time is None:self.encoder_progress_time=now
+         if self.motion_progress.observe(odometry):
++            self.encoder_progress_time=now
+             self.progress_time=now
+         if previous_anchor is None or self.motion_progress.anchor!=previous_anchor:
+             self.translation_progress_time=now
+@@ -890,6 +972,7 @@
+                 'visited':len(self.samples),'remaining':len(self.remaining),
+                 'target_deferrals':self.target_deferrals,
+                 'dynamic_backoffs':self.backoffs,
++                'proactive_backoffs':self.proactive_backoffs,'body_refuge_releases':self.body_refuge_releases,
+                 'shelter_backoffs':self.shelter_backoffs,
+                 'lateral_backoffs':self.lateral_backoffs,
+                 'footprint_passage_steps':self.footprint_passage_steps,

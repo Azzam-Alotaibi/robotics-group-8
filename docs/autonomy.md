@@ -322,9 +322,31 @@ hotspots and every failed mission retained. It exposes dynamic waiting
 timeouts, including an uncertain-map footprint overlap and a separate
 known-free body with no live circular escape/holding route. Its rejected
 early-refuge prototype is evidence of an unsuccessful experiment, not a
-deployed recovery fix. Run `python scripts/verify_dynamic_study.py` for the
+deployed recovery fix. Run `python scripts/verify_dynamic_study.py --historical` for the
 full audit; adding `--require-pass` rejects a study with failed missions.
 Native Mac and whole-factory dynamic validation remain pending.
+
+The [bounded-correction and guarded-refuge recovery report](validation/2026-11-26-encoder-refuge-recovery/README.md)
+records the subsequent repair: both original failures, eight other dynamic
+checkpoint runs and two static checkpoints pass physical acceptance (12/12),
+with zero contacts and a maximum physical return error of 0.222368 m.
+This is selected checkpoint coverage, not a replacement 30-outcome campaign.
+Run `python scripts/verify_refuge_recovery.py --require-pass` to audit the
+current source and retained records. The report includes portable replay
+instructions for a new Mac run; native Mac validation is still pending.
+
+A localisation correction that leaves strict known-free full-body space may
+retain a safe encoder continuation for at most 3 s and 0.3 m per episode.
+The belief and map remain unchanged; expiry restores the original estimate.
+Early refuge selection additionally requires 2 s of encoder stagnation, so
+productive body manoeuvres retain priority. After the existing minimum wait
+and continuous-clear interval, a refuge may release onto a validated body
+manoeuvre prefix. That prefix does not certify a whole route to the retained
+target. Mandatory samples, backoff limits, live guards and physical return
+criteria remain unchanged. One repaired run took 767 s, so this establishes
+completion for these cases, not an efficiency improvement or general liveness.
+The report preserves unsuccessful and unselected prototypes separately and
+explains the static optional-point compatibility check against pre-fix main.
 
 Inspection consumes a drive-guard veto once, as feedback on the previous
 command. An idle replan or sampling-target change cannot retain that veto
@@ -349,6 +371,10 @@ navigation completion from hotspot recall and full-factory certification.
 python scripts/test_autonomy.py
 python scripts/test_integration.py
 python scripts/test_localisation.py
+python scripts/test_pose_correction_guard.py
+python scripts/test_refuge_recovery.py
+python scripts/test_recovery_replay.py
+python scripts/test_refuge_audit.py
 python scripts/validate_factory_integration.py
 ```
 

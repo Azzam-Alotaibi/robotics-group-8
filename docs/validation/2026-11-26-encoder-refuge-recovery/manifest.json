@@ -1,0 +1,63 @@
+{
+  "baseline_commit": "7d0a5b27a508a188604d2a1ef848fcabd785116e",
+  "variant": "encoder_refuge",
+  "selected_for_main": true,
+  "scope": "Windows Webots R2025a; retained compact-layout checkpoints; not native Mac or whole-factory validation",
+  "planned_total": 12,
+  "dynamic_runs": [
+    {
+      "pair": "layout_0_seed_0",
+      "strategy": "uniform",
+      "role": "dynamic_regression"
+    },
+    {
+      "pair": "layout_0_seed_0",
+      "strategy": "adaptive",
+      "role": "dynamic_regression"
+    },
+    {
+      "pair": "layout_1_seed_0",
+      "strategy": "uniform",
+      "role": "dynamic_regression"
+    },
+    {
+      "pair": "layout_1_seed_0",
+      "strategy": "adaptive",
+      "role": "dynamic_regression"
+    },
+    {
+      "pair": "layout_2_seed_0",
+      "strategy": "uniform",
+      "role": "dynamic_regression"
+    },
+    {
+      "pair": "layout_2_seed_0",
+      "strategy": "adaptive",
+      "role": "dynamic_regression"
+    },
+    {
+      "pair": "layout_0_seed_1",
+      "strategy": "adaptive",
+      "role": "original_failure"
+    },
+    {
+      "pair": "layout_0_seed_3",
+      "strategy": "uniform",
+      "role": "original_failure"
+    },
+    {
+      "pair": "layout_0_seed_1",
+      "strategy": "uniform",
+      "role": "paired_strategy_regression"
+    },
+    {
+      "pair": "layout_0_seed_3",
+      "strategy": "adaptive",
+      "role": "paired_strategy_regression"
+    }
+  ],
+  "static_checkpoints": [
+    "static-l0s4-uniform",
+    "static-l1s4-uniform"
+  ]
+}

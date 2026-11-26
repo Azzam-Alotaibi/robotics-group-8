@@ -52,6 +52,11 @@ class InspectionMission:
         self.lateral_backoffs=0
         self.hold_until=None
         self.holding_clear_since=None
+        self.refuge_check_time=-math.inf
+        self.refuge_route_since=None
+        self.refuge_target=None
+        self.proactive_backoffs=0
+        self.body_refuge_releases=0
         self.last_passage_plan=-math.inf
         self.passage_velocity=None
         self.footprint_passage_steps=0
@@ -61,6 +66,7 @@ class InspectionMission:
         self.passage_progress_anchor=None
         self.motion_progress=MotionProgress()
         self.translation_progress_time=None
+        self.encoder_progress_time=None
         self.arrived_since=None
         self.strategy = strategy
         self.threshold = threshold_c
@@ -512,6 +518,56 @@ class InspectionMission:
             if path and (len(path)-1)*self.grid.resolution<=1.2:return path
         return []
 
+    def begin_holding(self,retreat,pose,now):
+        current=self.cell(pose[:2])
+        self.holding_cell=retreat[-1]
+        self.reset_passage()
+        shelter=(self.clearance_map[self.holding_cell[1],self.holding_cell[0]]
+                 -self.clearance_map[current[1],current[0]]>=.25)
+        lateral=self.lateral_refuge(current,self.holding_cell)
+        self.holding_budget=25. if shelter or lateral else 15.
+        self.shelter_backoffs+=int(shelter)
+        self.lateral_backoffs+=int(lateral)
+        self.holding_started=now
+        self.hold_until=None
+        self.holding_clear_since=None
+        self.refuge_route_since=None
+        self.backoffs+=1
+        self.backoffs_since_sample+=1
+        return self.drive_path(retreat,pose)
+
+    def proactive_refuge(self,pose,now):
+        """Yield before a staging body route closes an available safe retreat.
+
+        A temporary body route can stay active while a moving obstacle blocks
+        the complete circular route. Check sustained live blockage independently
+        of that staging route, using the same mapped refuges and backoff budget.
+        """
+        key=(self.state,self.target)
+        if key!=self.refuge_target:
+            self.refuge_target=key
+            self.refuge_route_since=None
+        if not self.dynamic_hits or self.backoffs_since_sample>=self.max_backoffs:
+            self.refuge_route_since=None
+            return None
+        if now-self.refuge_check_time<.5:return None
+        self.refuge_check_time=now
+        current=self.cell(pose[:2])
+        if (self.plan(current,self.target,set(self.dynamic)) or
+                not self.plan(current,self.target,set())):
+            self.refuge_route_since=None
+            return None
+        if self.refuge_route_since is None:self.refuge_route_since=now
+        if now-self.refuge_route_since<3.:return None
+        # An unavailable circular path alone does not invalidate a productive
+        # body route. Yield only after measured translation and new turn
+        # extent both stop progressing; map corrections cannot reset this.
+        if self.encoder_progress_time is None or now-self.encoder_progress_time<2.:return None
+        retreat=self.holding_path(current,set(self.dynamic))
+        if not retreat:return None
+        self.proactive_backoffs+=1
+        return self.begin_holding(retreat,pose,now)
+
     def advance_path(self,path,pose):
         """Project a corrected pose onto its route without chasing past cells."""
         current=self.cell(pose[:2])
@@ -561,6 +617,37 @@ class InspectionMission:
         return (min(self.linear_speed,math.dist(pose[:2],point)*.8) if abs(error)<.25 else 0.,
                 max(-self.angular_speed,min(self.angular_speed,error*1.5)))
 
+    def refuge_body_route(self,pose,ranges,angles,now,odometry,allow_reverse):
+        """Validate an executable full-body route before leaving a refuge.
+
+        A circular grid may stay disconnected in a narrow passage even when
+        the existing SE(2) body planner can move safely. Retain the logical
+        measurement target, map constraints and independent live drive guard.
+        Clearance-only turns do not qualify as a release route.
+        """
+        if now-self.last_passage_plan<.128:
+            return bool(self.passage.path and self.passage_velocity is not None)
+        self.last_passage_plan=now
+        if self.passage.path:
+            self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,
+                self.passage_goal,self.linear_speed,self.angular_speed,odometry,allow_reverse,
+                allow_clearance_turn=False)
+            return bool(self.passage.path and self.passage_velocity is not None)
+        current=self.cell(pose[:2])
+        guide=self.plan(current,self.target,set()) or self.raw_guide(current,self.target)
+        if not guide:return False
+        goal=self.goal_point(self.target)
+        for cell in guide:
+            if math.dist(pose[:2],self.xy(cell))>2.2:break
+            goal=self.goal_point(cell)
+        for candidate in self.passage_candidates(pose,goal):
+            self.passage_goal=candidate
+            self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,candidate,
+                self.linear_speed,self.angular_speed,odometry,allow_reverse,
+                allow_clearance_turn=False)
+            if self.passage.path and self.passage_velocity is not None:return True
+        return False
+
     def update(self, pose, ranges, angles, temperature, now, odometry=None, allow_reverse=False):
         # A veto describes the previous command, not every future route.
         # Consume it once so an idle replan/target change cannot latch it.
@@ -587,7 +674,8 @@ class InspectionMission:
                 if self.hold_until is None:self.hold_until=now+3.
                 if now<self.hold_until:return 0.,0.
                 route=self.plan(self.cell(pose[:2]),self.target,set(self.dynamic))
-                if not route:
+                body_route=(not route and self.refuge_body_route(pose,ranges,angles,now,odometry,allow_reverse))
+                if not route and not body_route:
                     self.holding_clear_since=None
                 elif self.holding_clear_since is None:
                     self.holding_clear_since=now
@@ -597,7 +685,10 @@ class InspectionMission:
                     return 0.,0.
                 self.holding_cell,self.hold_until=None,None
                 self.holding_clear_since=None
-                self.reset_passage()
+                if body_route:
+                    self.body_refuge_releases+=1
+                else:
+                    self.reset_passage()
                 self.blocked_since=None
                 self.progress_time,self.best_distance=now,math.inf
             else:
@@ -680,6 +771,8 @@ class InspectionMission:
         if self.arrived_since is not None:
             self.arrived_since=None
             self.readings,self.reading_positions=[],[]
+        refuge=self.proactive_refuge(pose,now)
+        if refuge is not None:return refuge
         # Keep a committed pose route until it finishes or current sensor/map
         # checks reject it. A briefly reopened circular route must not cancel
         # the side-step half way through a narrow passage.
@@ -776,20 +869,7 @@ class InspectionMission:
                 # yielding retreat: it prevents both actors from making room.
                 retreat=self.holding_path(current,set(self.dynamic))
                 if retreat and (self.lateral_refuge(current,retreat[-1]) or now-self.blocked_since>3.):
-                    self.holding_cell=retreat[-1]
-                    self.reset_passage()
-                    shelter=(self.clearance_map[self.holding_cell[1],self.holding_cell[0]]
-                             -self.clearance_map[current[1],current[0]]>=.25)
-                    lateral=self.lateral_refuge(current,self.holding_cell)
-                    self.holding_budget=25. if shelter or lateral else 15.
-                    self.shelter_backoffs+=int(shelter)
-                    self.lateral_backoffs+=int(lateral)
-                    self.holding_started=now
-                    self.hold_until=None
-                    self.holding_clear_since=None
-                    self.backoffs+=1
-                    self.backoffs_since_sample+=1
-                    return self.drive_path(retreat,pose)
+                    return self.begin_holding(retreat,pose,now)
             if static_path:
                 # A blocked destination must not stop us far from a doorway.
                 # Follow only the contiguous live-clear prefix, retaining the
@@ -858,7 +938,9 @@ class InspectionMission:
         A repeated turn oscillation cannot keep extending the deadline.
         """
         previous_anchor=self.motion_progress.anchor
+        if self.encoder_progress_time is None:self.encoder_progress_time=now
         if self.motion_progress.observe(odometry):
+            self.encoder_progress_time=now
             self.progress_time=now
         if previous_anchor is None or self.motion_progress.anchor!=previous_anchor:
             self.translation_progress_time=now
@@ -890,6 +972,7 @@ class InspectionMission:
                 'visited':len(self.samples),'remaining':len(self.remaining),
                 'target_deferrals':self.target_deferrals,
                 'dynamic_backoffs':self.backoffs,
+                'proactive_backoffs':self.proactive_backoffs,'body_refuge_releases':self.body_refuge_releases,
                 'shelter_backoffs':self.shelter_backoffs,
                 'lateral_backoffs':self.lateral_backoffs,
                 'footprint_passage_steps':self.footprint_passage_steps,
