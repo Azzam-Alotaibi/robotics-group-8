@@ -14,7 +14,10 @@ def replay(path, angle_convention='webots', loop_closure=True):
         if not first:
             raise ValueError('The sensor log is empty')
         metadata = json.loads(first)
-        slam = Slam(LidarModel.from_metadata(metadata, angle_convention), loop_closure=loop_closure)
+        safety=metadata.get('safety_lidar')
+        safety_model=LidarModel.from_metadata({**metadata,'lidar':safety},angle_convention) if safety else None
+        slam = Slam(LidarModel.from_metadata(metadata, angle_convention), loop_closure=loop_closure,
+                    safety_lidar=safety_model)
         for line_number, line in enumerate(source, 2):
             if not line.strip():
                 continue
@@ -25,7 +28,7 @@ def replay(path, angle_convention='webots', loop_closure=True):
                 odom = sample['odometry']
                 slam.update(sample['lidar_ranges_m'],
                             [odom['x_m'], odom['y_m'], odom['theta_rad']],
-                            sample['simulation_time_s'])
+                            sample['simulation_time_s'],safety_ranges=sample.get('safety_lidar_ranges_m'))
             except (ValueError, KeyError, TypeError) as error:
                 raise ValueError(f'{path}:{line_number}: {error}') from error
     slam.finish()
@@ -84,6 +87,11 @@ def save_run(slam, directory, resolution=0.1, source=None):
     for name, value in [('map.json', grid), ('trajectory.json', records),
                         ('graph.json', edges), ('summary.json', summary)]:
         (directory / name).write_text(json.dumps(value, allow_nan=False, indent=2) + '\n', encoding='utf-8')
+    if grid['observation_layers']>1:
+        # High lidar likelihoods must use walls observed at the high plane.
+        # Navigation still uses the conservative union saved in map.json.
+        primary=build_map(slam,resolution,include_safety=False)
+        (directory/'primary_lidar_map.json').write_text(json.dumps(primary,allow_nan=False,indent=2)+'\n',encoding='utf-8')
     return summary
 
 

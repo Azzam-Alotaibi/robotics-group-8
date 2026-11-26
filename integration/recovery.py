@@ -24,8 +24,11 @@ class ClearanceRecovery:
 
     def update(self,ranges,angles,linear,angular,now,ready,measured_v,measured_w,
                reverse_on_recent_trail=False,force_recovery=False,
-               allow_wait_retreat=False):
-        guarded=guard_motion(ranges,angles,linear,angular,ready,measured_v,measured_w)
+               allow_wait_retreat=False,clearance_fn=clearance):
+        def guard(v,w):
+            return guard_motion(ranges,angles,v,w,ready,measured_v,measured_w,
+                                clearance_fn=clearance_fn)
+        guarded=guard(linear,angular)
         if linear==angular==0:
             if allow_wait_retreat and reverse_on_recent_trail and ready:
                 if now>=self.wait_until and now>=self.wait_next and self.wait_cycles<3:
@@ -34,7 +37,7 @@ class ClearanceRecovery:
                     self.wait_until=now+1.25
                     self.wait_next=now+5.
                 if now<self.wait_until:
-                    v,w,state=guard_motion(ranges,angles,-.08,0.,ready,measured_v,measured_w)
+                    v,w,state=guard(-.08,0.)
                     if state not in ('path_blocked','scan_not_ready'):
                         return v,w,'waiting_trail_retreat'
                 return guarded
@@ -44,7 +47,7 @@ class ClearanceRecovery:
         self.wait_next=-math.inf
         self.wait_cycles=0
         if now<self.active_until:
-            v,w,state=guard_motion(ranges,angles,*self.command,ready,measured_v,measured_w)
+            v,w,state=guard(*self.command)
             if state not in ('path_blocked','scan_not_ready'):
                 return v,w,'clearance_recovery'
             self.active_until=-math.inf
@@ -61,13 +64,13 @@ class ClearanceRecovery:
         points=[(r*math.cos(a),r*math.sin(a)) for r,a in zip(ranges,angles)
                 if r is not None and math.isfinite(r) and 0<r<1.5]
         if not points:return guarded
-        initial=min(clearance(x,y) for x,y in points)
+        initial=min(clearance_fn(x,y) for x,y in points)
         best=(.005,None)
         velocities=(.12,0.,-.12) if reverse_on_recent_trail else (.12,0.)
         for v in velocities:
             for w in (-.4,-.2,0.,.2,.4):
                 if v==w==0:continue
-                a,b,state=guard_motion(ranges,angles,v,w,ready,measured_v,measured_w)
+                a,b,state=guard(v,w)
                 if state in ('path_blocked','scan_not_ready') or (a,b)!=(v,w):continue
                 minimum=math.inf
                 for step in range(1,17):
@@ -76,7 +79,7 @@ class ClearanceRecovery:
                     x=v*duration if w==0 else v*math.sin(yaw)/w
                     y=0. if w==0 else v*(1-math.cos(yaw))/w
                     c,s=math.cos(yaw),math.sin(yaw)
-                    future=min(clearance(c*(px-x)+s*(py-y),-s*(px-x)+c*(py-y)) for px,py in points)
+                    future=min(clearance_fn(c*(px-x)+s*(py-y),-s*(px-x)+c*(py-y)) for px,py in points)
                     minimum=min(minimum,future)
                     if minimum<min(initial,0)-.002:break
                 if minimum<min(initial,0)-.002:continue
@@ -88,8 +91,8 @@ class ClearanceRecovery:
             # The braking guard still checks each following simulation step.
             for v in velocities:
                 if not v:continue
-                a,b,state=guard_motion(ranges,angles,v,0.,ready,measured_v,measured_w)
-                future=min(clearance(px-v*1.5,py) for px,py in points)
+                a,b,state=guard(v,0.)
+                future=min(clearance_fn(px-v*1.5,py) for px,py in points)
                 if state not in ('path_blocked','scan_not_ready') and a==v and b==0 and future>=initial-.002:
                     best=(0.,(v,0.));break
         if best[1] is None:return guarded

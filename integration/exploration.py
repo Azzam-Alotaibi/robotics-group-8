@@ -6,6 +6,7 @@ from integration.inspection import InspectionMission
 from localisation import GridMap
 from slam.mapping import build_map
 from slam.mapping import ray_cells
+from integration.progress import MotionProgress
 
 
 class FrontierExplorer:
@@ -51,6 +52,12 @@ class FrontierExplorer:
         self.invalidated_goals = 0
         self.disconnected_goals = []
         self.route_recovery_views = []
+        self.motion_progress=MotionProgress()
+        self.passage_goal=None
+        self.passage_velocity=None
+        self.last_passage_plan=-math.inf
+        self.guard_blocked=False
+        self.footprint_passage_steps=0
 
     def cancel(self):
         self.state, self.reason = 'cancelled', 'manual_override'
@@ -61,6 +68,9 @@ class FrontierExplorer:
         # Use the same inflated map and no-corner-cut planner as inspection.
         nav = InspectionMission(grid, pose, spacing_m=2, radius_m=self.radius,
                                 allow_start_margin=True)
+        if self.navigator is not None:
+            # A map refresh must not cancel a committed odometry-tracked turn.
+            nav.passage=self.navigator.passage
         self.navigator = nav
         self.last_refresh = now
 
@@ -104,7 +114,8 @@ class FrontierExplorer:
             choices.append((math.dist(point, pose[:2]) / math.sqrt(gain), cell))
         return sorted(choices)
 
-    def update(self, slam, pose, ranges, angles, now, resolution=.2, scan_yaw=None):
+    def update(self, slam, pose, ranges, angles, now, resolution=.2, scan_yaw=None,odometry=None,
+               allow_reverse=False):
         if self.started is None:
             self.started = now
             self.scan_last_progress = now
@@ -114,6 +125,9 @@ class FrontierExplorer:
         if now-self.started > self.timeout:
             self.state, self.reason = 'incomplete', 'exploration_timeout'
             return 0., 0.
+        observed=odometry if odometry is not None else pose
+        if self.state=='exploring' and self.motion_progress.observe(observed):
+            self.progress=now
         yaw=pose[2] if scan_yaw is None else scan_yaw
         if self.last_yaw is not None and self.state == 'scanning':
             delta = math.atan2(math.sin(yaw-self.last_yaw), math.cos(yaw-self.last_yaw))
@@ -178,9 +192,14 @@ class FrontierExplorer:
             for _, cell in choices:
                 path = nav.plan(nav.cell(pose[:2]), cell, set())
                 if path:
+                    nav.passage.reset()
+                    self.passage_velocity=None
+                    self.last_passage_plan=-math.inf
                     self.target = nav.xy(cell)
                     self.path = path
                     self.progress, self.best = now, math.inf
+                    self.motion_progress=MotionProgress()
+                    self.motion_progress.observe(observed)
                     self.empty_checks = 0
                     break
             if self.target is None:
@@ -204,14 +223,44 @@ class FrontierExplorer:
             self.scan_started=now
             return 0., 0.
         nav.observe_obstacles(pose, ranges, angles, now)
+        if nav.passage.path:
+            command=nav.passage.update(nav.grid,pose,ranges,angles,self.passage_goal,
+                                      self.linear_speed,self.angular_speed,observed,allow_reverse)
+            if command is not None:
+                if now-self.progress>30:
+                    self.failed.append(self.target.tolist())
+                    self.target,self.path=None,[]
+                    nav.passage.reset()
+                    return 0.,0.
+                self.footprint_passage_steps+=1
+                return command
+            self.passage_velocity=None
         if not self.path or now-nav.last_plan >= .5:
             self.path = nav.plan(nav.cell(pose[:2]), nav.cell(self.target), set(nav.dynamic))
             nav.last_plan = now
+        if self.guard_blocked:self.path=[]
         if not self.path:
             if now-self.progress > 25:
                 self.failed.append(self.target.tolist())
                 self.target = None
                 return 0., 0.
+            if now-self.last_passage_plan>=.5:
+                self.last_passage_plan=now
+                guide=(nav.plan(nav.cell(pose[:2]),nav.cell(self.target),set()) or
+                       nav.raw_guide(nav.cell(pose[:2]),nav.cell(self.target)))
+                self.passage_velocity=None
+                if guide:
+                    goal=self.target
+                    for cell in guide:
+                        if math.dist(pose[:2],nav.xy(cell))>2.2:break
+                        goal=self.target if cell==nav.cell(self.target) else nav.xy(cell)
+                    self.passage_goal=goal
+                    self.passage_velocity=nav.passage.update(nav.grid,pose,ranges,angles,goal,
+                        self.linear_speed,self.angular_speed,observed,allow_reverse,
+                        allow_clearance_turn=False)
+            if self.passage_velocity is not None:
+                self.footprint_passage_steps+=1
+                return self.passage_velocity
             # A stopped robot may need a fresh view to distinguish a transient
             # obstacle from an incorrect scan alignment. The independent
             # braking guard still checks this slow turn on every time step.
@@ -240,4 +289,5 @@ class FrontierExplorer:
                 'route_recovery_viewpoints':self.route_recovery_views,
                 'partial_scan_viewpoints':self.partial_views,
                 'partial_scans':self.partial_scans,
+                'footprint_passage_steps':self.footprint_passage_steps,
                 'scope':'reachable observed component; closed or unreachable rooms are not certified explored'}

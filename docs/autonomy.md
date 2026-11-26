@@ -188,6 +188,20 @@ Each layout has a corridor, door opening, storage space, three-level shelf and
 ArUco signs. Partitions and obstacles differ between layouts. These are compact
 layout experiments; the 112 by 56 m factory is a separate validation case.
 
+Each launch writes `launcher_outcome.json`, including the owned PID, wall-clock
+outcome and cleanup result. macOS/Linux launches have a new session; a wall
+timeout sends TERM and then KILL to that launch's process group before reaping
+the parent. Windows cleanup targets that PID and its descendants with
+`taskkill /PID ... /T /F`. No process-name-wide cleanup is used. Interrupts also
+clean up the owned process tree. Failed cleanup stops the batch rather than
+launching further simulations beside a stuck instance. Startup/timeout failures
+are retained in pair/policy results and remain distinct from navigation outcomes.
+`--wall-timeout` must be finite and positive. Test this on each experiment host:
+
+```text
+python scripts/test_experiment_launcher.py
+```
+
 The runner freezes a source/config/template snapshot and writes a SHA-256
 manifest before starting. Each layout/seed maps once. Both policies load the
 same frozen map, SLAM uncertainty, true physical checkpoint and noise seed in
@@ -278,7 +292,9 @@ route to the retained sampling target for 2 continuous seconds before departing.
 A persistently blocked route fails with `holding_route_timeout` after the
 configured dynamic waiting limit; samples are never fabricated or discarded.
 See the [lateral-refuge trials](validation/2026-11-20-lateral-refuges/README.md)
-for actual completion results and remaining failures.
+for historical failures, and the
+[26 November moving-cart acceptance](validation/2026-11-26-dynamic-obstacles/README.md)
+for the current-runtime paired campaign and its limits.
 
 Inspection advances its route past a corrected pose's
 current cell. A pose correction off the active route triggers immediate
@@ -290,6 +306,31 @@ the operator must restore the matching physical pose before using it. It does
 not magically localise a robot spawned elsewhere on the floor.
 
 ## Checks and evidence
+
+Inspection requires an estimated entrance distance below 0.08 m before
+completion, leaving allowance for localisation error within the separate
+0.35 m physical acceptance limit. A central-cart baseline completed every
+measurement but failed physical return at 0.357577 m with the former 0.12 m
+estimated stop. The stricter stop passed all six paired dynamic missions,
+the exact failed checkpoint, and two static regressions. The worst physical
+return was 0.325928 m; this remains a small margin, not an accuracy guarantee.
+Run `python scripts/verify_dynamic_acceptance.py --require-pass` to audit the
+retained raw evidence and current runtime. Broader seeds and native Mac
+dynamic trials remain pending.
+
+Inspection consumes a drive-guard veto once, as feedback on the previous
+command. An idle replan or sampling-target change cannot retain that veto
+indefinitely; every new motor command still passes the independent live-scan
+guard. Retrying a rejected route does not restart the motion-progress deadline.
+After eight seconds without meaningful encoder translation and more than
+0.6 rad of turn extent, inspection requests a committed full-body route rather
+than repeatedly chasing changing global waypoints. This does not change the
+robot footprint, scan inputs, wall geometry, or sampling requirements.
+
+The [25 November guard-feedback report](validation/2026-11-25-guard-feedback/README.md)
+separates replayed observations from physical checkpoint reruns of the supplied
+Mac failures. The replay tool supports `--assert-no-idle-latch`; its frozen
+poses cannot demonstrate physical completion after the command first diverges.
 
 The [20 November recovery report](validation/2026-11-20-frontier-recovery/README.md)
 records final static regressions, an additional random seed, moving-cart

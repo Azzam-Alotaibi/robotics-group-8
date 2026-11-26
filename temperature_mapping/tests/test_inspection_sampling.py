@@ -92,6 +92,18 @@ def main():
                 gaps.append(min(math.dist((x, y), p) for p in snap.candidates))
     check("open floor covered", max(gaps) <= math.hypot(3, 3) + 1e-9, f"furthest {max(gaps) * .2:.2f} m")
 
+    # a shelf seen only by its four posts: the pocket between them looks like
+    # free floor, and the nearest reachable cell to the grid point next to it
+    # is in there
+    data = np.array(room().data)
+    for x, y in ((14, 11), (20, 11), (14, 13), (20, 13)):
+        data[y, x] = 1
+    shelf = InspectionMission(GridMap(data, .2, (0., 0.)), (1.1, 1.1, 0.), spacing_m=1.2, snap_margin=True)
+    pocket = [c for c in shelf.reachable if 14 < c[0] < 20 and 11 <= c[1] <= 13]
+    inside = [c for c in shelf.snapped if 14 < c[0] < 20 and 11 <= c[1] <= 13]
+    check("no snapped point between shelf posts", len(pocket) > 0 and not inside,
+          f"{len(pocket)} reachable cells in the pocket, snapped {sorted(shelf.snapped)}")
+
     # refinement: the grid misses a small hotspot between its points
     rng = np.random.default_rng(0)
     base = run(InspectionMission(room(), (1.1, 1.1, 0.), spacing_m=1.2), rng)

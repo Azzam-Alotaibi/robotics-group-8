@@ -79,18 +79,20 @@ class Keyframe:
     rmse: float | None
     overlap: float
     travel: float
+    safety_ranges: np.ndarray | None = None
 
 
 class Slam:
     def __init__(self, lidar, loop_closure=True, translation_step=0.08,
                  rotation_step=0.08, max_keyframes=600, allow_degenerate=False,
                  allow_odometry_mapping=False, reanchor_after_keyframes=None,
-                 observability_ratio=.01):
+                 observability_ratio=.01,safety_lidar=None):
         if (not np.isfinite([translation_step, rotation_step]).all()
                 or min(translation_step, rotation_step) <= 0
                 or not isinstance(max_keyframes, int) or max_keyframes < 2):
             raise ValueError('Invalid keyframe limits')
         self.lidar = lidar
+        self.safety_lidar=safety_lidar
         self.loop_closure = loop_closure
         self.translation_step = translation_step
         self.rotation_step = rotation_step
@@ -121,7 +123,10 @@ class Slam:
             raise ValueError('No observations have been processed')
         return compose(self.graph.poses[-1], between(self.keyframes[-1].odometry, self.last_odometry))
 
-    def update(self, ranges, odometry, timestamp):
+    def update(self, ranges, odometry, timestamp,safety_ranges=None):
+        if safety_ranges is not None:
+            if self.safety_lidar is None:raise ValueError('Safety scan has no sensor geometry')
+            safety_ranges=self.safety_lidar.ranges(safety_ranges).copy()
         ranges = self.lidar.ranges(ranges)
         odometry = np.asarray(odometry, dtype=float)
         if odometry.shape != (3,) or not np.isfinite(odometry).all():
@@ -170,7 +175,7 @@ class Slam:
             yaw_sigma = 0.008 + 0.08 * turn + 0.015 * distance
             self.graph.add_edge(index - 1, index, motion, (xy_sigma, xy_sigma, yaw_sigma), 'odometry')
         self.keyframes.append(Keyframe(float(timestamp), odometry.copy(), ranges.copy(), points,
-                                      mapped, status, rmse, overlap, self.travel))
+                                      mapped, status, rmse, overlap, self.travel,safety_ranges))
         if (not mapped and len(points)>=20 and self.reanchor_after_keyframes is not None
                 and self.reference is not None and index-self.reference>=self.reanchor_after_keyframes):
             # An old reference can lose all overlap after an open area. Start a

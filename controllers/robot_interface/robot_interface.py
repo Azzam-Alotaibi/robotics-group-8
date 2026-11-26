@@ -15,6 +15,7 @@ from integration.robot_geometry import pioneer_clearance
 from integration.rear_clearance import rear_clear
 from integration.proximity import sonar_observations
 from integration.recovery import ClearanceRecovery
+from integration.safety_scan import SAFETY_MOUNT,body_observations
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--slam', action='store_true')
@@ -53,6 +54,8 @@ left_encoder = devices["left wheel sensor"]
 right_encoder = devices["right wheel sensor"]
 left_motor = devices["left wheel"]
 right_motor = devices["right wheel"]
+safety_lidar=robot.getDevice('safety lidar')
+if safety_lidar is not None:safety_lidar.enable(timestep)
 
 for sensor in (lidar, camera, left_encoder, right_encoder):
     sensor.enable(timestep)
@@ -85,6 +88,7 @@ ANGULAR_SPEED = 0.5
 # Odometry noise level is set in config/noise.json.
 odometry_noise = OdometryNoise.from_config(ROOT / "config" / "noise.json")
 lidar_noise = LidarNoise.from_config(ROOT / "config" / "noise.json") 
+safety_noise=LidarNoise(lidar_noise.level,lidar_noise.seed+7919)
 
 # Log approximately 10 samples per second, aligned to simulation steps.
 LOG_STEPS = max(1, math.ceil(100.0 / timestep))
@@ -168,6 +172,16 @@ metadata = {
     },
 }
 
+if safety_lidar is not None:
+    metadata['safety_lidar']={
+        'horizontal_resolution':safety_lidar.getHorizontalResolution(),
+        'number_of_layers':safety_lidar.getNumberOfLayers(),
+        'field_of_view_rad':safety_lidar.getFov(),
+        'min_range_m':safety_lidar.getMinRange(),'max_range_m':safety_lidar.getMaxRange(),
+        'mount_translation_m':list(SAFETY_MOUNT),
+        'mount_rotation_axis_angle':[0.,0.,1.,0.],
+        'purpose':'Low shelf collision observations; occupancy layer, not ICP or pose measurement'}
+
 slam = None
 pose_pipeline = None
 perception = None
@@ -187,9 +201,13 @@ mission_key_down = set()
 previous_action_keys = set()
 ray_count = lidar.getHorizontalResolution()
 ray_angles = [lidar.getFov() / 2 - (i + .5) * lidar.getFov() / ray_count for i in range(ray_count)]
+safety_angles=([safety_lidar.getFov()/2-(i+.5)*safety_lidar.getFov()/safety_lidar.getHorizontalResolution()
+                for i in range(safety_lidar.getHorizontalResolution())] if safety_lidar is not None else [])
 if args.slam:
     from integration.pose_pipeline import PosePipeline
     settings = json.loads((ROOT / args.inspection_config).read_text(encoding='utf-8'))
+    if settings.get('require_safety_lidar',False) and safety_lidar is None:
+        raise RuntimeError('This configuration requires the low safety lidar; update the robot world')
     pose_pipeline = PosePipeline(metadata, settings)
     slam = pose_pipeline.slam
     if args.load_map:
@@ -303,13 +321,25 @@ try:
             valid = [r for r in ranges if r is not None]
             nearest = min(valid) if valid else None
             sonar_ranges,sonar_angles=sonar_observations(sonar_values)
+            safety_ranges=None
+            safety_raw=[]
+            low_ranges=[];low_angles=[]
+            if safety_lidar is not None:
+                safety_raw=safety_lidar.getRangeImage()
+                safety_ranges=safety_noise.apply([r if math.isfinite(r) and r>0 else None for r in safety_raw])
+                safety_ranges=[safety_lidar.getMaxRange() if raw==math.inf else
+                               min(r,safety_lidar.getMaxRange()) if r is not None else None
+                               for raw,r in zip(safety_raw,safety_ranges)]
+                low_ranges,low_angles=body_observations(safety_ranges,safety_angles,
+                    safety_lidar.getMinRange(),safety_lidar.getMaxRange())
             drive_ranges=ranges+sonar_ranges
             drive_angles=ray_angles+sonar_angles
+            drive_ranges+=low_ranges;drive_angles+=low_angles
 
             pose_state = None
             if pose_pipeline is not None:
                 try:
-                    pose_state = pose_pipeline.update(ranges, (x, y, theta), now)
+                    pose_state = pose_pipeline.update(ranges, (x, y, theta), now,safety_ranges=safety_ranges)
                 except (ValueError, RuntimeError) as error:
                     if integration_fault != str(error):
                         write_json(log_file, {'type':'estimation_error','simulation_time_s':now,
@@ -365,8 +395,9 @@ try:
             if explorer is not None and explorer.state not in ('complete','incomplete','cancelled'):
                 if pose_pipeline.mapping_limit:
                     explorer.state,explorer.reason = 'incomplete','mapping_limit'
-                v,omega = explorer.update(slam, pose_pipeline.pose, ranges, ray_angles, now,
-                                         settings.get('map_resolution_m',.2),scan_yaw=theta)
+                v,omega = explorer.update(slam, pose_pipeline.pose, drive_ranges, drive_angles, now,
+                                         settings.get('map_resolution_m',.2),scan_yaw=theta,
+                                         odometry=(x,y,theta),allow_reverse=reverse_permitted)
                 if explorer.state in ('complete','incomplete'):
                     if explorer.navigator is not None:
                         explorer.navigator.grid.save(log_dir/f'mapping_view_{run_id}.json')
@@ -384,14 +415,17 @@ try:
                 else:
                     from integration.inspection import InspectionMission
                     strategy = 'adaptive' if ord('B') in mission_keys else 'uniform'
+                    entrance_diagnostics=None
                     try:
-                        mission = InspectionMission(pose_pipeline.filter.map, pose_pipeline.pose, strategy,
+                        mission = InspectionMission(pose_pipeline.navigation_map, pose_pipeline.pose, strategy,
                                                     **settings.get('inspection', {}))
                         mission_saved = False
                         # Return to the entrance in the learned map frame, not the
                         # robot's arbitrary inspection starting point.
                         home = mission.cell((0,0))
                         if not mission.is_free(home) or not mission.plan(mission.home,home,set()):
+                            entrance_diagnostics=mission.navigation_diagnostics(home)
+                            entrance_diagnostics['target_kind']='entrance'
                             raise ValueError('Entrance is not reachable on the frozen known-free map')
                         mission.home = home
                         mission.home_position=(0.,0.)
@@ -402,7 +436,7 @@ try:
                         mission = None
                         print(f'INSPECTION refused: {error}', flush=True)
                         write_json(log_file, {'type':'inspection_refused','simulation_time_s':now,
-                                             'reason':str(error)})
+                                             'reason':str(error),'diagnostics':entrance_diagnostics})
             mission_key_down = mission_keys
             if mission is not None and mission.state in ('inspecting','returning') and not manual_override:
                 measured_temperature = temperature_c if now-temperature_received_time <= .5 else None
@@ -429,7 +463,7 @@ try:
                 if now - pending_action[1] >= .6 and max(abs(raw_dl), abs(raw_dr)) < .0001:
                     action = pending_action[0]
                     try:
-                        pose_pipeline.update(ranges, (x, y, theta), now, force=True)
+                        pose_pipeline.update(ranges, (x, y, theta), now, force=True,safety_ranges=safety_ranges)
                         if action == 'freeze':
                             destination = log_dir / f'slam_{run_id}_{slam_save_count}'
                             # Reserve each path even if loading/initialising rejects it.
@@ -464,6 +498,9 @@ try:
 
             scan_ready = len(raw_ranges) == ray_count and any(
                 r > 0 and not math.isnan(r) for r in raw_ranges)
+            if safety_lidar is not None:
+                scan_ready=scan_ready and len(safety_raw)==len(safety_angles) and any(
+                    r>0 and not math.isnan(r) for r in safety_raw)
             dt = timestep / 1000.0
             measured_v=(raw_dl+raw_dr)/(2*dt)
             measured_w=(raw_dr-raw_dl)/(AXLE_LENGTH*dt)
@@ -500,22 +537,27 @@ try:
                     if guard_state in ('path_blocked','scan_not_ready'):
                         mission.reset_passage(retry=False)
                 else:
-                    v,omega,guard_state=recovery.update(ranges,ray_angles,v,omega,now,
+                    v,omega,guard_state=recovery.update(drive_ranges,drive_angles,v,omega,now,
                                                         scan_ready,measured_v,measured_w,reverse_known,scan_stalled,
-                                                        allow_wait_retreat=wait_retreat)
+                                                        allow_wait_retreat=wait_retreat,
+                                                        clearance_fn=pioneer_clearance)
                 if (guard_state=='clearance_recovery' and omega!=0 and
                         explorer is not None and explorer.state=='scanning'):
                     explorer.scan_direction=1 if omega>0 else -1
                 if (guard_state=='path_blocked' and explorer is not None and explorer.state=='scanning'):
-                    _,alternative,state=guard_motion(ranges,ray_angles,0.,-explorer.angular_speed*explorer.scan_direction,
-                                                    scan_ready,measured_v,measured_w)
+                    _,alternative,state=guard_motion(drive_ranges,drive_angles,0.,-explorer.angular_speed*explorer.scan_direction,
+                                                    scan_ready,measured_v,measured_w,
+                                                    clearance_fn=pioneer_clearance)
                     if state not in ('path_blocked','scan_not_ready'):
                         explorer.scan_direction*=-1
                         v,omega,guard_state=0.,alternative,'scan_turn_reversed'
             else:
                 recovery.cancel()
-                v,omega,guard_state=guard_motion(ranges,ray_angles,v,omega,scan_ready,measured_v,measured_w)
+                v,omega,guard_state=guard_motion(drive_ranges,drive_angles,v,omega,scan_ready,
+                                                measured_v,measured_w,clearance_fn=pioneer_clearance)
             blocked = guard_state in ('path_blocked', 'scan_not_ready')
+            if explorer is not None:
+                explorer.guard_blocked=blocked
             if ord(' ') in pressed:
                 integration_fault = None
             if integration_fault is not None:
@@ -540,6 +582,7 @@ try:
                     "odometry": {"x_m": x, "y_m": y, "theta_rad": theta},
                     "encoders_rad": {"left": left, "right": right},
                     "lidar_ranges_m": ranges,
+                    "safety_lidar_ranges_m": safety_ranges,
                     "camera_ready": bool(camera.getImage()),
                     "next_command": {
                         "linear_m_s": v,
@@ -566,7 +609,12 @@ try:
                                     'passage_tracking_pose':mission.passage.tracking_pose,
                                     'global_route':mission.path[:6],
                                     'blocked_since_s':mission.blocked_since,
-                                    'progress_time_s':mission.progress_time}
+                                    'progress_time_s':mission.progress_time,
+                                    'odometry_progress_anchor':mission.motion_progress.anchor,
+                                    'turn_progress_extent_rad':mission.motion_progress.turn_extent,
+                                    'target_kind':('entrance' if mission.state=='returning' else
+                                                   'refinement' if mission.target in mission.refinement_cells else
+                                                   'snapped' if mission.target in mission.snapped else 'grid')}
                                    if mission is not None else None),
                     "exploration_state": explorer.state if explorer is not None else None,
                     "clearance_recovery_events": recovery.events,

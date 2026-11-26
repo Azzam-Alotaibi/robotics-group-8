@@ -1,0 +1,118 @@
+{
+  "case": "nov23_original_l2s4",
+  "recorded_failure": {
+    "state": "incomplete",
+    "reason": "disconnected_frontiers",
+    "visited_frontiers": [],
+    "detail": null,
+    "failed_frontiers": [],
+    "elapsed_s": 37.664,
+    "invalidated_goals": 1,
+    "disconnected_goals": [
+      [
+        1.9000000000000001,
+        0.9000000000000004
+      ]
+    ],
+    "route_recovery_viewpoints": [
+      [
+        1.3193629557868356,
+        -0.11625751084208537
+      ]
+    ],
+    "partial_scan_viewpoints": [],
+    "partial_scans": 0,
+    "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+  },
+  "terminal_pose": [
+    1.3278207030901816,
+    -0.13740516083201557,
+    0.5770559007657785
+  ],
+  "target": [
+    1.9000000000000001,
+    0.9000000000000004
+  ],
+  "recorded_map": {
+    "map_resolution_m": 0.2,
+    "configured_radius_m": 0.32,
+    "pose_m_rad": [
+      1.3278207030901816,
+      -0.13740516083201557,
+      0.0
+    ],
+    "current_cell": [
+      12,
+      15
+    ],
+    "current_inflated_free": true,
+    "target_cell": [
+      15,
+      20
+    ],
+    "blocked_since_s": null,
+    "last_progress_s": null,
+    "odometry_progress_anchor": null,
+    "turn_progress_extent_rad": 0.0,
+    "target_kind": "grid",
+    "target_inflated_free": true,
+    "raw_known_free_connection": true,
+    "static_inflated_connection": false
+  },
+  "matching_recorded_map_timestamp_s": 38.688,
+  "same_recording_rebuild": {
+    "0.2": {
+      "map_resolution_m": 0.2,
+      "configured_radius_m": 0.32,
+      "pose_m_rad": [
+        1.3278207030901816,
+        -0.13740516083201557,
+        0.0
+      ],
+      "current_cell": [
+        12,
+        15
+      ],
+      "current_inflated_free": true,
+      "target_cell": [
+        15,
+        20
+      ],
+      "blocked_since_s": null,
+      "last_progress_s": null,
+      "odometry_progress_anchor": null,
+      "turn_progress_extent_rad": 0.0,
+      "target_kind": "grid",
+      "target_inflated_free": true,
+      "raw_known_free_connection": true,
+      "static_inflated_connection": false
+    },
+    "0.1": {
+      "map_resolution_m": 0.1,
+      "configured_radius_m": 0.32,
+      "pose_m_rad": [
+        1.3278207030901816,
+        -0.13740516083201557,
+        0.0
+      ],
+      "current_cell": [
+        24,
+        29
+      ],
+      "current_inflated_free": true,
+      "target_cell": [
+        30,
+        40
+      ],
+      "blocked_since_s": null,
+      "last_progress_s": null,
+      "odometry_progress_anchor": null,
+      "turn_progress_extent_rad": 0.0,
+      "target_kind": "grid",
+      "target_inflated_free": true,
+      "raw_known_free_connection": true,
+      "static_inflated_connection": true
+    }
+  },
+  "recorded_map_exact_replay": true
+}

@@ -5,6 +5,9 @@ import math
 from pathlib import Path
 import re
 import subprocess
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 
 
 def baseline(ref, path):
@@ -85,6 +88,15 @@ robot = world.split('DEF INSPECTION_ROBOT')[1]
 assert 'Pioneer3dx {' in robot and 'controller "robot_interface"' in robot
 assert 'translation -34 -13.5 0.0975' in robot
 assert 'translation 0.15 0 0.25' in robot and 'translation 0 0 0.3' in robot
+from integration.safety_scan import SAFETY_MOUNT
+for scene in ('temperature_mapping','inspection_demo','inspection_demo_autonomous',
+              'pharmaceutical_plant','pharmaceutical_plant_autonomous'):
+    text=Path(f'worlds/{scene}.wbt').read_text()
+    mount=re.search(r'Lidar\s*\{\s*translation\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+name "safety lidar"',text)
+    assert mount is not None, f'Missing low-obstacle scan: {scene}'
+    assert tuple(map(float,mount.groups()))==SAFETY_MOUNT, f'Safety lidar extrinsics: {scene}'
+    safety=text[mount.start():text.index('}',mount.start())]
+    assert 'horizontalResolution 360' in safety and 'fieldOfView 6.283185307179586' in safety, scene
 
 # Factory SolidBox nodes are unrotated boxes inside untransformed Groups. Use their XY
 # rectangles at all heights, conservatively including overhead lintels.

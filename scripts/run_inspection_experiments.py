@@ -17,7 +17,9 @@ import hashlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from integration.metrics import accessible_regions, detection_metrics, position_rmse, room_metrics, actor_motion_metrics
+from scripts.process_cleanup import isolated_process_options,stop_owned_process_tree
+from integration.robot_geometry import PIONEER_DISCS
+from simulated_sensors.hotspot_generator import generate_hotspots
 
 
 def read_rows(path):
@@ -134,7 +136,7 @@ while r.step(ts)!=-1:
 
 
 def project(destination, world, field, noise, mapping, limit, speed=.12, spacing=.8,map_resolution=None,
-            snap=False, refine=0, en_route=False):
+            snap=False, refine=0, en_route=False, exploration_radius=.32):
     destination.mkdir(parents=True,exist_ok=False)
     for sub in ('integration','slam','localisation','perception','simulated_sensors','temperature_mapping','config'):
         shutil.copytree(ROOT/sub,destination/sub,ignore=shutil.ignore_patterns('__pycache__'))
@@ -160,7 +162,7 @@ except BaseException:
     (destination/'config/noise.json').write_text(json.dumps(noise))
     settings=json.loads((destination/'config/inspection.json').read_text())
     if map_resolution is not None:settings['map_resolution_m']=map_resolution
-    settings['exploration']={'timeout_s':limit-10,'refresh_s':4,'radius_m':.32,
+    settings['exploration']={'timeout_s':limit-10,'refresh_s':4,'radius_m':exploration_radius,
                              'linear_speed_m_s':speed}
     settings['inspection']['timeout_s']=limit-10
     settings['inspection']['linear_speed_m_s']=speed
@@ -180,26 +182,63 @@ except BaseException:
 
 
 def launch(project_dir, webots, port, timeout):
+    if not math.isfinite(timeout) or timeout<=0:
+        raise ValueError('Wall timeout must be finite and positive')
+    started=time.monotonic()
+    command=[str(webots),'--batch','--minimize','--mode=fast','--stdout','--stderr',
+             f'--port={port}',str(project_dir/'worlds/experiment.wbt')]
+    outcome={'status':'starting','command':command,'wall_timeout_s':timeout}
+    def save():
+        outcome['elapsed_wall_s']=time.monotonic()-started
+        outcome['observer_result_exists']=(project_dir/'observer_result.json').exists()
+        (project_dir/'launcher_outcome.json').write_text(json.dumps(outcome,indent=2),encoding='utf-8')
     with (project_dir/'webots_stdout.txt').open('w') as out, (project_dir/'webots_stderr.txt').open('w') as err:
-        kwargs={}
-        if os.name=='nt':
-            startup=subprocess.STARTUPINFO()
-            startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-            startup.wShowWindow=0
-            kwargs['startupinfo']=startup
-        process=subprocess.Popen([str(webots),'--batch','--minimize','--mode=fast','--stdout','--stderr',
-                                  f'--port={port}',str(project_dir/'worlds/experiment.wbt')],
-                                 stdout=out,stderr=err,**kwargs)
         try:
-            process.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            # Do not kill an unrelated/user Webots process. The supervisor's
-            # simulation limit will finish this explicitly identified child.
+            process=subprocess.Popen(command,stdout=out,stderr=err,**isolated_process_options())
+        except OSError as error:
+            outcome.update(status='spawn_error',error=str(error));save()
             return False
-    return (project_dir/'observer_result.json').exists()
+        outcome['pid']=process.pid
+        try:
+            outcome.update(status='exited',returncode=process.wait(timeout=timeout))
+        except subprocess.TimeoutExpired:
+            outcome['status']='wall_timeout'
+            try:
+                outcome['cleanup']=stop_owned_process_tree(process)
+            except Exception as error:
+                outcome.update(status='cleanup_failed',error=str(error));save()
+                raise
+            save()
+            return False
+        except BaseException:
+            outcome['status']='interrupted'
+            try:
+                outcome['cleanup']=stop_owned_process_tree(process)
+            except Exception as error:
+                outcome.update(status='cleanup_failed',error=str(error));save()
+                raise
+            save()
+            raise
+    save()
+    return outcome['returncode']==0 and outcome['observer_result_exists']
+
+
+def launcher_outcome(project_dir):
+    path=project_dir/'launcher_outcome.json'
+    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
+
+
+def random_hotspots(obstacles, seed):
+    """Two hotspots placed for this seed, inside the room and clear of walls
+    and the shelf, instead of the fixed pair."""
+    settings={'rooms_in_use':['room'],'rooms':{'room':[(-2.9,2.9,-2.4,2.4)]},
+              'obstacles':obstacles,'margin_m':.4,'count_min':2,'count_max':2,
+              'min_separation_m':1.5,'peak_rise_c':8,'radius_m':.6}
+    return [{k:v for k,v in h.items() if k!='room'} for h in generate_hotspots(settings,1000+seed)]
 
 
 def run_pair(args, layout, seed):
+    from integration.metrics import accessible_regions,detection_metrics,position_rmse,room_metrics,actor_motion_metrics
     pair=args.output/f'layout_{layout}_seed_{seed}'
     pair.mkdir(parents=True,exist_ok=False)
     world,obstacles=layout_world(layout,args.dynamic,args.cart_y)
@@ -207,6 +246,8 @@ def run_pair(args, layout, seed):
     field={'base_temperature_c':20,'threshold_c':25,'sensor_noise_c':.1,
            'seed':seed,'hotspots':[{'x_m':1.6,'y_m':1.5,'peak_rise_c':9,'radius_m':.65},
                                   {'x_m':-1.7,'y_m':.6,'peak_rise_c':8,'radius_m':.55}]}
+    if args.random_hotspots:
+        field['hotspots']=random_hotspots(obstacles,seed)
     noise={'odometry_level':args.noise,'lidar_level':args.noise,'seed':seed}
     mapping=pair/'mapping'
     text=world.replace('SPAWN_POSITION','0 -1.5 .0975').replace('SPAWN_YAW',str(spawn[2]))
@@ -220,7 +261,7 @@ def run_pair(args, layout, seed):
         text='\n'.join(line for line in text.split('\n')
                        if not line.startswith('DEF DYNAMIC_OBSTACLE '))
     project(mapping,text,field,noise,True,args.limit,args.speed,args.spacing,args.map_resolution,
-            args.snap,args.refine,args.en_route)
+            args.snap,args.refine,args.en_route,args.exploration_radius)
     mapping_ok=launch(mapping,args.webots,args.port,args.wall_timeout)
     handoff=latest(mapping/'logs','slam_*/handoff.json')
     results=[]
@@ -228,8 +269,9 @@ def run_pair(args, layout, seed):
         failures=[]
         for f in (mapping/'logs').glob('exploration_*.json'):
             failures.append(json.loads(f.read_text()))
-        return {'layout':layout,'seed':seed,'state':'mapping_failed',
-                'detail':str(mapping),'exploration_outcomes':failures,'policies':[]}
+        return {'layout':layout,'seed':seed,'state':'mapping_failed','hotspots':field['hotspots'],
+                'detail':str(mapping),'launcher_outcome':launcher_outcome(mapping),
+                'exploration_outcomes':failures,'policies':[]}
     map_directory=handoff.parent
     map_truth=[r for r in read_rows(latest(mapping/'logs','ground_truth_*.jsonl')) if r['type']=='sample']
     map_robot=[r for r in read_rows(latest(mapping/'logs','robot_data_*.jsonl')) if r['type']=='sample']
@@ -245,14 +287,14 @@ def run_pair(args, layout, seed):
                           'rotation '+' '.join(map(str,physical['rotation'])))
         text=text.replace('ROBOT_ARGUMENTS',f'"--rooms" "--auto" "--strategy" "{strategy}" "--load-map" "{map_directory.as_posix()}"')
         project(dest,text,field,noise,False,args.limit,args.speed,args.spacing,args.map_resolution,
-                args.snap,args.refine,args.en_route)
+                args.snap,args.refine,args.en_route,args.exploration_radius)
         launch(dest,args.webots,args.port,args.wall_timeout)
         path=latest(dest/'logs','inspection_*.json')
         if path is None:
             events=[r for r in read_rows(latest(dest/'logs','robot_data_*.jsonl'))
                     if r.get('type') in ('inspection_refused','estimation_error','integration_error')]
             results.append({'strategy':strategy,'state':'no_result','directory':str(dest),
-                            'diagnostics':events[-5:]})
+                            'diagnostics':events[-5:],'launcher_outcome':launcher_outcome(dest)})
             continue
         result=json.loads(path.read_text())
         truth=[r for r in read_rows(latest(dest/'logs','ground_truth_*.jsonl')) if r['type']=='sample']
@@ -273,12 +315,15 @@ def run_pair(args, layout, seed):
                        actor_yield_steps=sum(r.get('actor_yielding',False) for r in truth),
                        true_return_error_m=return_error,
                        return_success=result['state']=='complete' and return_error is not None and return_error<.35)
-        results.append({'strategy':strategy,**result,'metrics':metrics})
+        results.append({'strategy':strategy,**result,'metrics':metrics,
+                        'launcher_outcome':launcher_outcome(dest)})
     paired=(len(results)==2 and all('candidate_cells' in r for r in results) and
             results[0]['candidate_cells']==results[1]['candidate_cells'])
     return {'layout':layout,'seed':seed,'state':'evaluated','identical_candidates':paired,
+            'hotspots':field['hotspots'],
             'shared_map':str(map_directory),'shared_physical_checkpoint':checkpoint,
-            'shared_physical_transform':physical,'policies':results}
+            'shared_physical_transform':physical,'mapping_launcher_outcome':launcher_outcome(mapping),
+            'policies':results}
 
 
 def main():
@@ -304,6 +349,10 @@ def main():
                         help='Rounds of extra points where the temperature map suggests an unconfirmed hotspot')
     parser.add_argument('--en-route',action='store_true',
                         help='Keep temperature readings taken while driving, for the map and refinement')
+    parser.add_argument('--random-hotspots',action='store_true',
+                        help='Place the two hotspots at random for each seed instead of the fixed pair')
+    parser.add_argument('--exploration-radius',type=float,default=.32,
+                        help='Inflation radius for frontier exploration only; inspection keeps its own')
     parser.add_argument('--map-resolution',type=float,choices=(.05,.1,.2),default=None,
                         help='Explicit occupancy and histogram spatial resolution; default uses config')
     args=parser.parse_args()
@@ -311,10 +360,16 @@ def main():
     args.webots=args.webots.resolve()
     if args.seeds<1 or args.seed_start<0 or args.limit<=20:
         parser.error('Require positive seeds and simulation limit > 20 seconds')
+    if not math.isfinite(args.wall_timeout) or args.wall_timeout<=0:
+        parser.error('Require a finite positive wall-timeout')
     if not 0<args.speed<=.4 or args.spacing<=0:
         parser.error('Require 0 < speed <= .4 and positive spacing')
     if args.refine<0:
         parser.error('Require refine >= 0')
+    # the circle still has to cover the padded Pioneer body when it turns
+    body_reach=max(math.hypot(x,y)+r for x,y,r in PIONEER_DISCS)
+    if not body_reach<=args.exploration_radius<=.5:
+        parser.error(f'Require {body_reach:.3f} <= exploration-radius <= 0.5')
     if not math.isfinite(args.cart_y) or not -2.1<=args.cart_y<=-1.0:
         parser.error('Require -2.1 <= cart-y <= -1.0')
     args.output.mkdir(parents=True,exist_ok=False)
@@ -343,7 +398,8 @@ def main():
             'noise':args.noise,'dynamic':args.dynamic,'speed_m_s':args.speed,
             'cart_route_y_m':args.cart_y if args.dynamic else None,
             'spacing_m':args.spacing,'snap_margin':args.snap,'refine_rounds':args.refine,
-            'en_route_readings':args.en_route,
+            'en_route_readings':args.en_route,'exploration_radius_m':args.exploration_radius,
+            'random_hotspots':args.random_hotspots,
             'source_fingerprint':fingerprint,
             'map_resolution_m':args.map_resolution or json.loads((ROOT/'config/inspection.json').read_text())['map_resolution_m'],
             'runtime_implementation_fingerprint':runtime_fingerprint,

@@ -1,0 +1,228 @@
+{
+  "runtime_commit": "45a7345",
+  "started_utc": "2026-11-23T21:39:27.566407+00:00",
+  "separate_targeted_trial": "nov23_validated_sampling_l0s4",
+  "environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "jobs": [
+    {
+      "name": "nov23_validated_grid_l0s3",
+      "command": [
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\work-review-venv\\Scripts\\python.exe",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\scripts\\run_inspection_experiments.py",
+        "--webots",
+        "D:/Webots/msys64/mingw64/bin/webots.exe",
+        "--output",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\nov23_validated_grid_l0s3",
+        "--layouts",
+        "0",
+        "--seeds",
+        "1",
+        "--seed-start",
+        "3",
+        "--noise",
+        "low",
+        "--limit",
+        "1800",
+        "--wall-timeout",
+        "1800",
+        "--speed",
+        ".25",
+        "--spacing",
+        "1.2",
+        "--port",
+        "1610"
+      ]
+    },
+    {
+      "name": "nov23_validated_grid_seed4",
+      "command": [
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\work-review-venv\\Scripts\\python.exe",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\scripts\\run_inspection_experiments.py",
+        "--webots",
+        "D:/Webots/msys64/mingw64/bin/webots.exe",
+        "--output",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\nov23_validated_grid_seed4",
+        "--layouts",
+        "0",
+        "2",
+        "--seeds",
+        "1",
+        "--seed-start",
+        "4",
+        "--noise",
+        "low",
+        "--limit",
+        "1800",
+        "--wall-timeout",
+        "1800",
+        "--speed",
+        ".25",
+        "--spacing",
+        "1.2",
+        "--port",
+        "1612"
+      ]
+    },
+    {
+      "name": "nov23_validated_grid_seed1",
+      "command": [
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\work-review-venv\\Scripts\\python.exe",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\scripts\\run_inspection_experiments.py",
+        "--webots",
+        "D:/Webots/msys64/mingw64/bin/webots.exe",
+        "--output",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\nov23_validated_grid_seed1",
+        "--layouts",
+        "0",
+        "1",
+        "--seeds",
+        "1",
+        "--seed-start",
+        "1",
+        "--noise",
+        "low",
+        "--limit",
+        "1800",
+        "--wall-timeout",
+        "1800",
+        "--speed",
+        ".25",
+        "--spacing",
+        "1.2",
+        "--port",
+        "1614"
+      ]
+    },
+    {
+      "name": "nov23_validated_grid_l2s0",
+      "command": [
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\work-review-venv\\Scripts\\python.exe",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\scripts\\run_inspection_experiments.py",
+        "--webots",
+        "D:/Webots/msys64/mingw64/bin/webots.exe",
+        "--output",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\nov23_validated_grid_l2s0",
+        "--layouts",
+        "2",
+        "--seeds",
+        "1",
+        "--seed-start",
+        "0",
+        "--noise",
+        "low",
+        "--limit",
+        "1800",
+        "--wall-timeout",
+        "1800",
+        "--speed",
+        ".25",
+        "--spacing",
+        "1.2",
+        "--port",
+        "1616"
+      ]
+    },
+    {
+      "name": "nov23_validated_sampling_l0s1",
+      "command": [
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\work-review-venv\\Scripts\\python.exe",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\scripts\\run_inspection_experiments.py",
+        "--webots",
+        "D:/Webots/msys64/mingw64/bin/webots.exe",
+        "--output",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\nov23_validated_sampling_l0s1",
+        "--layouts",
+        "0",
+        "--seeds",
+        "1",
+        "--seed-start",
+        "1",
+        "--noise",
+        "low",
+        "--limit",
+        "1800",
+        "--wall-timeout",
+        "1800",
+        "--speed",
+        ".25",
+        "--spacing",
+        "1.2",
+        "--port",
+        "1618",
+        "--snap",
+        "--refine",
+        "3",
+        "--en-route"
+      ]
+    },
+    {
+      "name": "nov23_validated_sampling_l2s4",
+      "command": [
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\work-review-venv\\Scripts\\python.exe",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\scripts\\run_inspection_experiments.py",
+        "--webots",
+        "D:/Webots/msys64/mingw64/bin/webots.exe",
+        "--output",
+        "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\autonomous_validation\\nov23_validated_sampling_l2s4",
+        "--layouts",
+        "2",
+        "--seeds",
+        "1",
+        "--seed-start",
+        "4",
+        "--noise",
+        "low",
+        "--limit",
+        "1800",
+        "--wall-timeout",
+        "1800",
+        "--speed",
+        ".25",
+        "--spacing",
+        "1.2",
+        "--port",
+        "1620",
+        "--snap",
+        "--refine",
+        "3",
+        "--en-route"
+      ]
+    }
+  ],
+  "completed": [
+    {
+      "name": "nov23_validated_grid_l0s3",
+      "exit_code": 0,
+      "finished_utc": "2026-11-23T21:43:53.507673+00:00"
+    },
+    {
+      "name": "nov23_validated_grid_l2s0",
+      "exit_code": 0,
+      "finished_utc": "2026-11-23T21:45:05.968885+00:00"
+    },
+    {
+      "name": "nov23_validated_grid_seed4",
+      "exit_code": 0,
+      "finished_utc": "2026-11-23T21:48:48.250605+00:00"
+    },
+    {
+      "name": "nov23_validated_sampling_l0s1",
+      "exit_code": 0,
+      "finished_utc": "2026-11-23T21:51:40.406400+00:00"
+    },
+    {
+      "name": "nov23_validated_grid_seed1",
+      "exit_code": 0,
+      "finished_utc": "2026-11-23T21:53:02.394263+00:00"
+    },
+    {
+      "name": "nov23_validated_sampling_l2s4",
+      "exit_code": 0,
+      "finished_utc": "2026-11-23T21:59:07.119147+00:00"
+    }
+  ]
+}

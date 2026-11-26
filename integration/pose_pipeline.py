@@ -12,13 +12,28 @@ from slam.io import save_run
 
 
 class PosePipeline:
+    @staticmethod
+    def measurement_map(directory):
+        """Load the map at the primary scanner's height for its likelihoods."""
+        directory=Path(directory)
+        if (directory/'primary_lidar_map.json').exists():
+            return GridMap.load(directory/'primary_lidar_map.json')
+        data=json.loads((directory/'map.json').read_text())
+        if data.get('observation_layers',1)>1:
+            raise ValueError('This multi-height map lacks its primary lidar map; rebuild the frozen map.')
+        return GridMap.load(directory/'map.json')
+
     def __init__(self, metadata, config):
         self.model = LidarModel.from_metadata(metadata)
+        safety=metadata.get('safety_lidar')
+        safety_model=LidarModel.from_metadata({**metadata,'lidar':safety}) if safety else None
         self.config = config
         self.slam = Slam(self.model, max_keyframes=config.get('max_keyframes', 600),
+                         safety_lidar=safety_model,
                          **config.get('slam', {}))
         self.mode = 'mapping'
         self.filter = None
+        self.navigation_map = None
         self.filter_estimate = None
         self.pose = None
         self.last_scan_time = -math.inf
@@ -27,7 +42,7 @@ class PosePipeline:
         self.frozen_directory = None
         self.mapping_limit = False
 
-    def update(self, ranges, odometry, now, force=False):
+    def update(self, ranges, odometry, now, force=False,safety_ranges=None):
         """Call every simulation step with observed ranges and encoder odometry."""
         odometry = np.asarray(odometry, dtype=float)
         if not math.isfinite(now):
@@ -41,7 +56,7 @@ class PosePipeline:
                 if len(self.slam.keyframes) >= self.slam.max_keyframes:
                     self.mapping_limit = True
                 else:
-                    self.slam.update(ranges, odometry, now)
+                    self.slam.update(ranges, odometry, now,safety_ranges=safety_ranges)
                     self.last_scan_time = now
             if self.slam.keyframes:
                 self.pose = compose(self.slam.graph.poses[-1], between(self.slam.keyframes[-1].odometry, odometry))
@@ -98,7 +113,8 @@ class PosePipeline:
         if self.mode != 'mapping' or self.last_odometry is None:
             raise ValueError('A running mapping session is required')
         summary = self.snapshot(destination, source)
-        grid = GridMap.load(Path(destination) / 'map.json')
+        navigation_map=GridMap.load(Path(destination)/'map.json')
+        grid = self.measurement_map(destination)
         if 'tracking_window_m' in self.config:
             from integration.window_filter import WindowMarkov
             candidate = WindowMarkov(grid, window_m=self.config['tracking_window_m'],
@@ -116,6 +132,7 @@ class PosePipeline:
                    'note': 'Pose is in the learned map frame, not the Webots world frame.'}
         (Path(destination) / 'handoff.json').write_text(json.dumps(handoff, indent=2), encoding='utf-8')
         self.filter = candidate
+        self.navigation_map = navigation_map
         self.filter_estimate = candidate.estimate()
         self.filter_odometry = self.last_odometry.copy()
         self.frozen_directory = Path(destination)
@@ -132,7 +149,8 @@ class PosePipeline:
         """
         directory = Path(directory)
         handoff = json.loads((directory/'handoff.json').read_text())
-        grid = GridMap.load(directory/'map.json')
+        navigation_map=GridMap.load(directory/'map.json')
+        grid = self.measurement_map(directory)
         if 'tracking_window_m' in self.config:
             from integration.window_filter import WindowMarkov
             candidate = WindowMarkov(grid,window_m=self.config['tracking_window_m'],
@@ -141,6 +159,7 @@ class PosePipeline:
             candidate = GridMarkov(grid,**self.config.get('filter',{}))
         candidate.initialise(handoff['pose'],**handoff['initial_uncertainty'])
         self.filter, self.mode = candidate,'localising'
+        self.navigation_map = navigation_map
         self.filter_estimate = candidate.estimate()
         self.filter_odometry = np.zeros(3)
         self.last_odometry = np.zeros(3)

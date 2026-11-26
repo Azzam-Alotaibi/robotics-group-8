@@ -8,8 +8,9 @@ import math
 from collections import deque
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, label
 from integration.footprint_search import FootprintPassage
+from integration.progress import MotionProgress
 
 
 class InspectionMission:
@@ -58,8 +59,8 @@ class InspectionMission:
         self.passage_goal=None
         self.guard_blocked=False
         self.passage_progress_anchor=None
-        self.navigation_motion_anchor=None
-        self.navigation_turn_extent=0.
+        self.motion_progress=MotionProgress()
+        self.translation_progress_time=None
         self.arrived_since=None
         self.strategy = strategy
         self.threshold = threshold_c
@@ -127,6 +128,7 @@ class InspectionMission:
         self.path_anchor = None
         self.dynamic = {}
         self.blocked_since = None
+        self.blocked_by_guard = False
         self.readings = []
         self.reading_positions = []
         self.last_sample_time = -math.inf
@@ -138,7 +140,10 @@ class InspectionMission:
         self.progress_time = None
         self.best_distance = math.inf
         self.arrival_radius = max(.12, grid.resolution * .8)
-        self.return_radius=.12
+        # This is an estimated-pose stopping tolerance, not physical accuracy.
+        # Keep margin for localisation error inside the independent 0.35 m
+        # physical return criterion; do not stop at the sampling tolerance.
+        self.return_radius=.08
 
     def _inflate(self, blocked):
         radius = math.ceil(self.radius / self.grid.resolution)
@@ -157,9 +162,16 @@ class InspectionMission:
         """Grid points that land on open floor inside the wall margin would be
         dropped, leaving no point near a wall or partition. Move each to the
         nearest reachable cell within half a stride, preferring one off the
-        edge of the margin, unless a point already covers that spot."""
+        edge of the margin, unless a point already covers that spot.
+
+        Cells near small isolated obstacles are left out. Those are usually
+        the posts of a shelf or table, and the lidar can't see the low parts
+        between them: in the Webots runs a snapped cell under the shelf
+        looked like free floor and the robot kept driving into the bottom
+        board trying to reach it."""
         reach = stride // 2
         free = self.grid.free
+        near_post = self.near_small_obstacles()
         taken = list(chosen)
         added = []
         for y in range(0, self.grid.height, stride):
@@ -170,7 +182,7 @@ class InspectionMission:
                 # else the nearest reachable one
                 near = [(not self.comfortable((x+dx, y+dy)), math.hypot(dx, dy), (x+dx, y+dy))
                         for dy in range(-reach, reach+1) for dx in range(-reach, reach+1)
-                        if (x+dx, y+dy) in self.reachable]
+                        if (x+dx, y+dy) in self.reachable and not near_post[y+dy, x+dx]]
                 if not near:
                     continue
                 cell = min(near)[2]
@@ -190,6 +202,16 @@ class InspectionMission:
     def map_inputs(self):
         """Stops first, then the en-route readings, all as map samples."""
         return self.samples + [dict(r, mean_c=r['readings_c'][0]) for r in self.en_route]
+
+    def near_small_obstacles(self, max_cells=4, within_m=.8):
+        """Cells within within_m of an occupied blob of at most max_cells
+        cells, like a post, as opposed to a wall."""
+        blobs, _ = label(self.grid.occupied, structure=np.ones((3, 3)))
+        sizes = np.bincount(blobs.ravel())
+        small = (blobs > 0) & (sizes[blobs] <= max_cells)
+        if not small.any():
+            return small
+        return distance_transform_edt(~small) * self.grid.resolution <= within_m
 
     def comfortable(self, cell):
         """Reachable with all eight neighbours reachable too, so not right on
@@ -540,6 +562,10 @@ class InspectionMission:
                 max(-self.angular_speed,min(self.angular_speed,error*1.5)))
 
     def update(self, pose, ranges, angles, temperature, now, odometry=None, allow_reverse=False):
+        # A veto describes the previous command, not every future route.
+        # Consume it once so an idle replan/target change cannot latch it.
+        # The controller still guards every new command against live scans.
+        guard_blocked,self.guard_blocked=self.guard_blocked,False
         if self.started is None:
             self.started = now
         if self.last_pose is not None:
@@ -547,14 +573,14 @@ class InspectionMission:
         self.last_pose = tuple(pose)
         if self.state in ('complete','incomplete','cancelled'):
             return 0.0,0.0
-        if odometry is not None:self.observe_navigation_motion(odometry,now)
+        self.observe_navigation_motion(odometry if odometry is not None else pose,now)
         if now-self.started > self.timeout:
             self.state,self.reason = 'incomplete','mission_timeout'
             return 0.0,0.0
         self.record_en_route(pose, temperature, now)
         self.observe_obstacles(pose,ranges,angles,now)
         self.blocked_candidates={cell:until for cell,until in self.blocked_candidates.items() if until>now}
-        if self.guard_blocked and self.target is not None:
+        if guard_blocked and self.target is not None:
             self.blocked_candidates[self.target]=now+30.
         if self.holding_cell is not None:
             if math.dist(pose[:2],self.xy(self.holding_cell))<self.arrival_radius:
@@ -577,7 +603,7 @@ class InspectionMission:
             else:
                 path=self.plan(self.cell(pose[:2]),self.holding_cell,set(self.dynamic))
                 if path and now-self.holding_started<self.holding_budget:
-                    if self.guard_blocked or self.passage.path:
+                    if guard_blocked or self.passage.path:
                         self.passage_goal=self.xy(self.holding_cell)
                         command=self.passage.update(self.grid,pose,ranges,angles,self.passage_goal,
                             self.linear_speed,self.angular_speed,odometry,allow_reverse)
@@ -679,11 +705,16 @@ class InspectionMission:
             self.path = self.plan(current,self.target,set(self.dynamic))
             self.path_anchor=current
             self.last_plan = now
-        if self.guard_blocked:self.path=[]
+        # Live/grid boundary changes can alternate the global waypoint while
+        # every individual turn remains guard-safe. Commit a body route after
+        # sustained turning without translation instead of chasing new turns.
+        turn_stalled=(now-self.translation_progress_time>8.
+                      and self.motion_progress.turn_extent>.6)
+        if guard_blocked or turn_stalled:self.path=[]
         if not self.path:
             static_path=self.plan(current,self.target,set())
             guide_path=static_path or self.raw_guide(current,self.target)
-            if (static_path and self.state=='inspecting' and
+            if (static_path and not turn_stalled and self.state=='inspecting' and
                     self.deferrals_since_sample<max(1,len(self.remaining)-1)):
                 # A transient obstacle may cover the next sampling point.
                 # Visit another reachable candidate, retaining every deferred
@@ -737,6 +768,7 @@ class InspectionMission:
                     return self.passage_velocity
             if self.blocked_since is None:
                 self.blocked_since = now
+                self.blocked_by_guard = guard_blocked
             if (static_path and now-self.blocked_since>.5
                   and self.backoffs_since_sample<self.max_backoffs):
                 # A short staging prefix can end at the current grid cell.
@@ -767,7 +799,7 @@ class InspectionMission:
                     if cell!=current and not self.is_free(cell,self.dynamic):break
                     if prefix and cell not in dict(self.neighbours(prefix[-1],self.dynamic)):break
                     prefix.append(cell)
-                if (not self.guard_blocked and len(prefix)>1 and math.dist(pose[:2],self.xy(prefix[-1]))>self.arrival_radius
+                if (not guard_blocked and len(prefix)>1 and math.dist(pose[:2],self.xy(prefix[-1]))>self.arrival_radius
                         and now-self.blocked_since<=self.dynamic_wait):
                     if target_distance<self.best_distance-.04:
                         self.best_distance=target_distance
@@ -777,7 +809,7 @@ class InspectionMission:
                 # Never silently mark a blocked candidate as inspected.
                 self.state,self.reason = 'incomplete',('dynamic_obstacle_timeout' if static_path else 'path_blocked')
             return 0.0,0.0
-        if self.blocked_since is not None:
+        if self.blocked_since is not None and not self.blocked_by_guard:
             # Waiting for an obstacle is not a navigation-progress failure.
             self.progress_time,self.best_distance=now,math.inf
         self.blocked_since = None
@@ -813,17 +845,10 @@ class InspectionMission:
 
     def record_passage_progress(self,pose,odometry,now):
         observed=tuple(odometry if odometry is not None else pose)
-        if self.blocked_since is not None:
+        if self.blocked_since is not None and not self.blocked_by_guard:
             # Waiting for a route is distinct from failing to execute it.
             self.progress_time=now
-        if self.passage_progress_anchor is None:
-            self.passage_progress_anchor=observed
-            return
-        old=self.passage_progress_anchor
-        turn=abs(math.atan2(math.sin(observed[2]-old[2]),math.cos(observed[2]-old[2])))
-        if math.dist(observed[:2],old[:2])>.04 or turn>.12:
-            self.passage_progress_anchor=observed
-            self.progress_time=now
+        self.observe_navigation_motion(observed,now)
 
     def observe_navigation_motion(self,odometry,now):
         """Track real progress across changes between global and local routes.
@@ -832,20 +857,32 @@ class InspectionMission:
         between them must not time out a robot whose encoders show movement.
         A repeated turn oscillation cannot keep extending the deadline.
         """
-        observed=tuple(odometry)
-        if self.navigation_motion_anchor is None:
-            self.navigation_motion_anchor=observed
-            return
-        old=self.navigation_motion_anchor
-        if math.dist(observed[:2],old[:2])>.04:
-            self.navigation_motion_anchor=observed
-            self.navigation_turn_extent=0.
+        previous_anchor=self.motion_progress.anchor
+        if self.motion_progress.observe(odometry):
             self.progress_time=now
-            return
-        extent=abs(math.atan2(math.sin(observed[2]-old[2]),math.cos(observed[2]-old[2])))
-        if extent>self.navigation_turn_extent+.12:
-            self.navigation_turn_extent=extent
-            self.progress_time=now
+        if previous_anchor is None or self.motion_progress.anchor!=previous_anchor:
+            self.translation_progress_time=now
+
+    def navigation_diagnostics(self,goal=None):
+        """Explain a stopped route using observations, never simulator truth."""
+        pose=self.last_pose or (*self.home_position,0.)
+        current=self.cell(pose[:2])
+        target=goal if goal is not None else self.target
+        detail={'map_resolution_m':self.grid.resolution,
+                'configured_radius_m':self.radius,'pose_m_rad':list(pose),
+                'current_cell':current,'current_inflated_free':bool(self.is_free(current)),
+                'target_cell':target,'blocked_since_s':self.blocked_since,
+                'last_progress_s':self.progress_time,
+                'odometry_progress_anchor':self.motion_progress.anchor,
+                'turn_progress_extent_rad':self.motion_progress.turn_extent}
+        if target is not None:
+            detail.update(target_kind=('entrance' if target==self.home and not self.remaining else
+                                      'refinement' if target in self.refinement_cells else
+                                      'snapped' if target in self.snapped else 'grid'),
+                          target_inflated_free=bool(self.is_free(target)),
+                          raw_known_free_connection=bool(self.raw_guide(current,target)),
+                          static_inflated_connection=bool(self.plan(current,target,set())))
+        return detail
 
     def summary(self, now):
         return {'strategy':self.strategy,'state':self.state,'reason':self.reason,
@@ -866,6 +903,7 @@ class InspectionMission:
                 'distance_estimated_m':self.distance,
                 'home_position_m':list(self.home_position),'return_tolerance_m':self.return_radius,
                 'estimated_return_error_m':None if self.last_pose is None else math.dist(self.last_pose[:2],self.home_position),
+                'navigation_diagnostics':self.navigation_diagnostics(),
                 'elapsed_s':0 if self.started is None else now-self.started,
                 'return_success':self.state=='complete',
                 'note':'Hotspot clusters are detections, not ground-truth recall or accuracy.'}

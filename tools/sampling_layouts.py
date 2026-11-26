@@ -8,7 +8,7 @@ reachable from the start. The map origin is random. Then compares
   grid    those points as they are
   snap    plus, for each grid point that fell on open floor inside the wall
           margin, the nearest reachable cell within half a stride, preferring
-          one off the very edge of the margin
+          one off the very edge of the margin and not within 0.8 m of a post
   refine  snap, then up to 3 rounds of extra points from the temperature map
           where a hotspot may be but nothing is confirmed yet
 
@@ -25,6 +25,7 @@ import os
 import sys
 
 import numpy as np
+from scipy.ndimage import distance_transform_edt, label
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
@@ -111,6 +112,11 @@ class RobotMap:
         self.reachable = flood(clear, self.cell(SPAWN), diagonal=True)
         # open floor the robot has mapped, margin or not
         self.known_free = flood(~occupied, self.cell(SPAWN), diagonal=False)
+        # snapping keeps 0.8 m away from posts, as inspection.py does
+        blobs, _ = label(occupied, structure=np.ones((3, 3)))
+        sizes = np.bincount(blobs.ravel())
+        posts = (blobs > 0) & (sizes[blobs] <= 4)
+        self.near_post = (distance_transform_edt(~posts) * CELL <= 0.8) if posts.any() else posts
 
     def cell(self, xy):
         c, r = np.floor((np.asarray(xy) - self.origin) / CELL).astype(int)
@@ -153,7 +159,7 @@ class RobotMap:
         for dr in range(-reach, reach + 1):
             for dc in range(-reach, reach + 1):
                 rr, cc = r + dr, c + dc
-                if 0 <= rr < h and 0 <= cc < w and self.reachable[rr, cc]:
+                if 0 <= rr < h and 0 <= cc < w and self.reachable[rr, cc] and not self.near_post[rr, cc]:
                     key = (not self.comfortable(rr, cc), math.hypot(dr, dc))
                     if best is None or key < best[0]:
                         best = (key, (rr, cc))
