@@ -15,6 +15,37 @@ from scripts.verify_dynamic_study import evaluate_policy
 from scripts.verify_refuge_recovery import audit_static
 
 
+def measurement_contract(phase):
+    """Use an original mission or a verified paired policy's point contract.
+
+    A paired mission supplies required identities only. It never supplies the
+    missing run's measurements, completion state or physical observations.
+    """
+    own = phase / 'mission.json'
+    if own.exists():
+        return json.loads(own.read_text(encoding='utf-8-sig')), own
+    if not (phase / 'config-inspection.json').exists() or phase.name not in ('uniform','adaptive'):
+        raise FileNotFoundError('No original measurement contract is available')
+    paired = phase.parent / ('uniform' if phase.name == 'adaptive' else 'adaptive')
+    contract = paired / 'mission.json'
+    if not contract.exists():
+        raise FileNotFoundError('Neither paired policy has an original measurement contract')
+    for name in ('inspection','noise','experiment_field'):
+        filename = f'config-{name}.json'
+        if json.loads((phase/filename).read_text(encoding='utf-8-sig')) != json.loads((paired/filename).read_text(encoding='utf-8-sig')):
+            raise ValueError(f'Paired measurement contract has different {name} configuration')
+    def world(path):
+        content = (path/'experiment.wbt').read_text(encoding='utf-8')
+        pattern = r'("--strategy"\s+)"(?:uniform|adaptive)"'
+        canonical, count = re.subn(pattern,lambda m:m[1]+'"PAIRED"',content)
+        if count != 1:
+            raise ValueError('Expected exactly one paired strategy argument')
+        return canonical
+    if world(phase) != world(paired):
+        raise ValueError('Paired measurement contract has a different world or spawn')
+    return json.loads(contract.read_text(encoding='utf-8-sig')), contract
+
+
 def prepare(phase, output):
     phase, output = phase.resolve(), output.resolve()
     if output.exists():
@@ -28,6 +59,7 @@ def prepare(phase, output):
     for name in required:
         if not (mapping / name).exists():
             raise FileNotFoundError(f'Checkpoint lacks {name}; do not substitute a different map')
+    _, contract = measurement_contract(phase)
     checkpoint = output / 'checkpoint'
     world = (phase / 'experiment.wbt').read_text(encoding='utf-8')
     pattern = r'("--load-map"\s+)"[^"\n]+"'
@@ -46,6 +78,8 @@ def prepare(phase, output):
             shutil.copyfile(mapping / name,checkpoint / name)
             files[name] = hashlib.sha256((checkpoint / name).read_bytes()).hexdigest()
     metadata = {'original_phase':str(phase),'only_load_map_reference_rewritten':True,
+                'measurement_contract_source':str(contract),
+                'measurement_contract_sha256':hashlib.sha256(contract.read_bytes()).hexdigest(),
                 'checkpoint_sha256':files,'world_sha256':hashlib.sha256((output/'worlds/experiment.wbt').read_bytes()).hexdigest(),
                 'note':'Same saved pose and map; full ODE dynamics are not restored. Native Mac results may differ.'}
     runtime = {}
@@ -64,6 +98,9 @@ def audit_output(project, phase):
     """Apply the same physical gates to a new run, not just its exit status."""
     project, phase = project.resolve(), phase.resolve()
     metadata = json.loads((project/'replay-inputs.json').read_text(encoding='utf-8'))
+    original_contract, contract = measurement_contract(phase)
+    contract_digest = hashlib.sha256(contract.read_bytes()).hexdigest()
+    assert metadata.get('measurement_contract_sha256',contract_digest) == contract_digest, 'Original measurement contract changed after preparation'
     for name,digest in metadata['checkpoint_sha256'].items():
         assert hashlib.sha256((project/'checkpoint'/name).read_bytes()).hexdigest() == digest
     pattern = r'("--load-map"\s+)"[^"\n]+"'
@@ -95,10 +132,10 @@ def audit_output(project, phase):
         compress(truth,saved/'truth.jsonl.gz')
     result = evaluate_policy(audit,phase.name) if dynamic_format else audit_static(saved)
     if mission:
-        original = json.loads((phase/'mission.json').read_text(encoding='utf-8-sig'))
         current = json.loads(mission.read_text(encoding='utf-8-sig'))
         required = lambda d:set(map(tuple,d['candidate_cells']))-set(map(tuple,d['snapped_cells']))
-        assert required(current) == required(original), 'Replay changed the original mandatory points'
+        assert required(current) == required(original_contract), 'Replay changed the original mandatory points'
+    result['required_contract_source'] = str(contract)
     (project/'acceptance.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
     return result
 

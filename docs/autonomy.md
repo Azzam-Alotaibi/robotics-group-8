@@ -305,6 +305,24 @@ are not steering targets, and the obstacle and sampling checks remain active.
 the operator must restore the matching physical pose before using it. It does
 not magically localise a robot spawned elsewhere on the floor.
 
+`scripts/replay_recovery_checkpoint.py` prepares a retained checkpoint with
+local map paths on Windows or Mac. When an archived policy timed out without
+a mission file, its paired policy may provide the original required-point
+identities only after exact configuration, noise, field, world and spawn
+agreement (apart from the strategy argument). Both missing contracts or a
+mismatched pair are rejected before launch. The source contract digest is
+recorded and checked again during audit. The replay still needs its own
+mission and physical observations; paired samples never count as new results.
+For example, first inspect the retained timeout inputs with:
+
+```text
+python3 scripts/replay_recovery_checkpoint.py --phase docs/validation/2026-11-26-repaired-five-seed-dynamic/layout_2_seed_2/adaptive --output /path/to/new/replay --prepare-only
+```
+
+Then choose another new output path and replace `--prepare-only` with
+`--webots /path/to/webots --port 1690` to run it with project dependencies
+installed. Check `acceptance.json`; a normal simulator exit alone does not pass.
+
 ## Checks and evidence
 
 Inspection requires an estimated entrance distance below 0.08 m before

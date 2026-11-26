@@ -44,6 +44,9 @@ class ReplayInputTests(unittest.TestCase):
     def test_static_checkpoint_uses_its_original_configuration(self):
         self.check_prepared(EVIDENCE/'checkpoints/static-l0s4-uniform')
 
+    def test_actual_wall_timeout_archive_can_be_prepared(self):
+        self.check_prepared(ROOT/'docs/validation/2026-11-26-repaired-five-seed-dynamic/layout_2_seed_2/adaptive')
+
     def test_existing_output_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as folder:
             marker = Path(folder)/'keep.txt'
@@ -63,8 +66,9 @@ class ReplayInputTests(unittest.TestCase):
                 prepare(phase,output)
             self.assertFalse(output.exists())
 
-    def recorded_run(self, output, phase):
+    def recorded_run(self, output, phase, recording_phase=None):
         prepare(phase,output)
+        phase = recording_phase or phase
         (output/'logs').mkdir(exist_ok=True)
         shutil.copyfile(phase/'mission.json',output/'logs/inspection_test.json')
         shutil.copyfile(phase/'launcher_outcome.json',output/'launcher_outcome.json')
@@ -88,6 +92,84 @@ class ReplayInputTests(unittest.TestCase):
             mission.update(state='incomplete',reason='dynamic_obstacle_timeout')
             path.write_text(json.dumps(mission),encoding='utf-8')
             self.assertFalse(audit_output(output,phase)['accepted'])
+
+    def missing_result_pair(self, folder):
+        pair = Path(folder)/'pair'
+        shutil.copytree(EVIDENCE/'layout_0_seed_1',pair)
+        (pair/'adaptive/mission.json').unlink()
+        return pair/'adaptive'
+
+    def test_missing_original_result_uses_verified_paired_point_contract(self):
+        with tempfile.TemporaryDirectory() as folder:
+            phase = self.missing_result_pair(folder)
+            output = Path(folder)/'run'
+            self.recorded_run(output,phase,EVIDENCE/'layout_0_seed_1/adaptive')
+            result = audit_output(output,phase)
+            self.assertTrue(result['accepted'])
+            self.assertEqual(Path(result['required_contract_source']),phase.parent/'uniform/mission.json')
+            self.assertFalse((phase/'mission.json').exists())
+
+    def test_missing_both_original_contracts_is_rejected_before_launch(self):
+        with tempfile.TemporaryDirectory() as folder:
+            phase = self.missing_result_pair(folder)
+            (phase.parent/'uniform/mission.json').unlink()
+            output = Path(folder)/'run'
+            with self.assertRaises(FileNotFoundError):
+                prepare(phase,output)
+            self.assertFalse(output.exists())
+
+    def test_paired_contract_does_not_supply_a_missing_new_mission(self):
+        with tempfile.TemporaryDirectory() as folder:
+            phase = self.missing_result_pair(folder)
+            output = Path(folder)/'run'
+            self.recorded_run(output,phase,EVIDENCE/'layout_0_seed_1/adaptive')
+            (output/'logs/inspection_test.json').unlink()
+            result = audit_output(output,phase)
+            self.assertFalse(result['accepted'])
+            self.assertEqual(result['state'],'no_result')
+            self.assertIn('missing_inspection_result',result['failure_checks'])
+
+    def test_paired_contract_with_different_noise_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            phase = self.missing_result_pair(folder)
+            path = phase.parent/'uniform/config-noise.json'
+            noise = json.loads(path.read_text(encoding='utf-8-sig'))
+            noise['seed'] += 1
+            path.write_text(json.dumps(noise),encoding='utf-8')
+            with self.assertRaisesRegex(ValueError,'different noise'):
+                prepare(phase,Path(folder)/'run')
+
+    def test_paired_contract_with_different_world_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            phase = self.missing_result_pair(folder)
+            path = phase.parent/'uniform/experiment.wbt'
+            path.write_text(path.read_text(encoding='utf-8')+'\nSolid {}\n',encoding='utf-8')
+            with self.assertRaisesRegex(ValueError,'different world'):
+                prepare(phase,Path(folder)/'run')
+
+    def test_replay_cannot_drop_required_points_from_paired_contract(self):
+        with tempfile.TemporaryDirectory() as folder:
+            phase = self.missing_result_pair(folder)
+            output = Path(folder)/'run'
+            self.recorded_run(output,phase,EVIDENCE/'layout_0_seed_1/adaptive')
+            path = output/'logs/inspection_test.json'
+            mission = json.loads(path.read_text(encoding='utf-8'))
+            mission['candidate_cells'].pop()
+            path.write_text(json.dumps(mission),encoding='utf-8')
+            with self.assertRaisesRegex(AssertionError,'mandatory points'):
+                audit_output(output,phase)
+
+    def test_paired_contract_cannot_change_after_preparation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            phase = self.missing_result_pair(folder)
+            output = Path(folder)/'run'
+            self.recorded_run(output,phase,EVIDENCE/'layout_0_seed_1/adaptive')
+            path = phase.parent/'uniform/mission.json'
+            mission = json.loads(path.read_text(encoding='utf-8'))
+            mission['candidate_cells'].pop()
+            path.write_text(json.dumps(mission),encoding='utf-8')
+            with self.assertRaisesRegex(AssertionError,'changed after preparation'):
+                audit_output(output,phase)
 
 
 if __name__ == '__main__':
