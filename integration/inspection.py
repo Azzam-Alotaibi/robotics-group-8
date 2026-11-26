@@ -8,7 +8,7 @@ import math
 from collections import deque
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, label
 from integration.footprint_search import FootprintPassage
 from integration.progress import MotionProgress
 
@@ -162,9 +162,16 @@ class InspectionMission:
         """Grid points that land on open floor inside the wall margin would be
         dropped, leaving no point near a wall or partition. Move each to the
         nearest reachable cell within half a stride, preferring one off the
-        edge of the margin, unless a point already covers that spot."""
+        edge of the margin, unless a point already covers that spot.
+
+        Cells near small isolated obstacles are left out. Those are usually
+        the posts of a shelf or table, and the lidar can't see the low parts
+        between them: in the Webots runs a snapped cell under the shelf
+        looked like free floor and the robot kept driving into the bottom
+        board trying to reach it."""
         reach = stride // 2
         free = self.grid.free
+        near_post = self.near_small_obstacles()
         taken = list(chosen)
         added = []
         for y in range(0, self.grid.height, stride):
@@ -175,7 +182,7 @@ class InspectionMission:
                 # else the nearest reachable one
                 near = [(not self.comfortable((x+dx, y+dy)), math.hypot(dx, dy), (x+dx, y+dy))
                         for dy in range(-reach, reach+1) for dx in range(-reach, reach+1)
-                        if (x+dx, y+dy) in self.reachable]
+                        if (x+dx, y+dy) in self.reachable and not near_post[y+dy, x+dx]]
                 if not near:
                     continue
                 cell = min(near)[2]
@@ -195,6 +202,16 @@ class InspectionMission:
     def map_inputs(self):
         """Stops first, then the en-route readings, all as map samples."""
         return self.samples + [dict(r, mean_c=r['readings_c'][0]) for r in self.en_route]
+
+    def near_small_obstacles(self, max_cells=4, within_m=.8):
+        """Cells within within_m of an occupied blob of at most max_cells
+        cells, like a post, as opposed to a wall."""
+        blobs, _ = label(self.grid.occupied, structure=np.ones((3, 3)))
+        sizes = np.bincount(blobs.ravel())
+        small = (blobs > 0) & (sizes[blobs] <= max_cells)
+        if not small.any():
+            return small
+        return distance_transform_edt(~small) * self.grid.resolution <= within_m
 
     def comfortable(self, cell):
         """Reachable with all eight neighbours reachable too, so not right on
