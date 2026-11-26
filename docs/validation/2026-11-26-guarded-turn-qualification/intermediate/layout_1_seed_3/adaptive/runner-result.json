@@ -1,0 +1,50 @@
+{
+  "case": "acceptance",
+  "strategy": "adaptive",
+  "accepted": false,
+  "mapping_contacts": 0,
+  "inspection_contacts": 0,
+  "true_return_error_m": 1.301006191028765,
+  "mandatory": 8,
+  "visited": 6,
+  "missing_mandatory": [
+    [
+      12,
+      24
+    ],
+    [
+      12,
+      36
+    ]
+  ],
+  "actor": {
+    "distance_m": 35.94231409907071,
+    "x_span_m": 2.009049641692754,
+    "commanded_motion_s": 249.95200000000054,
+    "longest_commanded_stall_s": 0.0,
+    "nearest_robot_centre_m": 0.462532618059508,
+    "yield_steps": 17469,
+    "maximum_central_lane_error_m": 0.0,
+    "accepted": true
+  },
+  "failure_checks": [
+    "mission_not_complete",
+    "mandatory_points_missing",
+    "physical_return_outside_tolerance"
+  ],
+  "physical_phase_distance_m": 32.99728388387915,
+  "state": "incomplete",
+  "reason": "dynamic_obstacle_timeout",
+  "abandoned": [],
+  "elapsed_s": 804.992,
+  "estimated_distance_m": 56.64724359732722,
+  "required_contract_source": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\github-robotics-group-8\\docs\\validation\\2026-11-26-repaired-five-seed-dynamic\\layout_1_seed_3\\adaptive\\mission.json",
+  "layout": 1,
+  "seed": 3,
+  "variant": "stalled_turn",
+  "runtime_changed_files": [
+    "integration/footprint_search.py",
+    "integration/inspection.py"
+  ],
+  "note": "Additional physical checkpoint trial; does not replace any failed official outcome."
+}

@@ -55,6 +55,8 @@ class InspectionMission:
         self.refuge_check_time=-math.inf
         self.refuge_route_since=None
         self.refuge_target=None
+        self.logical_best_distance=math.inf
+        self.logical_progress_time=None
         self.proactive_backoffs=0
         self.body_refuge_releases=0
         self.last_passage_plan=-math.inf
@@ -547,6 +549,12 @@ class InspectionMission:
         if key!=self.refuge_target:
             self.refuge_target=key
             self.refuge_route_since=None
+            self.logical_best_distance=math.dist(pose[:2],self.goal_point(self.target))
+            self.logical_progress_time=now
+        distance=math.dist(pose[:2],self.goal_point(self.target))
+        if distance<self.logical_best_distance-.08:
+            self.logical_best_distance=distance
+            self.logical_progress_time=now
         if not self.dynamic_hits or self.backoffs_since_sample>=self.max_backoffs:
             self.refuge_route_since=None
             return None
@@ -562,7 +570,9 @@ class InspectionMission:
         # An unavailable circular path alone does not invalidate a productive
         # body route. Yield only after measured translation and new turn
         # extent both stop progressing; map corrections cannot reset this.
-        if self.encoder_progress_time is None or now-self.encoder_progress_time<2.:return None
+        encoder_stalled=(self.encoder_progress_time is not None and now-self.encoder_progress_time>=2.)
+        goal_stalled=(self.logical_progress_time is not None and now-self.logical_progress_time>=30.)
+        if not encoder_stalled and not goal_stalled:return None
         retreat=self.holding_path(current,set(self.dynamic))
         if not retreat:return None
         self.proactive_backoffs+=1
@@ -617,7 +627,7 @@ class InspectionMission:
         return (min(self.linear_speed,math.dist(pose[:2],point)*.8) if abs(error)<.25 else 0.,
                 max(-self.angular_speed,min(self.angular_speed,error*1.5)))
 
-    def refuge_body_route(self,pose,ranges,angles,now,odometry,allow_reverse):
+    def refuge_body_route(self,pose,ranges,angles,now,odometry,allow_reverse,allow_planned_turn=False):
         """Validate an executable full-body route before leaving a refuge.
 
         A circular grid may stay disconnected in a narrow passage even when
@@ -625,14 +635,13 @@ class InspectionMission:
         measurement target, map constraints and independent live drive guard.
         Clearance-only turns do not qualify as a release route.
         """
-        if now-self.last_passage_plan<.128:
+        if now-self.last_passage_plan<.5:
             return bool(self.passage.path and self.passage_velocity is not None)
         self.last_passage_plan=now
-        if self.passage.path:
-            self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,
-                self.passage_goal,self.linear_speed,self.angular_speed,odometry,allow_reverse,
-                allow_clearance_turn=False)
-            return bool(self.passage.path and self.passage_velocity is not None)
+        # While stationary, recertify the full route with fresh observations.
+        # A follower's next-step check alone cannot certify its far end.
+        self.passage.reset()
+        self.passage_velocity=None
         current=self.cell(pose[:2])
         guide=self.plan(current,self.target,set()) or self.raw_guide(current,self.target)
         if not guide:return False
@@ -641,10 +650,15 @@ class InspectionMission:
             if math.dist(pose[:2],self.xy(cell))>2.2:break
             goal=self.goal_point(cell)
         for candidate in self.passage_candidates(pose,goal):
+            # A temporary pose qualifies only with a live-clear global suffix.
+            # Reaching a staging prefix alone is not a route to the real goal.
+            if (math.dist(candidate,self.goal_point(self.target))>1e-8 and
+                    not self.plan(self.cell(candidate),self.target,set(self.dynamic))):
+                continue
             self.passage_goal=candidate
             self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,candidate,
                 self.linear_speed,self.angular_speed,odometry,allow_reverse,
-                allow_clearance_turn=False)
+                allow_clearance_turn=False,allow_planned_turn=allow_planned_turn)
             if self.passage.path and self.passage_velocity is not None:return True
         return False
 
@@ -661,6 +675,8 @@ class InspectionMission:
         if self.state in ('complete','incomplete','cancelled'):
             return 0.0,0.0
         self.observe_navigation_motion(odometry if odometry is not None else pose,now)
+        turn_stalled=(now-self.translation_progress_time>8.
+                      and self.motion_progress.turn_extent>.6)
         if now-self.started > self.timeout:
             self.state,self.reason = 'incomplete','mission_timeout'
             return 0.0,0.0
@@ -674,7 +690,7 @@ class InspectionMission:
                 if self.hold_until is None:self.hold_until=now+3.
                 if now<self.hold_until:return 0.,0.
                 route=self.plan(self.cell(pose[:2]),self.target,set(self.dynamic))
-                body_route=(not route and self.refuge_body_route(pose,ranges,angles,now,odometry,allow_reverse))
+                body_route=(not route and self.refuge_body_route(pose,ranges,angles,now,odometry,allow_reverse,turn_stalled))
                 if not route and not body_route:
                     self.holding_clear_since=None
                 elif self.holding_clear_since is None:
@@ -690,6 +706,9 @@ class InspectionMission:
                 else:
                     self.reset_passage()
                 self.blocked_since=None
+                self.logical_progress_time=now
+                self.logical_best_distance=math.dist(pose[:2],self.goal_point(self.target))
+                self.refuge_route_since=None
                 self.progress_time,self.best_distance=now,math.inf
             else:
                 path=self.plan(self.cell(pose[:2]),self.holding_cell,set(self.dynamic))
@@ -780,7 +799,8 @@ class InspectionMission:
             if now-self.last_passage_plan>=.128:
                 self.last_passage_plan=now
                 self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,
-                    self.passage_goal,self.linear_speed,self.angular_speed,odometry,allow_reverse)
+                    self.passage_goal,self.linear_speed,self.angular_speed,odometry,allow_reverse,
+                            allow_planned_turn=turn_stalled)
             if self.passage_velocity is not None:
                 self.record_passage_progress(pose,odometry,now)
                 if target_distance<self.best_distance-.04:
@@ -801,8 +821,6 @@ class InspectionMission:
         # Live/grid boundary changes can alternate the global waypoint while
         # every individual turn remains guard-safe. Commit a body route after
         # sustained turning without translation instead of chasing new turns.
-        turn_stalled=(now-self.translation_progress_time>8.
-                      and self.motion_progress.turn_extent>.6)
         if guard_blocked or turn_stalled:self.path=[]
         if not self.path:
             static_path=self.plan(current,self.target,set())
@@ -842,7 +860,7 @@ class InspectionMission:
                         self.passage_goal=candidate
                         self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,
                             candidate,self.linear_speed,self.angular_speed,odometry,allow_reverse,
-                            allow_clearance_turn=False)
+                            allow_clearance_turn=False,allow_planned_turn=turn_stalled)
                         if self.passage_velocity is not None:break
                     # A small clearance improvement is a last resort, not a
                     # complete route. Check every staging route before turning.

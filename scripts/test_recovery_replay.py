@@ -35,7 +35,11 @@ class ReplayInputTests(unittest.TestCase):
             metadata = json.loads((output/'replay-inputs.json').read_text(encoding='utf-8'))
             self.assertTrue(metadata['only_load_map_reference_rewritten'])
             self.assertEqual(metadata['world_sha256'],hashlib.sha256((output/'worlds/experiment.wbt').read_bytes()).hexdigest())
-            expected = json.loads((EVIDENCE/'runtime-source.json').read_text(encoding='utf-8'))
+            # Preparation must copy this checkout, even when replaying an older
+            # checkpoint. The archived experiment keeps its own pinned hashes.
+            names = json.loads((EVIDENCE/'runtime-source.json').read_text(encoding='utf-8'))
+            expected = {name:hashlib.sha256((ROOT/name).read_text(encoding='utf-8-sig')
+                        .replace('\r\n','\n').encode()).hexdigest() for name in names}
             self.assertEqual(metadata['runtime_sha256'],expected)
 
     def test_dynamic_world_and_pose_unchanged_with_spaces_in_path(self):

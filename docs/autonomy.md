@@ -349,18 +349,19 @@ records the subsequent repair: both original failures, eight other dynamic
 checkpoint runs and two static checkpoints pass physical acceptance (12/12),
 with zero contacts and a maximum physical return error of 0.222368 m.
 This is selected checkpoint coverage, not a replacement 30-outcome campaign.
-Run `python scripts/verify_refuge_recovery.py --require-pass` to audit the
-current source and retained records. The report includes portable replay
+Run `python scripts/verify_refuge_recovery.py --historical --require-pass` to audit
+that runtime's retained records. The report includes portable replay
 instructions for a new Mac run; native Mac validation is still pending.
 
 A localisation correction that leaves strict known-free full-body space may
 retain a safe encoder continuation for at most 3 s and 0.3 m per episode.
 The belief and map remain unchanged; expiry restores the original estimate.
-Early refuge selection additionally requires 2 s of encoder stagnation, so
-productive body manoeuvres retain priority. After the existing minimum wait
-and continuous-clear interval, a refuge may release onto a validated body
-manoeuvre prefix. That prefix does not certify a whole route to the retained
-target. Mandatory samples, backoff limits, live guards and physical return
+That version's early refuge selection required 2 s of encoder stagnation.
+After the existing minimum wait and continuous-clear interval, it could
+release onto a validated body manoeuvre prefix without certifying a whole
+route to the retained target. The later selected qualification below adds a
+logical-progress escape and a live-clear suffix requirement.
+Mandatory samples, backoff limits, live guards and physical return
 criteria remain unchanged. One repaired run took 767 s, so this establishes
 completion for these cases, not an efficiency improvement or general liveness.
 The report preserves unsuccessful and unselected prototypes separately and
@@ -375,7 +376,7 @@ All observed mapping/inspection contacts are zero; the maximum physical
 return error among completed missions is 0.222368 m. These are fresh maps,
 so the ID comparison is descriptive, not an identical-checkpoint causal test.
 No failed outcome is replaced by a later retry. Audit with
-`python scripts/verify_dynamic_study.py --evidence docs/validation/2026-11-26-repaired-five-seed-dynamic --require-pass`;
+`python scripts/verify_dynamic_study.py --evidence docs/validation/2026-11-26-repaired-five-seed-dynamic --historical --require-pass`;
 the gate correctly exits nonzero for the two failures. Native Mac and
 whole-factory validation remain pending.
 
@@ -385,11 +386,27 @@ complete-refuge prototype replay (layout 1 seed 3 adaptive, 8/8 required,
 zero contacts, 0.041625 m physical return). It also reproduces a compressed
 long turn whose shortest-angle follower command takes the opposite direction
 and is refused by the map check. Revised stagnation-gated turn candidates pass
-135 component checks each, but their physical/regression results are pending
-in that source-pinned report. They are not deployed or pooled with the
-official 28/30 campaign. Audit this mixed-outcome record with
-`python scripts/verify_planned_turn_investigation.py`; audit success does not
-mean every mission passed or a candidate is qualified for main.
+135 component checks each; their physical results were pending at that
+report's snapshot. Audit this mixed-outcome historical record with
+`python scripts/verify_planned_turn_investigation.py --historical`.
+
+The subsequent [guarded-turn qualification](validation/2026-11-26-guarded-turn-qualification/README.md)
+selects the combined runtime now in main: **14/14 physical checkpoint runs**
+(12 dynamic, two static), all mandatory points, zero observed contacts,
+maximum physical return error **0.249728 m**. Both new campaign failures pass
+on that same source. The turn-only intermediate still fails one case and is
+retained separately. The original 28/30 study remains unchanged.
+Run `python scripts/verify_guarded_turn_qualification.py --require-pass` for
+the current source and physical audit. This qualification does not establish
+a fresh 30-run result, native Mac completion or whole-factory certification.
+
+Compressed turns now retain signed planned angular extent. Safe shortest
+turns remain preferred; after the existing encoder stagnation gate, a refused
+opposite-direction shortcut can try the planned long direction through the
+same live guard and full-body map checks. Repeated turning without approaching
+the logical goal for 30 seconds can request the existing bounded backoff.
+Refuge release recertifies a fresh body route every 0.5 seconds and requires
+a live-clear global suffix from any staging endpoint to the original target.
 
 Inspection consumes a drive-guard veto once, as feedback on the previous
 command. An idle replan or sampling-target change cannot retain that veto
@@ -416,6 +433,8 @@ python scripts/test_integration.py
 python scripts/test_localisation.py
 python scripts/test_pose_correction_guard.py
 python scripts/test_refuge_recovery.py
+python scripts/test_guarded_turn.py
+python scripts/test_logical_refuge.py
 python scripts/test_recovery_replay.py
 python scripts/test_refuge_audit.py
 python scripts/validate_factory_integration.py
