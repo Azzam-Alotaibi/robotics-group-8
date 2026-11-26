@@ -261,6 +261,92 @@ recovery or a confidently wrong initial pose.
 These tests passed offline. They do not establish factory accuracy or physical
 Webots safety. No production code was changed for this test addition.
 
+## Repeatable localisation benchmark
+
+Run this from the project root, using a new output folder each time:
+
+```text
+python scripts/benchmark_localisation.py --output logs/benchmark-development --seeds 3
+```
+
+It replays synthetic measurements through the shared `PosePipeline` and compares
+its pose with odometry alone. Both methods get the same odometry measurements
+and starting pose. LiDAR scans come from the known-map rectangle fixture;
+truth is used to generate sensors and calculate errors, not for later pose
+updates. The replay uses 100 primary-LiDAR rays and a 0.5 second sampling interval,
+not the full 667-ray live controller workload. This is not SLAM, Webots physics,
+navigation or a factory test.
+
+The default development run has two routes (a turn and a curve), four synthetic
+noise profiles and three seeds: 24 runs. The profiles change travel/turn bias,
+encoder noise, LiDAR noise and missing readings. They are benchmark settings,
+not the team's calibrated noise levels. Their exact values are saved with the
+results. Clean runs are included even when odometry outperforms localisation.
+The three clean seeds repeat the same noiseless inputs; they are repeatability
+checks, not three independent accuracy observations.
+
+`summary.json` contains each run's position and wrapped-heading RMSE for both
+methods, filter setup time, median/p95 pipeline update time, degraded-sample
+count, configuration, seeds, source hashes and input hashes. `trajectories.csv`
+contains the truth, odometry and estimated poses with per-step errors and timing.
+Timing includes the pose-pipeline update, not scan generation, navigation or
+rendering. It depends on machine load and does not prove real-time performance.
+
+To plot position and heading errors:
+
+```text
+python scripts/plot_localisation_benchmark.py logs/benchmark-development/summary.json --output logs/benchmark-development/errors.png
+```
+
+Bars show mean per-run RMSE and error bars show sample standard deviation,
+not a confidence interval. Any failed runs are counted in the caption and
+excluded from the bars; inspect their records in the JSON separately.
+
+The benchmark reads `config/inspection.json` by default, including map resolution
+and filter settings. Use `--config PATH` for a separate candidate configuration;
+keep the original settings unchanged while comparing. Fixture map resolutions
+of 0.05, 0.1 and 0.2 m are supported. This fixture uses the primary LiDAR model
+only; it does not test the added low safety scanner or navigation map.
+
+The output folder must not exist. Failed estimator runs are retained, and the
+command exits with a failure status if any run failed. Metrics from a partial
+failed run must not be presented as a completed route. Setup failures have null
+error metrics, not a fabricated zero error.
+
+For the later tuning check, use a separate zigzag route and new seeds:
+
+```text
+python scripts/benchmark_localisation.py --output logs/benchmark-heldout --split heldout --seed-start 100 --seeds 3
+```
+
+Keep that noisy evaluation separate from the development runs used to select
+settings. A clean zigzag is already used by the benchmark's coordinate-frame
+unit test; it is not an unseen geometry test. Input hashes let us check that
+baseline and tuned configurations received identical observations.
+
+Run `python scripts/test_localisation_benchmark.py` to check reproducible inputs,
+clean odometry, route clearance, failure reporting and a nonzero starting heading.
+No production filter or controller settings were changed for this benchmark.
+
+### Recorded baseline
+
+The first development baseline completed all 24 runs at 0.1 m resolution.
+The table shows mean per-run position RMSE across both routes and three seeds.
+Clean repetitions use identical noiseless inputs. No settings were tuned.
+
+| Synthetic profile | Odometry RMSE (m) | Localisation RMSE (m) |
+| --- | ---: | ---: |
+| clean | 0.0000 | 0.0846 |
+| low | 0.0316 | 0.0837 |
+| medium | 0.1123 | 0.0944 |
+| high | 0.2073 | 0.0990 |
+
+The baseline is in `results/localisation/baseline/`, including per-step data
+and `errors.png`. Localisation does not beat clean or low-noise odometry
+on average here. Keep this limitation visible when comparing later tuning.
+Wall times are indicative: this desktop also ran short verification tasks
+during part of the batch, so they are not isolated CPU benchmarks.
+
 ## Current status
 
 The fixed-map histogram filter, sensor-log replay and synthetic evaluation are implemented.
