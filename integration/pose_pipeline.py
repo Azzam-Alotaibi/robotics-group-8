@@ -103,6 +103,7 @@ class PosePipeline:
             result['localisation_health']=self.localisation_health.describe()
             result['peak_probability']=self.filter_estimate.get('peak_probability')
             result['entropy_nats']=self.filter_estimate.get('entropy_nats')
+            result['localisation_uncertainty']=self.filter_estimate.get('uncertainty')
         return result
 
     def snapshot(self, destination, source=None):

@@ -286,6 +286,36 @@ class GridMarkov:
         self.last_update = {"status": "corrected", "used_beams": used,"skipped_beams":skipped}
         return self.last_update
 
+    def uncertainty(self):
+        """Spread of discrete hypotheses, not a calibrated pose-error bound.
+
+        Marginals avoid allocating another full x/y/heading tensor. Position
+        moments describe all modes; their mean is never used to drive the robot.
+        Circular heading statistics handle the -pi/pi boundary.
+        """
+        spatial = self.belief.sum(axis=2)
+        heading = self.belief.sum(axis=(0, 1))
+        xs, ys = self.x[0, :, 0], self.y[:, 0, 0]
+        dx = xs - float(np.dot(spatial.sum(axis=0), xs))
+        dy = ys - float(np.dot(spatial.sum(axis=1), ys))
+        xx = max(0.0, float(np.dot(spatial.sum(axis=0), dx * dx)))
+        yy = max(0.0, float(np.dot(spatial.sum(axis=1), dy * dy)))
+        xy = float(np.sum(spatial * dy[:, None] * dx[None, :]))
+        covariance = np.array([[xx, xy], [xy, yy]])
+        major = max(0.0, float(np.linalg.eigvalsh(covariance)[-1]))
+        resultant = float(np.clip(math.hypot(float(np.dot(heading, np.cos(self.headings))),
+                                            float(np.dot(heading, np.sin(self.headings)))), 0, 1))
+        # A uniform or balanced opposite-heading belief has no useful mean
+        # direction; null avoids non-standard JSON Infinity in its circular SD.
+        heading_sd = None if resultant <= 1e-12 else math.sqrt(max(0.0, -2 * math.log(resultant)))
+        return {"position_covariance_m2": covariance.tolist(),
+                "position_std_m": math.sqrt(xx + yy),
+                "position_major_std_m": math.sqrt(major),
+                "heading_resultant": resultant,
+                "heading_circular_std_rad": heading_sd,
+                "resolution_m": self.map.resolution,
+                "heading_bin_width_rad": self.bin_width}
+
     def estimate(self):
         """Return the MAP hypothesis, not a mean that could fall between modes."""
         y, x, k = np.unravel_index(np.argmax(self.belief), self.belief.shape)
@@ -293,4 +323,5 @@ class GridMarkov:
         return {"x_m": float(self.x[0, x, 0]), "y_m": float(self.y[y, 0, 0]),
                 "theta_rad": float(self.headings[k]), "frame": self.map.frame,
                 "peak_probability": float(self.belief[y, x, k]),
-                "entropy_nats": float(-np.sum(positive * np.log(positive)))}
+                "entropy_nats": float(-np.sum(positive * np.log(positive))),
+                "uncertainty": self.uncertainty()}

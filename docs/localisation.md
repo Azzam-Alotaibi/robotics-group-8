@@ -99,6 +99,47 @@ The health monitor also works with the updated two-LiDAR setup. Localisation
 uses the primary LiDAR map, while navigation keeps its separate map. A restart
 test checks that these maps stay separate. No new Webots run was performed.
 
+## Position and heading uncertainty
+
+The filter now reports how spread out its position and heading estimates are.
+This helps show when several possible poses still have significant probability.
+The robot still uses the most likely grid pose; this does not change its motion
+or replace that pose with an average between possible locations.
+
+The shared pose log includes `localisation_uncertainty`. Calling the filter's
+`estimate()` directly gives the same measurements under `uncertainty`:
+
+- `position_std_m`: combined x/y spread in metres, calculated as
+  sqrt(var(x) + var(y)). Larger values mean a wider position belief.
+- `position_major_std_m`: spread along the direction with the most uncertainty.
+- `position_covariance_m2`: the 2 by 2 x/y covariance, including their correlation.
+- `heading_resultant`: heading concentration from 0 to 1. Near 1 means headings
+  agree; near 0 means there is no clear average direction.
+- `heading_circular_std_rad`: heading spread in radians. It handles the angle
+  wrap, so -180 and +180 degrees are close. This is null when the resultant is
+  at most 1e-12, including a uniform belief or equal opposite headings.
+- `resolution_m` and `heading_bin_width_rad`: the grid spacing used for the result.
+
+These values come from the whole belief, including separate possible locations.
+They measure uncertainty between grid hypotheses, not the error against the
+robot's true position. A single occupied hypothesis gives zero spread, but the
+robot can still be wrong or be anywhere within that cell and heading bin.
+No extra within-cell uncertainty is added. Map errors are not included either.
+
+The measurements describe the latest predicted/corrected filter belief. Between
+filter updates the reported robot pose includes pending encoder motion, but its
+uncertainty is not propagated through that pending motion yet. In window mode,
+they describe the retained local belief and rely on the existing checks that
+prevent significant probability from being discarded when the window moves.
+
+This change only adds measurements. It does not set uncertainty thresholds,
+stop the robot or decide when it is safe to resume.
+
+Run `python scripts/test_localisation_uncertainty.py`. The seven tests cover
+single and separated poses, correlated x/y spread, angle wrapping, ambiguous
+headings, moving the tracking window, and logging through the shared pipeline.
+No fresh Webots run has been made for this addition.
+
 ## Current status
 
 The fixed-map histogram filter, sensor-log replay and synthetic evaluation are implemented.
