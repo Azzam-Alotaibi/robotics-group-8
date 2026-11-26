@@ -348,6 +348,19 @@ completion for these cases, not an efficiency improvement or general liveness.
 The report preserves unsuccessful and unselected prototypes separately and
 explains the static optional-point compatibility check against pre-fix main.
 
+The subsequent [fresh repaired-runtime five-seed campaign](validation/2026-11-26-repaired-five-seed-dynamic/README.md)
+reruns all 15 mapping/inspection pairs on the same frozen recovery code.
+It accepts 28/30 outcomes: both previously failed IDs pass, while layout 1
+seed 3 adaptive ends with a dynamic-obstacle timeout and layout 2 seed 2
+adaptive reaches the wall timeout while returning, without a mission result.
+All observed mapping/inspection contacts are zero; the maximum physical
+return error among completed missions is 0.222368 m. These are fresh maps,
+so the ID comparison is descriptive, not an identical-checkpoint causal test.
+No failed outcome is replaced by a later retry. Audit with
+`python scripts/verify_dynamic_study.py --evidence docs/validation/2026-11-26-repaired-five-seed-dynamic --require-pass`;
+the gate correctly exits nonzero for the two failures. Native Mac and
+whole-factory validation remain pending.
+
 Inspection consumes a drive-guard veto once, as feedback on the previous
 command. An idle replan or sampling-target change cannot retain that veto
 indefinitely; every new motor command still passes the independent live-scan

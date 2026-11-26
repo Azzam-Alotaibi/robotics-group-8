@@ -1,0 +1,102 @@
+{
+  "scope": "Windows Webots R2025a, three compact layouts, five seeds, central moving cart",
+  "planned_policy_runs": 30,
+  "completed_runs": 28,
+  "accepted_runs": 28,
+  "fully_accepted_pairs": 13,
+  "accepted_pair_ids": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      4
+    ]
+  ],
+  "runtime_matches_current": true,
+  "by_strategy": {
+    "uniform": {
+      "planned": 15,
+      "accepted": 15,
+      "complete": 15,
+      "mapping_failed": 0,
+      "no_result": 0,
+      "paired_mean_simulation_time_s": 365.79200000000003,
+      "paired_mean_physical_phase_distance_m": 25.445109636551944,
+      "paired_mean_runner_hotspot_recall": 0.5769230769230769,
+      "maximum_final_distance_from_entrance_m": 0.22236817144837936
+    },
+    "adaptive": {
+      "planned": 15,
+      "accepted": 13,
+      "complete": 13,
+      "mapping_failed": 0,
+      "no_result": 1,
+      "paired_mean_simulation_time_s": 387.08430769230773,
+      "paired_mean_physical_phase_distance_m": 26.059135744667895,
+      "paired_mean_runner_hotspot_recall": 0.5769230769230769,
+      "maximum_final_distance_from_entrance_m": 1.301006191028765
+    }
+  },
+  "failure_counts": {
+    "mission_not_complete": 1,
+    "mandatory_points_missing": 1,
+    "physical_return_outside_tolerance": 1,
+    "missing_inspection_result": 1
+  },
+  "controller_complete_but_physical_return_failed": 0,
+  "note": "All planned outcomes retained. Failure checks overlap. Policy comparisons use only pairs where both physically passed; this selection is explicit.",
+  "paired_adaptive_minus_uniform_time_s": {
+    "n": 13,
+    "mean": 21.292307692307688,
+    "median": -8.384000000000015,
+    "minimum": -476.47999999999996,
+    "maximum": 486.5919999999999,
+    "note": "Descriptive paired differences; no population-level significance claim."
+  }
+}
