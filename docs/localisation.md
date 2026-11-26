@@ -18,6 +18,87 @@ the predicted belief is retained. Missing/max-range handling is unchanged.
 The log includes used/skipped beam counts and filter confidence. This is a
 robustness measure, not proof of kidnapped-robot recovery or full-factory accuracy.
 
+## Health telemetry
+
+The shared controller adds `localisation_health` inside each `pose_estimate`
+record during inspection. Counters describe correction activity, not measured
+pose accuracy or a calibrated safety score. This change does not pause driving,
+change sampling or implement recovery.
+
+- `correction_attempts` and `accepted_corrections` count actual filter calls.
+  An accepted correction has status `corrected` and at least one used beam;
+  this does not prove that its pose is correct.
+- `consecutive_uncorrected_scans` counts consecutive rejected or empty updates.
+- `last_attempt_time_s`, `last_correction_time_s` and `correction_age_s` use
+  simulation seconds. The age advances between scan updates.
+- `distance_since_correction_m` accumulates encoder path increments, including
+  reverse travel and small movements between histogram predictions. It is not
+  ground-truth distance. Pure rotation does not increase it.
+- `last_scan_status`, `used_beams` and `skipped_beams` describe the latest attempt.
+
+Correction time, age and distance are null until the first accepted correction.
+A successful correction resets age, distance and the uncorrected-scan streak.
+A new handoff or checkpoint restart starts new counters. Reading/logging the
+telemetry never adds a scan or changes the filter belief.
+
+Run `python scripts/test_localisation_health.py` for telemetry tests, including
+real-pipeline scan gating and checkpoint restart. These are offline checks;
+this telemetry addition has not yet been verified in a fresh Webots mission.
+
+### Detecting missing corrections
+
+This checks whether localisation is still getting useful LiDAR updates. It
+tracks the time and distance travelled without a correction, and how many
+scans in a row were empty or rejected. If any limit is reached, it marks
+localisation as `degraded`. It does not stop the robot yet.
+
+The log shows one of three states:
+
+- `awaiting_correction`: waiting for the first accepted LiDAR correction.
+- `tracking`: a correction has been accepted and no limit has been reached.
+- `degraded`: at least one limit has been reached. `reasons` explains which one.
+
+`tracking` does not guarantee that the estimated position is right. These
+checks only tell us whether corrections are still being accepted.
+
+The starting limits are 3 seconds, 0.75 metres, or 6 uncorrected scans in a row.
+They still need testing in Webots before we use them to decide when to stop.
+To change them, add this entry to the inspection configuration:
+
+```json
+"localisation_health": {
+  "max_correction_age_s": 3.0,
+  "max_uncorrected_distance_m": 0.75,
+  "max_uncorrected_scans": 6
+}
+```
+
+Time and distance must be positive, finite numbers. The scan limit must be a
+positive whole number. Reaching a limit counts, so exactly 3 seconds triggers
+`correction_timeout` with the default settings. The other reasons are
+`uncorrected_travel` and `uncorrected_scan_streak`.
+
+Time and encoder distance keep increasing between scans. Empty and rejected
+scans increase the streak; writing a log entry does not. Before the first
+correction, counting starts at the first localisation update. These values
+are logged as `uncorrected_duration_s` and `uncorrected_travel_m`. The older
+`correction_age_s` and `distance_since_correction_m` fields stay null until
+there has been a correction.
+
+An accepted correction resets the counters and clears the reasons. This does
+not mean recovery has been confirmed. Checking several good scans before
+resuming movement will be added separately. A new map handoff or checkpoint
+restart resets the monitor but keeps the chosen limits. The limits are also
+saved in the log.
+
+Run `python scripts/test_localisation_health.py` to check this behaviour.
+All 11 health tests and 12 integration tests passed against the updated project. The camera-marker integration test was excluded because OpenCV was
+missing locally. This change has not had a fresh Webots test yet.
+
+The health monitor also works with the updated two-LiDAR setup. Localisation
+uses the primary LiDAR map, while navigation keeps its separate map. A restart
+test checks that these maps stay separate. No new Webots run was performed.
+
 ## Current status
 
 The fixed-map histogram filter, sensor-log replay and synthetic evaluation are implemented.
