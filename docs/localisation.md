@@ -470,3 +470,39 @@ currently exercised in synthetic tests, not added to the team's factory.
 This directory was downloaded as ZIP. It has no Git history or configured
 remote. No commits or pushes were made. Use a proper checkout of Ahmed's branch
 before publishing, and preserve the original contributors' history.
+
+## Parameter tuning
+
+I compared two settings against the existing benchmark: a narrower sensor
+sigma (0.12 m), and the same sigma with 16 beams instead of 24. Each candidate
+used the turn and curve routes with clean and high noise, seed 0. All eight
+candidate runs completed and their sensor input hashes matched the baseline.
+
+| Setting | Mean position RMSE | Mean of median update times |
+| --- | --- | --- |
+| Existing settings | 0.0950 m | 190.4 ms |
+| Sigma 0.12 m | 0.0954 m | 188.5 ms |
+| Sigma 0.12 m, 16 beams | 0.1004 m | 132.4 ms |
+
+The narrower sigma did not improve position accuracy. Fewer beams were faster,
+but increased position error and failed the high-noise heading limit. I kept
+the existing settings. Neither candidate passed screening, so the separate
+held-out runs were not started. This is a small synthetic comparison, not
+proof that the current settings are optimal or a new Webots validation.
+Timing is indicative because the baseline was recorded in an earlier batch.
+
+The acceptance rules were saved before running the candidates. They require
+a useful accuracy or speed improvement without exceeding the error limits.
+The protocol, individual results and trajectories are in
+`results/localisation/tuning/`. Six tests check the comparison rules, including
+rejecting failed runs, different inputs and accuracy regressions.
+
+To repeat the study, use a new output directory:
+
+```powershell
+python scripts/tune_localisation.py --output logs/tuning-repeat
+python scripts/test_localisation_tuning.py
+```
+
+This script never changes the production configuration. Any future selected
+candidate still needs checking in Webots with the team's integrated controller.
