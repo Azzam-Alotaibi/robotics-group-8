@@ -140,6 +140,52 @@ single and separated poses, correlated x/y spread, angle wrapping, ambiguous
 headings, moving the tracking window, and logging through the shared pipeline.
 No fresh Webots run has been made for this addition.
 
+## Pausing inspection when localisation is unreliable
+
+Inspection now checks localisation before moving or recording a temperature
+sample. It pauses if corrections are missing for too long, the filter is still
+waiting for its first correction, or the position/heading belief is too broad.
+Missing or non-finite uncertainty values also block inspection.
+
+The mission enters `paused_localisation` and requests zero wheel motion. The
+filter keeps receiving scans. No inspection updates run while paused, so no
+stopped or en-route temperature samples are added. Partial temperature readings
+are cleared so readings from before the pause cannot confirm a new hotspot.
+Completed samples and the map are kept. A `localisation_paused` event records
+why it stopped, and a partial mission result is saved with return success false.
+
+This version stays paused even if the next scans look better. Automatic recovery
+and resuming are not included yet. W/S/A/D or Space cancel the paused mission;
+manual driving still uses the existing obstacle guard. Once tracking is good,
+pressing N or B starts a NEW mission, not a continuation of the paused one.
+An unsuccessful restart leaves the old mission paused. Starting inspection is
+also refused while localisation is unreliable. Mapping/exploration are unchanged.
+
+The default uncertainty limits are 0.5 m combined position spread and 0.5 rad
+heading spread. Reaching either limit pauses inspection. These are starting
+settings that still need live testing, not measured factory safety guarantees.
+They can be changed with this entry in the inspection configuration:
+
+```json
+"localisation_guard": {
+  "max_position_std_m": 0.5,
+  "max_heading_std_rad": 0.5
+}
+```
+
+Both values must be finite and positive. The earlier `localisation_health`
+settings still control missing-correction time, distance and scan limits.
+The guard uses the latest grid-belief uncertainty; it does not yet propagate
+uncertainty through pending encoder motion. It also cannot detect every
+confidently wrong estimate.
+
+Run `python scripts/test_localisation_guard.py`. Seven offline tests check
+pausing, rejected starts, clearing partial readings, keeping maps/samples,
+latched pauses, valid command forwarding and invalid settings. The controller
+also passes Python syntax compilation. A fresh Webots test is still needed to
+check physical stopping, false pauses and manual restart before relying on it
+for the final demonstration.
+
 ## Current status
 
 The fixed-map histogram filter, sensor-log replay and synthetic evaluation are implemented.
