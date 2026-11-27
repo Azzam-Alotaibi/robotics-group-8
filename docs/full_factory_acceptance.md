@@ -5,6 +5,11 @@ study is separate evidence. A launcher exit, completed unit tests, a short camer
 probe or an interrupted factory recording cannot establish a completed factory
 mission.
 
+The [candidate regression and retained factory outcomes](validation/2026-11-27-factory-candidate/README.md)
+contain six independently accepted compact policy runs and nine separate earlier
+factory attempts/camera probes. They remain separate from the pending continuous
+whole-factory verdict and can be rechecked offline on Windows or macOS.
+
 ## Reproduce one continuous attempt
 
 Use the Python interpreter with `requirements.txt` installed. From the checkout

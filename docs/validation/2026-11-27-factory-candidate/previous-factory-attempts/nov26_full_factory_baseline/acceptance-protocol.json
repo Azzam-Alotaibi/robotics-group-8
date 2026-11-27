@@ -1,0 +1,21 @@
+{
+  "source_commit": "4bea87e6ef660d962fa2eddfcdaf3324e5db579b",
+  "scope": "Unmodified 112 x 56 m factory world, uniform automatic mission",
+  "world": "worlds/pharmaceutical_plant_autonomous.wbt",
+  "noise": {
+    "odometry_level": "none",
+    "lidar_level": "none",
+    "seed": 1
+  },
+  "simulation_limit_s": 43230,
+  "wall_timeout_s": 7200,
+  "required": [
+    "completed exploration and stopped map handoff",
+    "all mandatory inspection samples with three readings",
+    "zero measured physical body contacts",
+    "physical entrance return below 0.35 m",
+    "independent observed/visited room coverage assessment",
+    "room labels checked separately from navigation completion"
+  ],
+  "note": "A complete reachable component is not proof of whole-factory coverage. Ground truth is evaluation-only."
+}
