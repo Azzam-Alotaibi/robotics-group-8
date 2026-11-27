@@ -10,6 +10,9 @@ import sys
 
 import numpy as np
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from integration.mission_lifecycle import mission_checkpoint_key
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -113,7 +116,7 @@ def audit(run, layout=None, marker_ids=None):
     if (run/'provenance.json').exists():
         truth_complete &= not read(run/'provenance.json').get('controller_recording_truncated_tail',False)
     exploration = [read(p) for p in sorted((run / 'logs').glob('exploration_*.json'))]
-    missions = [read(p) for p in sorted((run / 'logs').glob('inspection_*.json'))]
+    missions = [read(p) for p in sorted((run / 'logs').glob('inspection_*.json'),key=mission_checkpoint_key)]
     maps = sorted((run / 'logs').glob('slam_*/map.json'))
     stopped_handoff = False
     for event in handoffs:

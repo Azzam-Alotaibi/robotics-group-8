@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from integration.mission_lifecycle import mission_checkpoint_key
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
@@ -80,8 +82,12 @@ def archive(source,destination):
                 copy(original/'config'/name,saved/('config-'+name))
             for pattern,name in (('inspection_*.json','mission.json'),('exploration_*.json','exploration.json')):
                 paths=list((original/'logs').glob(pattern))
-                assert len(paths)<=1
-                if paths:copy(paths[0],saved/name)
+                if pattern=='inspection_*.json':
+                    paths.sort(key=mission_checkpoint_key)
+                    for path in paths:copy(path,saved/'mission-checkpoints'/path.name)
+                else:
+                    assert len(paths)<=1
+                if paths:copy(paths[-1],saved/name)
             maps=list((original/'logs').glob('slam_*/map.json'))
             if phase=='mapping' and maps:
                 assert len(maps)==1

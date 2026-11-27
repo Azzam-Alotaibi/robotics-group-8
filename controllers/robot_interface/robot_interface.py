@@ -16,6 +16,7 @@ from integration.rear_clearance import rear_clear
 from integration.proximity import sonar_observations
 from integration.recovery import ClearanceRecovery
 from integration.localisation_guard import LocalisationGuard
+from integration.mission_lifecycle import InspectionStartup
 from integration.safety_scan import SAFETY_MOUNT,body_observations
 
 parser = argparse.ArgumentParser()
@@ -197,6 +198,7 @@ recovery = ClearanceRecovery()
 recent_trail = []
 encoder_trail = []
 auto_inspection_pending = False
+auto_startup = None
 mission_saved = False
 mission_key_down = set()
 previous_action_keys = set()
@@ -383,9 +385,24 @@ try:
             omega = ANGULAR_SPEED * turn
 
             mission_keys = pressed & {ord('N'), ord('B')}
+            if auto_inspection_pending and pressed & {ord('W'),ord('S'),ord('A'),ord('D'),ord(' '),ord('M'),ord('H')}:
+                auto_inspection_pending,auto_startup=False,None
             if auto_inspection_pending:
-                mission_keys = {ord('B') if args.strategy == 'adaptive' else ord('N')}
-                auto_inspection_pending = False
+                v,omega=0.,0.
+                report=pose_pipeline.describe()
+                if auto_startup is None:
+                    auto_startup=InspectionStartup(localisation_guard,now,report)
+                readiness=auto_startup.update(now,report)
+                if readiness['state']=='ready_to_start':
+                    mission_keys = {ord('B') if args.strategy == 'adaptive' else ord('N')}
+                    auto_inspection_pending = False
+                elif readiness['state']=='failed':
+                    auto_inspection_pending = False
+                    failure={'type':'inspection_refused','simulation_time_s':now,
+                             'reason':'Localisation startup timed out while stopped',
+                             'diagnostics':readiness}
+                    write_json(log_file,failure)
+                    (ROOT/'inspection_start_failure.json').write_text(json.dumps(failure))
             manual_override = bool(pressed & {ord('W'), ord('S'), ord('A'), ord('D'), ord(' '), ord('M'), ord('H')})
             if pressed & {ord('M'), ord('H')}:
                 v, omega = 0.0, 0.0
@@ -515,6 +532,7 @@ try:
                                                  'directory': str(destination), **handoff})
                             print(f'LOCALISATION enabled using {destination}', flush=True)
                             auto_inspection_pending = args.auto and not args.mapping_only
+                            auto_startup = None
                         else:
                             save_slam()
                         integration_fault = None

@@ -1,0 +1,646 @@
+{
+  "scope": "Offline wall-only necessary connectivity diagnostic; equipment and robot dynamics omitted; not mission acceptance or controller input",
+  "world_sha256": "4e1e3f345fd31bb4594f4de29b1459d2638a2336ebef577bf682bce7b54b8272",
+  "layout_sha256": "52c44a01fc9709bc0bd35d6bb2b867a6702ef7baca95cd27d62b300a5e006bd4",
+  "wall_boxes_in_body_height_band": 208,
+  "results": [
+    {
+      "resolution_m": 0.1,
+      "radius_m": 0.32,
+      "additional_cell_margin_m": 0.07071067811865475,
+      "rooms_with_reachable_interior": 62,
+      "unreachable": [],
+      "rooms": [
+        {
+          "code": "P01",
+          "reachable_interior_cells": 4106,
+          "clear_interior_cells": 4106
+        },
+        {
+          "code": "PAL1",
+          "reachable_interior_cells": 231,
+          "clear_interior_cells": 231
+        },
+        {
+          "code": "MAL1",
+          "reachable_interior_cells": 240,
+          "clear_interior_cells": 240
+        },
+        {
+          "code": "P02",
+          "reachable_interior_cells": 4106,
+          "clear_interior_cells": 4106
+        },
+        {
+          "code": "PAL2",
+          "reachable_interior_cells": 231,
+          "clear_interior_cells": 231
+        },
+        {
+          "code": "MAL2",
+          "reachable_interior_cells": 240,
+          "clear_interior_cells": 240
+        },
+        {
+          "code": "P03",
+          "reachable_interior_cells": 4106,
+          "clear_interior_cells": 4106
+        },
+        {
+          "code": "PAL3",
+          "reachable_interior_cells": 231,
+          "clear_interior_cells": 231
+        },
+        {
+          "code": "MAL3",
+          "reachable_interior_cells": 240,
+          "clear_interior_cells": 240
+        },
+        {
+          "code": "P04",
+          "reachable_interior_cells": 4106,
+          "clear_interior_cells": 4106
+        },
+        {
+          "code": "PAL4",
+          "reachable_interior_cells": 231,
+          "clear_interior_cells": 231
+        },
+        {
+          "code": "MAL4",
+          "reachable_interior_cells": 240,
+          "clear_interior_cells": 240
+        },
+        {
+          "code": "P05",
+          "reachable_interior_cells": 4106,
+          "clear_interior_cells": 4106
+        },
+        {
+          "code": "PAL5",
+          "reachable_interior_cells": 231,
+          "clear_interior_cells": 231
+        },
+        {
+          "code": "MAL5",
+          "reachable_interior_cells": 240,
+          "clear_interior_cells": 240
+        },
+        {
+          "code": "P06",
+          "reachable_interior_cells": 4106,
+          "clear_interior_cells": 4106
+        },
+        {
+          "code": "PAL6",
+          "reachable_interior_cells": 231,
+          "clear_interior_cells": 231
+        },
+        {
+          "code": "MAL6",
+          "reachable_interior_cells": 240,
+          "clear_interior_cells": 240
+        },
+        {
+          "code": "P07",
+          "reachable_interior_cells": 4106,
+          "clear_interior_cells": 4106
+        },
+        {
+          "code": "PAL7",
+          "reachable_interior_cells": 231,
+          "clear_interior_cells": 231
+        },
+        {
+          "code": "MAL7",
+          "reachable_interior_cells": 240,
+          "clear_interior_cells": 240
+        },
+        {
+          "code": "P08",
+          "reachable_interior_cells": 4106,
+          "clear_interior_cells": 4106
+        },
+        {
+          "code": "PAL8",
+          "reachable_interior_cells": 231,
+          "clear_interior_cells": 231
+        },
+        {
+          "code": "MAL8",
+          "reachable_interior_cells": 240,
+          "clear_interior_cells": 240
+        },
+        {
+          "code": "P09",
+          "reachable_interior_cells": 4106,
+          "clear_interior_cells": 4106
+        },
+        {
+          "code": "PAL9",
+          "reachable_interior_cells": 231,
+          "clear_interior_cells": 231
+        },
+        {
+          "code": "MAL9",
+          "reachable_interior_cells": 240,
+          "clear_interior_cells": 240
+        },
+        {
+          "code": "P10",
+          "reachable_interior_cells": 4106,
+          "clear_interior_cells": 4106
+        },
+        {
+          "code": "PAL10",
+          "reachable_interior_cells": 231,
+          "clear_interior_cells": 231
+        },
+        {
+          "code": "MAL10",
+          "reachable_interior_cells": 240,
+          "clear_interior_cells": 240
+        },
+        {
+          "code": "W01",
+          "reachable_interior_cells": 6389,
+          "clear_interior_cells": 6395
+        },
+        {
+          "code": "W02",
+          "reachable_interior_cells": 8830,
+          "clear_interior_cells": 8830
+        },
+        {
+          "code": "W03",
+          "reachable_interior_cells": 8830,
+          "clear_interior_cells": 8830
+        },
+        {
+          "code": "W04",
+          "reachable_interior_cells": 10430,
+          "clear_interior_cells": 10430
+        },
+        {
+          "code": "W05",
+          "reachable_interior_cells": 9677,
+          "clear_interior_cells": 9677
+        },
+        {
+          "code": "W06",
+          "reachable_interior_cells": 11230,
+          "clear_interior_cells": 11230
+        },
+        {
+          "code": "SAM",
+          "reachable_interior_cells": 911,
+          "clear_interior_cells": 911
+        },
+        {
+          "code": "SEC",
+          "reachable_interior_cells": 920,
+          "clear_interior_cells": 920
+        },
+        {
+          "code": "G01",
+          "reachable_interior_cells": 5231,
+          "clear_interior_cells": 5231
+        },
+        {
+          "code": "G02",
+          "reachable_interior_cells": 5231,
+          "clear_interior_cells": 5231
+        },
+        {
+          "code": "QC1",
+          "reachable_interior_cells": 11731,
+          "clear_interior_cells": 11731
+        },
+        {
+          "code": "QC2",
+          "reachable_interior_cells": 9931,
+          "clear_interior_cells": 9931
+        },
+        {
+          "code": "CL1",
+          "reachable_interior_cells": 4431,
+          "clear_interior_cells": 4431
+        },
+        {
+          "code": "CL2",
+          "reachable_interior_cells": 4431,
+          "clear_interior_cells": 4431
+        },
+        {
+          "code": "RET",
+          "reachable_interior_cells": 11731,
+          "clear_interior_cells": 11731
+        },
+        {
+          "code": "QA",
+          "reachable_interior_cells": 11731,
+          "clear_interior_cells": 11731
+        },
+        {
+          "code": "ADM",
+          "reachable_interior_cells": 8832,
+          "clear_interior_cells": 8832
+        },
+        {
+          "code": "WC",
+          "reachable_interior_cells": 4016,
+          "clear_interior_cells": 4016
+        },
+        {
+          "code": "CAF",
+          "reachable_interior_cells": 4016,
+          "clear_interior_cells": 4016
+        },
+        {
+          "code": "HVAC",
+          "reachable_interior_cells": 8816,
+          "clear_interior_cells": 8816
+        },
+        {
+          "code": "WTR",
+          "reachable_interior_cells": 8816,
+          "clear_interior_cells": 8816
+        },
+        {
+          "code": "ELE",
+          "reachable_interior_cells": 8816,
+          "clear_interior_cells": 8816
+        },
+        {
+          "code": "MNT",
+          "reachable_interior_cells": 7216,
+          "clear_interior_cells": 7216
+        },
+        {
+          "code": "WST",
+          "reachable_interior_cells": 7232,
+          "clear_interior_cells": 7232
+        },
+        {
+          "code": "RCV",
+          "reachable_interior_cells": 7742,
+          "clear_interior_cells": 7742
+        },
+        {
+          "code": "DSP",
+          "reachable_interior_cells": 7756,
+          "clear_interior_cells": 7756
+        },
+        {
+          "code": "RTN",
+          "reachable_interior_cells": 2466,
+          "clear_interior_cells": 2466
+        },
+        {
+          "code": "REJ",
+          "reachable_interior_cells": 2466,
+          "clear_interior_cells": 2466
+        },
+        {
+          "code": "CTS",
+          "reachable_interior_cells": 2480,
+          "clear_interior_cells": 2480
+        },
+        {
+          "code": "ARC",
+          "reachable_interior_cells": 2480,
+          "clear_interior_cells": 2480
+        },
+        {
+          "code": "SPR",
+          "reachable_interior_cells": 6316,
+          "clear_interior_cells": 6316
+        },
+        {
+          "code": "CHM",
+          "reachable_interior_cells": 6330,
+          "clear_interior_cells": 6330
+        }
+      ]
+    },
+    {
+      "resolution_m": 0.05,
+      "radius_m": 0.32,
+      "additional_cell_margin_m": 0.035355339059327376,
+      "rooms_with_reachable_interior": 62,
+      "unreachable": [],
+      "rooms": [
+        {
+          "code": "P01",
+          "reachable_interior_cells": 17188,
+          "clear_interior_cells": 17188
+        },
+        {
+          "code": "PAL1",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "MAL1",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "P02",
+          "reachable_interior_cells": 17188,
+          "clear_interior_cells": 17188
+        },
+        {
+          "code": "PAL2",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "MAL2",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "P03",
+          "reachable_interior_cells": 17188,
+          "clear_interior_cells": 17188
+        },
+        {
+          "code": "PAL3",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "MAL3",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "P04",
+          "reachable_interior_cells": 17188,
+          "clear_interior_cells": 17188
+        },
+        {
+          "code": "PAL4",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "MAL4",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "P05",
+          "reachable_interior_cells": 17188,
+          "clear_interior_cells": 17188
+        },
+        {
+          "code": "PAL5",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "MAL5",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "P06",
+          "reachable_interior_cells": 17188,
+          "clear_interior_cells": 17188
+        },
+        {
+          "code": "PAL6",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "MAL6",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "P07",
+          "reachable_interior_cells": 17188,
+          "clear_interior_cells": 17188
+        },
+        {
+          "code": "PAL7",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "MAL7",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "P08",
+          "reachable_interior_cells": 17188,
+          "clear_interior_cells": 17188
+        },
+        {
+          "code": "PAL8",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "MAL8",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "P09",
+          "reachable_interior_cells": 17188,
+          "clear_interior_cells": 17188
+        },
+        {
+          "code": "PAL9",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "MAL9",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "P10",
+          "reachable_interior_cells": 17188,
+          "clear_interior_cells": 17188
+        },
+        {
+          "code": "PAL10",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "MAL10",
+          "reachable_interior_cells": 1020,
+          "clear_interior_cells": 1020
+        },
+        {
+          "code": "W01",
+          "reachable_interior_cells": 26686,
+          "clear_interior_cells": 26686
+        },
+        {
+          "code": "W02",
+          "reachable_interior_cells": 36032,
+          "clear_interior_cells": 36032
+        },
+        {
+          "code": "W03",
+          "reachable_interior_cells": 36032,
+          "clear_interior_cells": 36032
+        },
+        {
+          "code": "W04",
+          "reachable_interior_cells": 42512,
+          "clear_interior_cells": 42512
+        },
+        {
+          "code": "W05",
+          "reachable_interior_cells": 39541,
+          "clear_interior_cells": 39541
+        },
+        {
+          "code": "W06",
+          "reachable_interior_cells": 45752,
+          "clear_interior_cells": 45752
+        },
+        {
+          "code": "SAM",
+          "reachable_interior_cells": 3892,
+          "clear_interior_cells": 3892
+        },
+        {
+          "code": "SEC",
+          "reachable_interior_cells": 3892,
+          "clear_interior_cells": 3892
+        },
+        {
+          "code": "G01",
+          "reachable_interior_cells": 21580,
+          "clear_interior_cells": 21580
+        },
+        {
+          "code": "G02",
+          "reachable_interior_cells": 21580,
+          "clear_interior_cells": 21580
+        },
+        {
+          "code": "QC1",
+          "reachable_interior_cells": 47780,
+          "clear_interior_cells": 47780
+        },
+        {
+          "code": "QC2",
+          "reachable_interior_cells": 40500,
+          "clear_interior_cells": 40500
+        },
+        {
+          "code": "CL1",
+          "reachable_interior_cells": 18300,
+          "clear_interior_cells": 18300
+        },
+        {
+          "code": "CL2",
+          "reachable_interior_cells": 18300,
+          "clear_interior_cells": 18300
+        },
+        {
+          "code": "RET",
+          "reachable_interior_cells": 47780,
+          "clear_interior_cells": 47780
+        },
+        {
+          "code": "QA",
+          "reachable_interior_cells": 47780,
+          "clear_interior_cells": 47780
+        },
+        {
+          "code": "ADM",
+          "reachable_interior_cells": 36100,
+          "clear_interior_cells": 36100
+        },
+        {
+          "code": "WC",
+          "reachable_interior_cells": 16592,
+          "clear_interior_cells": 16592
+        },
+        {
+          "code": "CAF",
+          "reachable_interior_cells": 16592,
+          "clear_interior_cells": 16592
+        },
+        {
+          "code": "HVAC",
+          "reachable_interior_cells": 36032,
+          "clear_interior_cells": 36032
+        },
+        {
+          "code": "WTR",
+          "reachable_interior_cells": 36032,
+          "clear_interior_cells": 36032
+        },
+        {
+          "code": "ELE",
+          "reachable_interior_cells": 36032,
+          "clear_interior_cells": 36032
+        },
+        {
+          "code": "MNT",
+          "reachable_interior_cells": 29552,
+          "clear_interior_cells": 29552
+        },
+        {
+          "code": "WST",
+          "reachable_interior_cells": 29620,
+          "clear_interior_cells": 29620
+        },
+        {
+          "code": "RCV",
+          "reachable_interior_cells": 31700,
+          "clear_interior_cells": 31700
+        },
+        {
+          "code": "DSP",
+          "reachable_interior_cells": 31700,
+          "clear_interior_cells": 31700
+        },
+        {
+          "code": "RTN",
+          "reachable_interior_cells": 10292,
+          "clear_interior_cells": 10292
+        },
+        {
+          "code": "REJ",
+          "reachable_interior_cells": 10292,
+          "clear_interior_cells": 10292
+        },
+        {
+          "code": "CTS",
+          "reachable_interior_cells": 10292,
+          "clear_interior_cells": 10292
+        },
+        {
+          "code": "ARC",
+          "reachable_interior_cells": 10292,
+          "clear_interior_cells": 10292
+        },
+        {
+          "code": "SPR",
+          "reachable_interior_cells": 25912,
+          "clear_interior_cells": 25912
+        },
+        {
+          "code": "CHM",
+          "reachable_interior_cells": 25912,
+          "clear_interior_cells": 25912
+        }
+      ]
+    }
+  ]
+}

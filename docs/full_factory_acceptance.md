@@ -98,3 +98,25 @@ must disclose that their source inventory was recorded after the probe.
 data, incorrect room labels, stopped handoff, incomplete traces, changed source,
 partial error events, archive corruption and JSON report serialization. These
 checks validate the audit machinery; physical completion still requires a run.
+
+
+## 27 November continuous factory outcomes and localisation integration
+
+The uncached and exact-ray-cache attempts both stopped normally with
+`exploration_timeout` at the unchanged 14,400-second mapping budget. Each visited
+58/62 layout interiors with zero physical contacts. Neither froze a map or
+started sampling. These are retained failures, not factory acceptance.
+[Portable evidence and the separately frozen repair candidate](validation/2026-11-27-factory-timeouts/README.md)
+include a verifier that recomputes both outcomes and a failed-map PAL7 viewpoint
+reproduction. The separate latest-main candidate passed 296 component checks;
+its paired physical regression and whole-factory result remain separate gates.
+The top-level exploration runtime is not promoted by this evidence publication.
+
+After upstream `e44f1d9`, automatic inspection waits stationary for fresh stable
+localisation corrections, using the guard's existing uncertainty limits,
+correction count, stability duration and finite recovery timeout. A startup
+timeout is an explicit failure. Saved `paused_localisation` checkpoints do not
+end a simulation while recovery remains possible. Failed recovery and actual
+terminal missions still end it. Checkpoint millisecond suffixes are sorted
+numerically; compact archives keep all pause checkpoints and select the latest
+mission as their canonical result.

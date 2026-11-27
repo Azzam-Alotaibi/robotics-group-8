@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.process_cleanup import isolated_process_options,stop_owned_process_tree
 from integration.robot_geometry import PIONEER_DISCS
+from integration.mission_lifecycle import mission_checkpoint_key
 from simulated_sensors.hotspot_generator import generate_hotspots
 
 
@@ -35,7 +36,8 @@ def read_rows(path):
 
 
 def latest(folder, pattern):
-    return next(iter(sorted(folder.glob(pattern),reverse=True)),None)
+    return next(iter(sorted(folder.glob(pattern),reverse=True,
+        key=mission_checkpoint_key if pattern=='inspection_*.json' else None)),None)
 
 
 def box(name, x,y,sx,sy,z=1.25,sz=2.5):
@@ -104,6 +106,9 @@ from pathlib import Path
 import json
 r=Supervisor()
 root=Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0,str(root))
+from integration.mission_lifecycle import terminal_mission
 settings=json.loads((root/'config/observer.json').read_text())
 ts=int(r.getBasicTimeStep())
 last=0
@@ -112,10 +117,14 @@ while r.step(ts)!=-1:
     now=r.getTime()
     if now-last<1: continue
     last=now
-    done=list((root/'logs').glob('inspection_*.json'))
+    done=[]
+    for result in (root/'logs').glob('inspection_*.json'):
+        try:
+            if terminal_mission(json.loads(result.read_text())):done.append(result)
+        except (ValueError,OSError):pass
     if settings['mapping']:
         done=list((root/'logs').glob('slam_*/handoff.json'))
-    failed=(root/'controller_error.txt').exists()
+    failed=(root/'controller_error.txt').exists() or (root/'inspection_start_failure.json').exists()
     for result in (root/'logs').glob('exploration_*.json'):
         try:
             failed |= json.loads(result.read_text()).get('state')=='incomplete'

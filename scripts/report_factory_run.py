@@ -4,6 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from integration.mission_lifecycle import mission_checkpoint_key
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
@@ -55,7 +57,7 @@ def report(run,output):
     phases={mode:[r for r in samples if (r.get('pose_estimate') or {}).get('mode')==mode]
             for mode in ('mapping','localising')}
     exploration=[json.loads(p.read_text()) for p in (run/'logs').glob('exploration_*.json')]
-    missions=[json.loads(p.read_text()) for p in (run/'logs').glob('inspection_*.json')]
+    missions=[json.loads(p.read_text()) for p in sorted((run/'logs').glob('inspection_*.json'),key=mission_checkpoint_key)]
     true_xy=np.array([[r['true_pose']['x_m'],r['true_pose']['y_m']] for r in truth])
     complete=bool(missions) and missions[-1]['state']=='complete'
     state='complete' if complete else ('incomplete' if exploration and exploration[-1]['state']=='incomplete' else 'not_finished')
