@@ -26,6 +26,8 @@ The default launcher allowance is 43,200 wall-clock seconds. Mapping and
 inspection retain their own simulation-time budgets; increasing the launcher's
 allowance does not increase either mission budget. The runner returns a failure
 status unless the independent physical audit passes.
+Explicit handoff errors and inspection-start refusals terminate a trial instead
+of leaving the stopped robot idle until the full observation budget expires.
 
 ## Independent verdict
 

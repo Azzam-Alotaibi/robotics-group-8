@@ -46,7 +46,8 @@ def controller_fault():
         if not line.endswith('\\n'):
             recording.seek(position)
             return False
-        if '"type": "integration_error"' in line:
+        if ('"type": "integration_error"' in line or
+                '"type": "inspection_refused"' in line):
             event=json.loads(line)
             (root/'observer_failure.json').write_text(json.dumps(event))
             return True

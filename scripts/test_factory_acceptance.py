@@ -139,6 +139,10 @@ class FactoryAuditTests(unittest.TestCase):
             with path.open('a', encoding='utf-8') as handle: handle.write('\n')
             self.assertTrue(fault())
             self.assertEqual(json.loads((destination / 'observer_failure.json').read_text())['action'], 'freeze')
+            with path.open('a',encoding='utf-8') as handle:
+                handle.write(json.dumps({'type':'inspection_refused','reason':'Entrance is not reachable'})+'\n')
+            self.assertTrue(fault())
+            self.assertEqual(json.loads((destination/'observer_failure.json').read_text())['type'],'inspection_refused')
         finally:
             if namespace['recording'] is not None: namespace['recording'].close()
 
@@ -159,6 +163,19 @@ class FactoryAuditTests(unittest.TestCase):
         restored=json.loads(json.dumps(verdict))
         self.assertTrue(restored['accepted'])
         self.assertTrue(all(type(value) is bool for value in restored['gates'].values()))
+
+    def test_legacy_archive_retains_actual_textures_missing_from_its_old_pin(self):
+        (self.root/'config').mkdir()
+        for name in ('inspection_factory.json','temperature_field.json','noise.json'):
+            shutil.copyfile(ROOT/'config'/name,self.root/'config'/name)
+        texture=self.root/'worlds/textures/legacy.png'
+        texture.parent.mkdir(parents=True);texture.write_bytes(b'actual legacy texture bytes')
+        destination=self.root/'sealed'
+        archive(self.root,destination)
+        self.assertEqual((destination/'worlds/textures/legacy.png').read_bytes(),texture.read_bytes())
+        self.assertNotIn('worlds/textures/legacy.png',json.loads((destination/'source-manifest.json').read_text()))
+        self.assertIn('worlds/textures/legacy.png',json.loads((destination/'evidence-index.json').read_text()))
+        verify_archive(destination)
 
 
 if __name__ == '__main__':
