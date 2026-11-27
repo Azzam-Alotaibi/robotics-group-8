@@ -1912,15 +1912,14 @@
   ],
   "status": "Layout metadata for evaluation and inspection; not provided to the robot controller.",
   "robot_configuration": {
-    "model": "FactoryInspectionRobot",
-    "footprint_m": [
-      1.04,
-      0.78
-    ],
-    "wheel_radius_m": 0.16,
-    "axle_length_m": 0.68,
-    "normal_speed_m_s": 0.6,
-    "fast_speed_m_s": 1.0,
-    "precision_speed_m_s": 0.2
+    "model": "Pioneer3dx",
+    "controller": "robot_interface",
+    "wheel_radius_m": 0.0975,
+    "axle_length_m": 0.33,
+    "navigation_radius_m": 0.32,
+    "manual_speed_m_s": 0.12,
+    "manual_angular_speed_rad_s": 0.5,
+    "autonomous_speed_m_s": 0.3,
+    "autonomous_angular_speed_rad_s": 0.6
   }
 }

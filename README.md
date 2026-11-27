@@ -30,6 +30,10 @@ configuration; the original factory world keeps manual startup. See
 [autonomy and experiment instructions](docs/autonomy.md) for reproducible paired
 Webots runs and the measured validation limits.
 
+The [whole-factory acceptance procedure](docs/full_factory_acceptance.md)
+provides an isolated runner and independent physical audit. Full-factory
+acceptance remains pending; compact-layout results do not establish it.
+
 Measured outcomes and remaining failures are recorded in the
 [19 November validation report](docs/validation/2026-11-19/README.md).
 Later tracking recovery, physical site boundaries and moving-actor checks are

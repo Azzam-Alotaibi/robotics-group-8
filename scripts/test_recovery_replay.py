@@ -37,7 +37,11 @@ class ReplayInputTests(unittest.TestCase):
             self.assertEqual(metadata['world_sha256'],hashlib.sha256((output/'worlds/experiment.wbt').read_bytes()).hexdigest())
             # Preparation must copy this checkout, even when replaying an older
             # checkpoint. The archived experiment keeps its own pinned hashes.
-            names = json.loads((EVIDENCE/'runtime-source.json').read_text(encoding='utf-8'))
+            historical = json.loads((EVIDENCE/'runtime-source.json').read_text(encoding='utf-8'))
+            names = metadata['runtime_sha256']
+            self.assertTrue(set(historical) <= set(names))
+            for helper in ('integration/room_observation.py','slam/structural_heading.py'):
+                if (ROOT/helper).exists():self.assertIn(helper,names)
             expected = {name:hashlib.sha256((ROOT/name).read_text(encoding='utf-8-sig')
                         .replace('\r\n','\n').encode()).hexdigest() for name in names}
             self.assertEqual(metadata['runtime_sha256'],expected)

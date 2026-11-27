@@ -1,0 +1,165 @@
+"""Prevent incomplete or unobserved factory attempts from passing the audit."""
+import ast
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+import shutil
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.audit_factory_run import audit,expected_room
+from scripts.run_factory_acceptance import prepare
+from scripts.archive_factory_run import archive,verify_archive
+
+
+class FactoryAuditTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        (self.root / 'logs/slam_1').mkdir(parents=True)
+        self.layout = {'rooms':[{'code':'A', 'bounds':[-1,1,-1,1]}]}
+        self.markers = {'0':'A'}
+        self.put('runtime.txt', 'fixed source', raw=True)
+        self.put('source-manifest.json', {'runtime.txt':hashlib.sha256(b'fixed source').hexdigest()})
+        self.put('launcher_outcome.json', {'status':'exited', 'returncode':0, 'observer_result_exists':True})
+        self.put('logs/exploration_1.json', {'state':'complete'})
+        self.put('logs/slam_1/map.json', {'origin_xy_m':[-1,-1], 'resolution_m':1})
+        self.mission = {'state':'complete', 'reason':None, 'remaining':0, 'candidate_cells':[[1,1]],
+                        'snapped_cells':[], 'samples':[{'target_position_m':[.5,.5], 'readings_c':[20,20,20]}]}
+        self.put('logs/inspection_1.json', self.mission)
+        self.robot = [{'type':'sample', 'simulation_time_s':t, 'room':'A', 'pose_estimate':{'mode':'localising'}} for t in (1,2)]
+        self.robot += [{'type':'handoff', 'simulation_time_s':1.5, 'confirmed_markers':1}, {'type':'perception', 'door_room':'A', 'entered':'A'}]
+        self.truth = [{'type':'sample', 'simulation_time_s':t/2, 'true_pose':{'x_m':0, 'y_m':0, 'theta_rad':0},
+                       'collision_events':0, 'body_contact':False, 'contact_points_world_m':[]} for t in range(5)]
+        self.traces()
+
+    def put(self, path, value, raw=False):
+        (self.root / path).write_text(value if raw else json.dumps(value), encoding='utf-8')
+
+    def traces(self):
+        for name, rows in (('robot_data_1', self.robot), ('ground_truth_1', self.truth)):
+            self.put('logs/' + name + '.jsonl', ''.join(json.dumps(r)+'\n' for r in rows), raw=True)
+
+    def result(self):
+        return audit(self.root, self.layout, self.markers)
+
+    def test_complete_observed_control(self):
+        self.assertTrue(self.result()['accepted'])
+
+    def test_reported_completion_cannot_replace_missing_measurements(self):
+        self.mission['samples'] = []
+        self.put('logs/inspection_1.json', self.mission)
+        result = self.result()
+        self.assertFalse(result['accepted'])
+        self.assertIn('mandatory_samples_complete', result['failed_checks'])
+
+    def test_missing_contact_observations_are_unknown(self):
+        self.truth[-1].pop('body_contact')
+        self.traces()
+        result = self.result()
+        self.assertIsNone(result['collision_events'])
+        self.assertFalse(result['gates']['zero_physical_contacts'])
+
+    def test_truncated_truth_cannot_pass_return(self):
+        self.truth.pop()
+        self.traces()
+        self.assertFalse(self.result()['gates']['physical_trace_complete'])
+
+    def test_unvisited_room_is_not_hidden_by_local_completion(self):
+        self.layout['rooms'].append({'code':'B', 'bounds':[5,6,5,6]})
+        self.assertFalse(self.result()['gates']['all_layout_room_interiors_visited'])
+
+    def test_source_change_invalidates_pin(self):
+        self.put('runtime.txt', 'changed source', raw=True)
+        self.assertFalse(self.result()['gates']['source_unchanged'])
+
+    def test_handoff_event_cannot_substitute_for_a_physical_stop(self):
+        self.truth[3]['true_pose']['theta_rad'] = .2
+        self.traces()
+        self.assertFalse(self.result()['gates']['stopped_map_handoff'])
+
+    def test_incorrect_room_label_cannot_pass_navigation_success(self):
+        self.robot[1]['room'] = 'B'
+        self.traces()
+        self.assertFalse(self.result()['gates']['all_marked_interiors_correctly_labelled'])
+
+    def test_camera_transition_delay_is_reported_with_bounded_grace(self):
+        self.robot[0]['room']=None
+        self.traces()
+        result=self.result()
+        self.assertTrue(result['accepted'])
+        self.assertEqual(result['missing_interior_labels'],{'A':1})
+
+    def test_persistent_unidentified_room_fails_after_transition_grace(self):
+        self.robot[1]['room']=None
+        self.traces()
+        self.assertFalse(self.result()['gates']['all_marked_interiors_correctly_labelled'])
+
+    def test_nested_quarantine_room_is_not_permanently_ambiguous(self):
+        rooms=[{'code':'W05','bounds':[-4,4,-4,4]}, {'code':'SEC','bounds':[-1,1,-1,1]}]
+        self.assertEqual(expected_room(rooms,0.,0.),('SEC',False))
+        self.assertEqual(expected_room(rooms,1.2,0.),(None,True))
+
+    def test_invalid_temperature_repeats(self):
+        self.mission['samples'][0]['readings_c'] = [20,20,float('nan')]
+        self.put('logs/inspection_1.json', self.mission)
+        self.assertFalse(self.result()['gates']['valid_three_readings'])
+
+    def test_runner_preserves_real_factory_and_selected_phase_budgets(self):
+        destination = self.root / 'isolated'
+        prepare(destination)
+        original = (ROOT / 'worlds/pharmaceutical_plant_autonomous.wbt').read_text(encoding='utf-8')
+        generated = (destination / 'worlds/experiment.wbt').read_text(encoding='utf-8')
+        self.assertTrue(generated.startswith(original))
+        ast.parse((destination / 'controllers/experiment_observer/experiment_observer.py').read_text())
+        for name in ('inspection_factory.json', 'temperature_field.json', 'noise.json'):
+            self.assertEqual((destination / 'config' / name).read_bytes(),
+                             (ROOT / 'config' / name).read_bytes())
+        with self.assertRaises(FileExistsError):
+            prepare(destination)
+
+    def test_observer_reads_only_complete_error_events(self):
+        destination = self.root / 'observer-project'
+        prepare(destination)
+        tree = ast.parse((destination / 'controllers/experiment_observer/experiment_observer.py').read_text())
+        helper = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'controller_fault')
+        namespace = {'root':destination, 'json':json, 'recording':None}
+        exec(compile(ast.Module(body=[helper], type_ignores=[]), '<observer-helper>', 'exec'), namespace)
+        fault = namespace['controller_fault']
+        self.assertFalse(fault())
+        (destination / 'logs').mkdir()
+        path = destination / 'logs/robot_data_test.jsonl'
+        path.write_text('{"type": "integration_error", "action":"freeze"}', encoding='utf-8')
+        try:
+            self.assertFalse(fault())
+            with path.open('a', encoding='utf-8') as handle: handle.write('\n')
+            self.assertTrue(fault())
+            self.assertEqual(json.loads((destination / 'observer_failure.json').read_text())['action'], 'freeze')
+        finally:
+            if namespace['recording'] is not None: namespace['recording'].close()
+
+    def test_archived_truth_labels_and_full_recording_recompute_the_same_verdict(self):
+        (self.root/'config').mkdir()
+        for name in ('inspection_factory.json','temperature_field.json','noise.json'):
+            shutil.copyfile(ROOT/'config'/name,self.root/'config'/name)
+        destination=self.root/'sealed'
+        archive(self.root,destination,retain_full=True)
+        self.assertTrue(verify_archive(destination)['full_controller_recording_retained'])
+        self.assertTrue(audit(destination,self.layout,self.markers)['accepted'])
+        target=next((destination/'full-controller').glob('*.gz'))
+        with target.open('ab') as handle:handle.write(b'corrupted')
+        with self.assertRaises(AssertionError):verify_archive(destination)
+
+    def test_audit_verdict_is_json_serializable(self):
+        verdict=audit(self.root,self.layout,self.markers)
+        restored=json.loads(json.dumps(verdict))
+        self.assertTrue(restored['accepted'])
+        self.assertTrue(all(type(value) is bool for value in restored['gates'].values()))
+
+
+if __name__ == '__main__':
+    unittest.main()
