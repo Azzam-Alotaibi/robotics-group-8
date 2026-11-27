@@ -82,3 +82,31 @@ and mission completion remain unverified by this offline report.
 Before merging, compare shared files with the current main branch, especially
 `robot_interface.py`, `pose_pipeline.py` and `inspection.py`. This report covers
 the local source hashes saved with it, not later teammate commits.
+
+
+## Compatibility review, 27 November 2026
+
+Compared the new localisation-branch and main ZIP snapshots. The branch contains
+all prepared localisation Python changes. Main adds bounded pose correction,
+planned-turn handling and refuge recovery. The combined source retains those
+changes along with localisation health, uncertainty and stopping.
+
+Inspection now pauses when the pose-correction guard is withholding or rejecting
+a pose. Those updates cannot build a stable resume streak. Resuming resets the
+new encoder/refuge stall timers so time spent paused does not trigger a stale
+navigation recovery. Mapping and the correction guard's bounds remain unchanged.
+
+The combined source passed 83 localisation/shared-pipeline tests (one camera
+check skipped) and 52 further navigation/compatibility tests. The autonomy test
+module could not import because OpenCV is missing. This is not a full autonomy
+pass or a fresh Webots test. See combined.json and navigation-combined.json in
+results/localisation/validation. Earlier reports describe earlier source hashes.
+
+Run the new interaction tests with:
+
+```powershell
+python scripts/test_localisation_combined.py
+```
+
+The repository-root localisation.md is an older accidental duplicate. Keep the
+current documentation in docs/localisation.md and remove only the root copy.

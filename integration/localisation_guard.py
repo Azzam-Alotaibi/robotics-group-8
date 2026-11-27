@@ -26,6 +26,9 @@ class LocalisationGuard:
             return ['localisation_unavailable']
         health = report.get('localisation_health', {})
         reasons = []
+        correction = report.get('correction_guard')
+        if correction is not None and correction.get('status') != 'accepted':
+            reasons.append('pose_correction_unavailable')
         if health.get('state') != 'tracking':
             reasons.extend(health.get('reasons') or ['awaiting_correction'])
         uncertainty = report.get('localisation_uncertainty') or {}

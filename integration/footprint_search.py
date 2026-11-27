@@ -47,6 +47,32 @@ def known_footprint(grid,center,yaw,escape_limits=None):
                for (x,y),depth in blocked.items())
 
 
+def compact_route(trail,pose,increment):
+    """Store the signed planned extent of each compressed in-place turn."""
+    c0,s0=math.cos(pose[2]),math.sin(pose[2])
+    route=[];kinds=[];previous=(0.,0.,0);turn_extent=0.
+    for xx,yy,hh,velocity in trail:
+        kind=('turn' if math.dist((xx,yy),previous[:2])<1e-8 else
+              'reverse' if velocity<0 else 'arc' if hh!=previous[2] else 'forward')
+        point=(pose[0]+c0*xx-s0*yy,pose[1]+s0*xx+c0*yy,pose[2]+hh*increment,velocity,kind)
+        turn_step=math.atan2(math.sin((hh-previous[2])*increment),
+                             math.cos((hh-previous[2])*increment)) if kind=='turn' else 0.
+        previous=(xx,yy,hh)
+        if (route and kind==kinds[-1]=='turn' and math.dist(route[-1][:2],point[:2])<1e-8
+                and turn_extent*turn_step>0):
+            turn_extent+=turn_step
+            route[-1]=(*point,turn_extent)
+        elif route and kind==kinds[-1]=='forward' and abs(math.atan2(math.sin(route[-1][2]-point[2]),
+                                           math.cos(route[-1][2]-point[2])))<1e-6:
+            route[-1]=point
+            turn_extent=0.
+        else:
+            route.append((*point,turn_step) if kind=='turn' else point)
+            kinds.append(kind)
+            turn_extent=turn_step
+    return route
+
+
 def passage_command(grid, pose, ranges, angles, target, speed, return_path=False, angular_speed=.5,
                     allow_reverse=False,search_budget=12000):
     points=np.array([(r*math.cos(a),r*math.sin(a)) for r,a in zip(ranges,angles)
@@ -95,8 +121,10 @@ def passage_command(grid, pose, ranges, angles, target, speed, return_path=False
         distance=body_distances(c*dx+s*dy,-s*dx+c*dy)
         if np.any(distance<limits-1e-9):return False
         center=np.array([pose[0]+c0*x-s0*y,pose[1]+s0*x+c0*y])
-        if not known_footprint(grid,center,pose[2]+yaw) and math.hypot(x,y)>.6:return False
-        return known_footprint(grid,center,pose[2]+yaw,map_limits)
+        # Outside the existing 0.6 m escape region, require strict free space.
+        # A single query is equivalent to strict AND escaped checks there.
+        limits_here=map_limits if math.hypot(x,y)<=.6 else None
+        return known_footprint(grid,center,pose[2]+yaw,limits_here)
     def key(x,y,h):return round(x/.05),round(y/.05),h
     start=(0.,0.,0)
     if not valid(*start):return None
@@ -110,19 +138,7 @@ def passage_command(grid, pose, ranges, angles, target, speed, return_path=False
         if math.hypot(goal[0]-x,goal[1]-y)<goal_tolerance:
             if first is None:return None
             if return_path:
-                route=[];kinds=[];previous=(0.,0.,0)
-                for xx,yy,hh,velocity in trail:
-                    kind=('turn' if math.dist((xx,yy),previous[:2])<1e-8 else
-                          'reverse' if velocity<0 else 'arc' if hh!=previous[2] else 'forward')
-                    point=(pose[0]+c0*xx-s0*yy,pose[1]+s0*xx+c0*yy,pose[2]+hh*increment,velocity,kind)
-                    previous=(xx,yy,hh)
-                    if route and kind==kinds[-1]=='turn' and math.dist(route[-1][:2],point[:2])<1e-8:
-                        route[-1]=point
-                    elif route and kind==kinds[-1]=='forward' and abs(math.atan2(math.sin(route[-1][2]-point[2]),
-                                                       math.cos(route[-1][2]-point[2])))<1e-6:
-                        route[-1]=point
-                    else:route.append(point);kinds.append(kind)
-                return route
+                return compact_route(trail,pose,increment)
             checked=guard_motion(ranges,angles,*first,clearance_fn=pioneer_clearance)
             return first if checked[:2]==first else None
         yaw=h*increment
@@ -160,6 +176,7 @@ class FootprintPassage:
         self.tracking_pose=None
         self.escape_origin=None
         self.map_limits={}
+        self.turn_direction=None
 
     def reset(self):
         self.path=[]
@@ -169,6 +186,7 @@ class FootprintPassage:
         self.tracking_pose=None
         self.escape_origin=None
         self.map_limits={}
+        self.turn_direction=None
 
     def clearance_turn(self,grid,pose,ranges,angles,angular_speed):
         """Make a bounded observed improvement when no complete pose route exists."""
@@ -192,9 +210,22 @@ class FootprintPassage:
             if improved>.001:choices.append((improved,w))
         return (0.,max(choices)[1]) if choices else None
 
+    def safe_command(self,grid,pose,ranges,angles,v,w):
+        """Use the unchanged live guard and ten full-body map samples."""
+        if guard_motion(ranges,angles,v,w,clearance_fn=pioneer_clearance)[:2]!=(v,w):
+            return False
+        x,y,yaw=pose
+        for _ in range(10):
+            x+=v*math.cos(yaw+w*.025)*.05
+            y+=v*math.sin(yaw+w*.025)*.05;yaw+=w*.05
+            limits_here=(self.map_limits if math.dist((x,y),self.anchor_pose[:2])<=.6 else None)
+            if not known_footprint(grid,(x,y),yaw,limits_here):return False
+        return True
+
     def update(self,grid,pose,ranges,angles,target,speed,angular_speed=.5,odometry=None,
-               allow_reverse=False,allow_clearance_turn=True):
+               allow_reverse=False,allow_clearance_turn=True,allow_planned_turn=False):
         if not self.path:
+            self.turn_direction=None
             self.map_limits=map_escape_limits(grid,pose[:2],pose[2])
             self.target=tuple(target)
             self.path=passage_command(grid,pose,ranges,angles,target,speed,True,angular_speed,
@@ -226,7 +257,13 @@ class FootprintPassage:
                    if distance>tolerance else point[2])-pose[2]
             angle=math.atan2(math.sin(angle),math.cos(angle))
             if distance<=tolerance and abs(angle)<.06:
-                self.path.pop(0);continue
+                self.path.pop(0)
+                self.turn_direction=None
+                continue
+            turning=distance<=tolerance and len(point)>5 and point[4]=='turn'
+            if not turning:self.turn_direction=None
+            if turning and self.turn_direction is not None and angle*self.turn_direction<0:
+                angle+=self.turn_direction*2*math.pi
             v=min(speed,.16,.8*distance) if distance>tolerance and abs(angle)<.15 else 0.
             if curved and distance>tolerance and abs(angle)<.15:
                 v=min(speed,.12,max(.05,1.5*distance))
@@ -235,16 +272,19 @@ class FootprintPassage:
             w=max(-limit,min(limit,angle*1.5))
             if curved and v>0:
                 w=max(-limit,min(limit,2*v*math.sin(angle)/distance))
-            if guard_motion(ranges,angles,v,w,clearance_fn=pioneer_clearance)[:2]!=(v,w):
-                self.path=[];return None
-            # Check the body in known map space over the next command interval.
-            x,y,yaw=pose
-            for _ in range(10):
-                x+=v*math.cos(yaw+w*.025)*.05
-                y+=v*math.sin(yaw+w*.025)*.05;yaw+=w*.05
-                strict=known_footprint(grid,(x,y),yaw)
-                if (not strict and math.dist((x,y),self.anchor_pose[:2])>.6 or
-                        not known_footprint(grid,(x,y),yaw,self.map_limits)):
-                    self.path=[];return None
+            if not self.safe_command(grid,pose,ranges,angles,v,w):
+                # A merged >pi turn can make shortest-angle tracking choose
+                # the opposite direction to the validated lattice route.
+                # Retain existing safe shortcuts; use the planned direction
+                # only after refusal, with exactly the same live/map checks.
+                if (allow_planned_turn and turning and self.turn_direction is None and abs(point[5])>math.pi
+                        and angle*point[5]<0):
+                    alternate=math.copysign(limit,point[5])
+                    if self.safe_command(grid,pose,ranges,angles,0.,alternate):
+                        self.turn_direction=math.copysign(1.,point[5])
+                        return 0.,alternate
+                self.path=[]
+                self.turn_direction=None
+                return None
             return v,w
         return None
