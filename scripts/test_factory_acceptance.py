@@ -51,6 +51,14 @@ class FactoryAuditTests(unittest.TestCase):
     def test_complete_observed_control(self):
         self.assertTrue(self.result()['accepted'])
 
+    def test_unconfirmed_cleanup_cannot_seal_a_possibly_live_recording(self):
+        for status in ('starting','cleanup_failed','unrecognised','interrupted_unknown'):
+            with self.subTest(status=status):
+                self.put('launcher_outcome.json',{'status':status})
+                destination=self.root/f'sealed_{status}'
+                with self.assertRaises(ValueError):archive(self.root,destination)
+                self.assertFalse(destination.exists())
+
     def test_missing_recordings_remain_failed_unknown_and_archivable(self):
         (self.root/'config').mkdir()
         for name in ('inspection_factory.json','temperature_field.json','noise.json'):

@@ -46,6 +46,11 @@ def archive(source,destination,retain_full=False):
     source=source.resolve();destination=destination.resolve()
     launch=source/'launcher_outcome.json'
     if not launch.exists():raise ValueError('Refuse to seal a still-running attempt')
+    status=json.loads(launch.read_text())['status']
+    if status not in ('exited','wall_timeout','spawn_error','interrupted','interrupted_unknown'):
+        raise ValueError('Refuse to seal a possibly live or unknown launcher state')
+    if status=='interrupted_unknown' and not (source/'interruption.json').exists():
+        raise ValueError('Unexpected process loss requires an explicit interruption record')
     manifest=json.loads((source/'source-manifest.json').read_text())
     for name,value in manifest.items():
         if Path(name).is_absolute() or '..' in Path(name).parts:raise ValueError('Invalid manifest path')
