@@ -9,6 +9,7 @@ from localisation import GridMap, GridMarkov, relative_motion
 from slam import LidarModel, Slam
 from slam.geometry import between, compose
 from slam.io import save_run
+from integration.localisation_health import LocalisationHealth
 
 
 class PosePipeline:
@@ -46,6 +47,7 @@ class PosePipeline:
         self.correction_holds = 0
         self.correction_status = 'unconstrained'
 
+        self.localisation_health = LocalisationHealth(**self.config.get('localisation_health', {}))
 
     def update(self, ranges, odometry, now, force=False,safety_ranges=None):
         """Call every simulation step with observed ranges and encoder odometry."""
@@ -67,6 +69,7 @@ class PosePipeline:
             if self.slam.keyframes:
                 self.pose = compose(self.slam.graph.poses[-1], between(self.slam.keyframes[-1].odometry, odometry))
         else:
+            self.localisation_health.advance(odometry, now)
             motion = relative_motion(self.filter_odometry, odometry)
             # Accumulate at least a cell/bin before histogram prediction. Tiny
             # repeated fractional shifts otherwise diffuse the belief while
@@ -85,8 +88,9 @@ class PosePipeline:
                 # pending motion in the sensor extrinsic during this update,
                 # then propagate it once in the reported robot pose below.
                 sensor_pose=compose(motion,self.model.sensor_pose)
-                self.filter.correct(ranges,self.model.angles,self.model.min_range,
+                correction = self.filter.correct(ranges,self.model.angles,self.model.min_range,
                                     self.model.max_range,sensor_pose)
+                self.localisation_health.observe(correction)
                 self.last_scan_time = now
                 self.filter_estimate = self.filter.estimate()
             estimate = self.filter_estimate
@@ -137,8 +141,10 @@ class PosePipeline:
         if self.filter_estimate is not None:
             active=getattr(self.filter,'local',self.filter)
             result['localisation_update']=dict(active.last_update)
+            result['localisation_health']=self.localisation_health.describe()
             result['peak_probability']=self.filter_estimate.get('peak_probability')
             result['entropy_nats']=self.filter_estimate.get('entropy_nats')
+            result['localisation_uncertainty']=self.filter_estimate.get('uncertainty')
         result['correction_guard'] = {'status':self.correction_status, 'held_steps':self.correction_holds}
         return result
 
@@ -180,6 +186,11 @@ class PosePipeline:
         self.frozen_directory = Path(destination)
         self.pose = final_pose
         self.mode = 'localising'
+        self.correction_hold_since = None
+        self.correction_hold_distance = 0.
+        self.correction_holds = 0
+        self.correction_status = 'unconstrained'
+        self.localisation_health = LocalisationHealth(**self.config.get('localisation_health', {}))
         self.last_scan_time = -math.inf
         return handoff
 
@@ -201,9 +212,15 @@ class PosePipeline:
             candidate = GridMarkov(grid,**self.config.get('filter',{}))
         candidate.initialise(handoff['pose'],**handoff['initial_uncertainty'])
         self.filter, self.mode = candidate,'localising'
+        self.correction_hold_since = None
+        self.correction_hold_distance = 0.
+        self.correction_holds = 0
+        self.correction_status = 'unconstrained'
         self.navigation_map = navigation_map
         self.filter_estimate = candidate.estimate()
         self.filter_odometry = np.zeros(3)
         self.last_odometry = np.zeros(3)
         self.pose = np.array(handoff['pose'])
         self.frozen_directory = directory
+        self.localisation_health = LocalisationHealth(**self.config.get('localisation_health', {}))
+        self.last_scan_time = -math.inf

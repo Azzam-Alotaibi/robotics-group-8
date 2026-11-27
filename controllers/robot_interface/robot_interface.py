@@ -15,6 +15,7 @@ from integration.robot_geometry import pioneer_clearance
 from integration.rear_clearance import rear_clear
 from integration.proximity import sonar_observations
 from integration.recovery import ClearanceRecovery
+from integration.localisation_guard import LocalisationGuard
 from integration.safety_scan import SAFETY_MOUNT,body_observations
 
 parser = argparse.ArgumentParser()
@@ -203,9 +204,11 @@ ray_count = lidar.getHorizontalResolution()
 ray_angles = [lidar.getFov() / 2 - (i + .5) * lidar.getFov() / ray_count for i in range(ray_count)]
 safety_angles=([safety_lidar.getFov()/2-(i+.5)*safety_lidar.getFov()/safety_lidar.getHorizontalResolution()
                 for i in range(safety_lidar.getHorizontalResolution())] if safety_lidar is not None else [])
+localisation_guard = LocalisationGuard()
 if args.slam:
     from integration.pose_pipeline import PosePipeline
     settings = json.loads((ROOT / args.inspection_config).read_text(encoding='utf-8'))
+    localisation_guard = LocalisationGuard(**settings.get('localisation_guard', {}))
     if settings.get('require_safety_lidar',False) and safety_lidar is None:
         raise RuntimeError('This configuration requires the low safety lidar; update the robot world')
     pose_pipeline = PosePipeline(metadata, settings)
@@ -234,6 +237,8 @@ def save_mission(now):
     if mission is not None and not mission_saved:
         path = log_dir / f'inspection_{run_id}_{int(now*1000)}.json'
         record = mission.summary(now)
+        if hasattr(mission, 'localisation_recovery'):
+            record['localisation_recovery'] = dict(mission.localisation_recovery)
         record['pose_source'] = 'GridMarkov_plus_unconsumed_encoder_motion'
         record['map_directory'] = str(pose_pipeline.frozen_directory)
         record['room'] = perception.room if perception is not None else None
@@ -384,7 +389,7 @@ try:
             manual_override = bool(pressed & {ord('W'), ord('S'), ord('A'), ord('D'), ord(' '), ord('M'), ord('H')})
             if pressed & {ord('M'), ord('H')}:
                 v, omega = 0.0, 0.0
-            if mission is not None and mission.state in ('inspecting','returning') and manual_override:
+            if mission is not None and mission.state in ('inspecting','returning','paused_localisation') and manual_override:
                 mission.cancel()
                 save_mission(now)
             if explorer is not None and manual_override:
@@ -407,7 +412,7 @@ try:
                                          **explorer.summary(now)})
                     if args.auto and explorer.state == 'complete':
                         pending_action = ('freeze',now)
-            if mission_keys - mission_key_down and (mission is None or mission.state in ('complete','cancelled','incomplete')):
+            if mission_keys - mission_key_down and (mission is None or mission.state in ('complete','cancelled','incomplete','paused_localisation')):
                 if pose_pipeline is None or pose_pipeline.mode != 'localising':
                     print('INSPECTION refused: first freeze a learned map using H.', flush=True)
                     write_json(log_file, {'type':'inspection_refused','simulation_time_s':now,
@@ -416,7 +421,11 @@ try:
                     from integration.inspection import InspectionMission
                     strategy = 'adaptive' if ord('B') in mission_keys else 'uniform'
                     entrance_diagnostics=None
+                    previous_mission = mission
                     try:
+                        health_reasons = localisation_guard.reasons(pose_pipeline.describe())
+                        if health_reasons:
+                            raise ValueError('Localisation not ready: ' + ', '.join(health_reasons))
                         mission = InspectionMission(pose_pipeline.navigation_map, pose_pipeline.pose, strategy,
                                                     **settings.get('inspection', {}))
                         mission_saved = False
@@ -433,16 +442,36 @@ try:
                         write_json(log_file, {'type':'inspection_started','simulation_time_s':now,
                                              'strategy':strategy,'candidates':len(mission.candidates)})
                     except ValueError as error:
-                        mission = None
+                        mission = previous_mission if previous_mission is not None and previous_mission.state == 'paused_localisation' else None
                         print(f'INSPECTION refused: {error}', flush=True)
                         write_json(log_file, {'type':'inspection_refused','simulation_time_s':now,
                                              'reason':str(error),'diagnostics':entrance_diagnostics})
             mission_key_down = mission_keys
-            if mission is not None and mission.state in ('inspecting','returning') and not manual_override:
+            if mission is not None and mission.state in ('inspecting','returning','paused_localisation') and not manual_override:
                 measured_temperature = temperature_c if now-temperature_received_time <= .5 else None
                 samples_before = len(mission.samples)
-                v, omega = mission.update(pose_pipeline.pose, drive_ranges, drive_angles, measured_temperature, now,
+                previous_mission_state = mission.state
+                previous_recovery_state = getattr(mission, 'localisation_recovery', {}).get('state')
+                v, omega = localisation_guard.step(mission, pose_pipeline.describe(),
+                                          pose_pipeline.pose, drive_ranges, drive_angles, measured_temperature, now, recovery_time_s=now,
                                           odometry=(x,y,theta),allow_reverse=reverse_permitted)
+                if mission.state == 'paused_localisation' and previous_mission_state != mission.state:
+                    recovery.cancel()
+                    write_json(log_file, {'type':'localisation_paused', 'simulation_time_s':now,
+                                         'reason':mission.reason, 'pose_estimate':pose_pipeline.describe()})
+                    save_mission(now)
+                recovery_status = getattr(mission, 'localisation_recovery', None)
+                if recovery_status and recovery_status['state'] != previous_recovery_state:
+                    write_json(log_file, {'type':'localisation_recovery', 'simulation_time_s':now,
+                                         **recovery_status})
+                    if previous_recovery_state is not None:
+                        mission_saved = False
+                        if mission.state == 'paused_localisation':
+                            save_mission(now)
+                if previous_mission_state == 'paused_localisation' and mission.state in ('inspecting','returning'):
+                    mission_saved = False
+                    write_json(log_file, {'type':'localisation_resumed', 'simulation_time_s':now,
+                                         'phase':mission.state, 'recovery':recovery_status})
                 if len(mission.samples) > samples_before:
                     mission.samples[-1]['room'] = perception.room if perception is not None else None
                 if mission.state in ('complete','incomplete'):
@@ -567,6 +596,10 @@ try:
                                        and pose_pipeline.mode == 'mapping'):
                 v, omega = 0.0, 0.0
                 guard_state = 'mapping_limit' if pose_pipeline is not None and pose_pipeline.mapping_limit else 'manual_stop'
+
+            if mission is not None and mission.state == 'paused_localisation':
+                v, omega = 0.0, 0.0
+                guard_state = 'localisation_paused'
 
             left_speed = (v - omega * AXLE_LENGTH / 2.0) / WHEEL_RADIUS
             right_speed = (v + omega * AXLE_LENGTH / 2.0) / WHEEL_RADIUS

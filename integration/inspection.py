@@ -935,6 +935,38 @@ class InspectionMission:
         speed = min(self.linear_speed,math.dist(pose[:2],waypoint)*.8) if abs(error)<.25 else 0.0
         return speed,angular
 
+    def resume_after_localisation(self, now, pose):
+        """Keep completed work, discard stale routes, and collect fresh readings."""
+        phase = getattr(self, '_localisation_resume_state', None)
+        if self.state != 'paused_localisation' or phase not in ('inspecting', 'returning'):
+            return False
+        if self.started is not None and now-self.started > self.timeout:
+            self.state, self.reason = 'incomplete', 'mission_timeout'
+            return False
+        self.state, self.reason = phase, None
+        self.path, self.path_anchor = [], None
+        self.reset_passage(retry=False)
+        self.last_plan = -math.inf
+        self.readings, self.reading_positions = [], []
+        self.arrived_since = None
+        self.last_sample_time = now
+        self.last_pose = tuple(pose)
+        self.motion_progress = MotionProgress()
+        self.progress_time = self.translation_progress_time = now
+        self.encoder_progress_time = now
+        self.refuge_check_time = -math.inf
+        self.refuge_route_since = self.refuge_target = None
+        self.logical_best_distance = math.inf
+        self.logical_progress_time = now
+        self.best_distance = math.inf
+        self.blocked_since = None
+        self.guard_blocked = False
+        self.holding_cell = self.holding_started = self.hold_until = self.holding_clear_since = None
+        self.dynamic_hits.clear()
+        self.dynamic.clear()
+        self.blocked_candidates.clear()
+        return True
+
     def cancel(self):
         self.reset_passage()
         self.state,self.reason = 'cancelled','manual_override'

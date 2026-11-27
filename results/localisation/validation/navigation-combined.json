@@ -1,0 +1,22 @@
+{
+  "tests_run": 53,
+  "failures": [],
+  "errors": [
+    {
+      "module": "test_autonomy",
+      "reason": "OpenCV (cv2) is not installed; module could not import"
+    }
+  ],
+  "skipped": [],
+  "webots_run": false,
+  "passed": 52,
+  "modules": [
+    "test_localisation_combined",
+    "test_pose_correction_guard",
+    "test_refuge_recovery",
+    "test_logical_refuge",
+    "test_guarded_turn",
+    "test_autonomy",
+    "test_navigation_regressions"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "scope": "offline localisation and shared-pipeline regression checks",
+  "python": "3.11.5",
+  "tests_run": 84,
+  "passed": 83,
+  "skipped": [
+    {
+      "test": "test_integration.IntegrationTests.test_windows_marker_arguments_are_literal_forward_slash_paths",
+      "reason": "OpenCV is not installed"
+    }
+  ],
+  "failures": [],
+  "errors": [],
+  "syntax_errors": [],
+  "source_sha256": {
+    "controllers/robot_interface/robot_interface.py": "59e62caa4e6ce1008a18e0614ca06791d88b117e617d78f733e2f82703394bcb",
+    "integration/__init__.py": "bd2788e8c5a1de36e386806deb02e0e8eea3a1b4fc56a7aa597350b3987d50dc",
+    "integration/exploration.py": "88348329486bcd7a5a6cc3c2a09f1a4d883e65a82db9737008fbecd26e2c5aee",
+    "integration/footprint_search.py": "27f38f0aa7bc6781ce4b0a896eaf3e2ddd33d3a31ba2575136da667948ca6de8",
+    "integration/inspection.py": "0632df00bc0c2056a49e4b3f0b390670a1b4db6092734336b223d229111cb93e",
+    "integration/localisation_guard.py": "d6d7241ad279e8ddef72994ac2bcebc82cf71af875760a1501f846fae28df9fa",
+    "integration/localisation_health.py": "0d2d0a27110152a603ce456f6aa6becc8732bbc2608abd6e7526bcf4f33a0eb9",
+    "integration/localisation_recovery.py": "05c0991f645b50961a48de1790f321f01339cd69983d5719517271c958c88d32",
+    "integration/metrics.py": "40ff2187b35db69c8ba9f2a85930904fe9f0181e688b20611b1949e6cec3d113",
+    "integration/motion_guard.py": "ba34bc24c3eeb5ce5293d0f080d1f9cd734dd99b0da1a9047b1bceb7e7f0530f",
+    "integration/pose_pipeline.py": "6209e4ab428f5b518e415082a117ba8df752d3c8de616566f6c76c2b5256619d",
+    "integration/progress.py": "6477d2e3d8bbc798fc4e11ebc21827fc39c6df7a335435ee35b7baf532fa5dae",
+    "integration/proximity.py": "9d7d36c750275e00e231ddab46630f3903bf10d1f8a79f868aeb73e9da7304d6",
+    "integration/rear_clearance.py": "5da703766a8dde5a3fd90d6c9eea9c4e5ab4c923cd8697f9fa0419b87174354b",
+    "integration/recovery.py": "f3fca6f1eac4e061f52a270d9b9c6a182d49c42f46bdc6edfc8d3c677cf49b08",
+    "integration/robot_geometry.py": "d0b53d45b6cdfdcc7322e8de5c0c001ae4adacc61ce759e15434c9d53d23eb04",
+    "integration/safety_scan.py": "a2184938732948a324625aea48ccd4905dcac7bf2ba68bfc44568d0db5f484e8",
+    "integration/window_filter.py": "c457efe457d14cece46b91f332d4913deb2ebadca667dd5df25299bb7a1e2865",
+    "localisation/__init__.py": "ee11fc6430d7e816b9c4ad271a93c753be9617adaa41b05d9275d3a663af2663",
+    "localisation/demo.py": "ada5ebaf71b52ee1afa6caf02bfb2c3112fddb753fc0cf79c0fdbf712105099a",
+    "localisation/grid_markov.py": "d8a1a9fb428b17b79003d7e3dbf609d633d51d91fcda039ac7a1702303d47283",
+    "scripts/benchmark_localisation.py": "6496936853b92a438dcf0226c2fb00f53deb1b1dca3c3ec1b3ed7c969cdff5c5",
+    "scripts/test_integration.py": "75c7915dc3011ec01114a9e4a459a4d6315d522aee4e2a788e3cf0795376c696",
+    "scripts/test_localisation.py": "1239866dd1be477c1d527852a8477444ddb021b7d755914ea5361dacb975b573",
+    "scripts/test_localisation_benchmark.py": "86ca53a185c687efa55df93ea0ed12d2da610da7f9e97919a613bfa8db18e942",
+    "scripts/test_localisation_guard.py": "9a572fa822db1a80430d6b6ae1a1a3146339f9a548cd3dee19b8480c674dae44",
+    "scripts/test_localisation_health.py": "413ff9136a74a0a27f7dab9154ac527faa7c1452576649a5a5bb74c0ec2b2557",
+    "scripts/test_localisation_recovery.py": "57250f529e8d7fe2891e43d594daeaa269150b3c87e30732d21589eb5f298c77",
+    "scripts/test_localisation_resume.py": "ba747ea481acb44cc8783c92db50fd1f5a7621bb76df92fda0a09181364f6e7c",
+    "scripts/test_localisation_scenarios.py": "0edfc77dc520bf014b2f9fc074af1a427b4ee62347a46dc4f6eae11df49e15e7",
+    "scripts/test_localisation_tuning.py": "34590ea0be6b483ee5b932f8e9830b5c53060580e437493beebbe747a0487408",
+    "scripts/test_localisation_uncertainty.py": "f37a4d3f6a77e2b172e14bdee2d4a562ddcd73e38c1b763a634c7243e524ef20",
+    "scripts/tune_localisation.py": "922a8a9b24ed46001f709e76f21eb0e1f84084480d138d59483861c9ee17e5f8",
+    "scripts/validate_localisation.py": "31be2586d3331bf78c5bde4dc1b3701417278d9912f1779092db6a4967b5e352"
+  },
+  "webots_run": false,
+  "limits": "Does not validate live motor commands, physical stopping, factory accuracy or full mission completion."
+}
