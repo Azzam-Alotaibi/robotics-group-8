@@ -47,6 +47,30 @@ publication; it is not a pre-launch pin. Its provenance file records that timing
 and its hash. The verifier supplies these saved bounds explicitly, so later
 changes to the checkout's factory layout cannot silently change the verdict.
 
+## Offline large-map handoff diagnostic
+
+`handoff-prefix-7000/` retains an additional diagnostic using the first 7,000
+simulation seconds of the fresh run: 54,680 controller samples and 8,163
+keyframes. Replaying those sensors with the frozen candidate reproduced every
+logged online pose exactly. Freezing the derived map and initialising inspection
+succeeded; 1,174 candidates were generated and a known-free entrance route existed
+(322 route cells in this check). No pose relocation or map clearing was used.
+
+This was an offline prefix, not the robot's actual stopped handoff, completed
+exploration, sampling or physical return. The derived maps, graph, configuration,
+original replay script and result are retained with an after-diagnostic inventory.
+The provenance identifies the exact raw sensor prefix by byte count and SHA-256;
+the raw stream remains with the ongoing physical run and is not included here.
+The historical replay script records the original local workspace arrangement.
+To recheck only the saved map's planner result from this checkout, run:
+
+```text
+python scripts/verify_factory_handoff_prefix.py
+```
+
+That command checks the retained artifact hashes, candidate count and entrance
+path. It does not rerun the full sensor replay or certify physical completion.
+
 ## Recompute on Windows or macOS
 
 From the checkout root, using Python with `requirements.txt` installed:
