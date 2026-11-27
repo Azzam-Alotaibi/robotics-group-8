@@ -10,6 +10,12 @@ contain six independently accepted compact policy runs and nine separate earlier
 factory attempts/camera probes. They remain separate from the pending continuous
 whole-factory verdict and can be rechecked offline on Windows or macOS.
 
+The [map-ray cache qualification](validation/2026-11-27-map-ray-cache/README.md)
+adds exact-map offline comparisons and six separately accepted compact policies
+for an opt-in computation cache. Its candidate source is retained with the
+evidence. A fresh cached full-factory attempt has its own unchanged completion
+gates; compact regression and map-only timings do not establish factory success.
+
 ## Reproduce one continuous attempt
 
 Use the Python interpreter with `requirements.txt` installed. From the checkout
