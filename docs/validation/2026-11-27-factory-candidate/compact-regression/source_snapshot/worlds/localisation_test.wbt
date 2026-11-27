@@ -1,0 +1,64 @@
+#VRML_SIM R2025a utf8
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3dx.proto"
+WorldInfo { basicTimeStep 32 }
+Viewpoint { orientation 0 0 1 0 position 3 2.5 12 }
+Background { skyColor [0.3 0.35 0.4] }
+DirectionalLight { direction -0.2 -0.3 -1 intensity 1 }
+Solid {
+  translation 3 2.5 -0.05
+  children [ Shape { appearance PBRAppearance { baseColor 0.65 0.65 0.65 roughness 1 metalness 0 } geometry Box { size 7 6 0.1 } } ]
+  boundingObject Box { size 7 6 0.1 }
+}
+Solid {
+  name "test_obstacle_0"
+  translation -0.1 2.5 0.5
+  children [ Shape { appearance PBRAppearance { baseColor 0.3 0.5 0.7 roughness 1 metalness 0 } geometry Box { size 0.2 5.4 1 } } ]
+  boundingObject Box { size 0.2 5.4 1 }
+}
+Solid {
+  name "test_obstacle_1"
+  translation 6.1 2.5 0.5
+  children [ Shape { appearance PBRAppearance { baseColor 0.3 0.5 0.7 roughness 1 metalness 0 } geometry Box { size 0.20000000000000018 5.4 1 } } ]
+  boundingObject Box { size 0.20000000000000018 5.4 1 }
+}
+Solid {
+  name "test_obstacle_2"
+  translation 3.0 -0.1 0.5
+  children [ Shape { appearance PBRAppearance { baseColor 0.3 0.5 0.7 roughness 1 metalness 0 } geometry Box { size 6.0 0.2 1 } } ]
+  boundingObject Box { size 6.0 0.2 1 }
+}
+Solid {
+  name "test_obstacle_3"
+  translation 3.0 5.1 0.5
+  children [ Shape { appearance PBRAppearance { baseColor 0.3 0.5 0.7 roughness 1 metalness 0 } geometry Box { size 6.0 0.20000000000000018 1 } } ]
+  boundingObject Box { size 6.0 0.20000000000000018 1 }
+}
+Solid {
+  name "test_obstacle_4"
+  translation 4.1 2.3 0.5
+  children [ Shape { appearance PBRAppearance { baseColor 0.3 0.5 0.7 roughness 1 metalness 0 } geometry Box { size 0.6000000000000005 0.9999999999999998 1 } } ]
+  boundingObject Box { size 0.6000000000000005 0.9999999999999998 1 }
+}
+Solid {
+  name "test_obstacle_5"
+  translation 1.9000000000000001 4.1 0.5
+  children [ Shape { appearance PBRAppearance { baseColor 0.3 0.5 0.7 roughness 1 metalness 0 } geometry Box { size 0.6000000000000001 0.6000000000000005 1 } } ]
+  boundingObject Box { size 0.6000000000000001 0.6000000000000005 1 }
+}
+DEF LOCALISATION_TEST_ROBOT Pioneer3dx {
+  translation 1.1 1.1 0.0975
+  rotation 0 0 1 0
+  controller "grid_localisation"
+  controllerArgs [ "config/localisation_demo.json" ]
+  extensionSlot [
+    Lidar { name "lidar" translation 0 0 0.3 horizontalResolution 667 fieldOfView 4.18879 numberOfLayers 1 minRange 0.06 maxRange 4.096 }
+    Camera { name "camera" translation 0.15 0 0.25 width 640 height 480 fieldOfView 1.0472 }
+    Emitter { name "localisation telemetry" channel 17 }
+  ]
+}
+Robot {
+  name "test evaluator"
+  supervisor TRUE
+  controller "localisation_evaluator"
+  children [ Receiver { name "telemetry receiver" channel 17 } ]
+}

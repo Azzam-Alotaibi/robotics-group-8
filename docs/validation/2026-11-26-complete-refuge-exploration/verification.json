@@ -1,0 +1,53 @@
+{
+  "scope": "Windows Webots R2025a; retained compact-layout checkpoints; not native Mac or whole-factory validation",
+  "variant": "complete_refuge",
+  "selected_for_main": false,
+  "runtime_matches_current": false,
+  "planned_total": 1,
+  "accepted_total": 1,
+  "repaired_original_failures": 1,
+  "dynamic_regressions": 0,
+  "all_accepted": true,
+  "dynamic_runs": [
+    {
+      "case": "layout_0_seed_3",
+      "strategy": "uniform",
+      "accepted": true,
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.1545910865387627,
+      "mandatory": 8,
+      "visited": 8,
+      "missing_mandatory": [],
+      "actor": {
+        "distance_m": 36.40252160972077,
+        "x_span_m": 2.005996519118218,
+        "commanded_motion_s": 253.18400000000008,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.5353312493463454,
+        "yield_steps": 3993,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "failure_checks": [],
+      "physical_phase_distance_m": 26.601944173914195,
+      "state": "complete",
+      "reason": null,
+      "abandoned": [],
+      "elapsed_s": 376.83200000000005,
+      "estimated_distance_m": 41.635928557638564,
+      "role": "exploratory_only",
+      "baseline_state": "incomplete",
+      "baseline_accepted": false,
+      "baseline_final_distance_m": 1.3810838929591522,
+      "baseline_elapsed_s": 398.36800000000005,
+      "correction_guard": {
+        "status": "accepted",
+        "held_steps": 157
+      },
+      "proactive_backoffs": 1,
+      "body_refuge_releases": 0
+    }
+  ],
+  "static_checkpoints": []
+}

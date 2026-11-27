@@ -1,0 +1,68 @@
+{
+  "scope": "Failed unchanged-source repeat and recorded-input prototype investigation; not a deployed fix",
+  "baseline_runtime_matches_current": true,
+  "retained_physical_outcomes": [
+    {
+      "case": "layout_2_seed_2",
+      "strategy": "adaptive",
+      "accepted": false,
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 1.185490355347834,
+      "mandatory": null,
+      "visited": null,
+      "missing_mandatory": null,
+      "actor": {
+        "distance_m": 43.78685840538453,
+        "x_span_m": 2.0060172169105854,
+        "commanded_motion_s": 304.4479999999985,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.4938340995436167,
+        "yield_steps": 19246,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "failure_checks": [
+        "missing_inspection_result"
+      ],
+      "physical_phase_distance_m": 46.382103302149396,
+      "state": "no_result",
+      "reason": "wall_timeout"
+    },
+    {
+      "case": "layout_1_seed_3",
+      "strategy": "adaptive",
+      "accepted": true,
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.04162529624167364,
+      "mandatory": 8,
+      "visited": 8,
+      "missing_mandatory": [],
+      "actor": {
+        "distance_m": 40.42166470622328,
+        "x_span_m": 2.0091539253256414,
+        "commanded_motion_s": 281.1520000000001,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.4869870534426657,
+        "yield_steps": 9358,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "failure_checks": [],
+      "physical_phase_distance_m": 33.97889823431811,
+      "state": "complete",
+      "reason": null,
+      "abandoned": [],
+      "elapsed_s": 577.376,
+      "estimated_distance_m": 55.143580600686114
+    }
+  ],
+  "accepted_physical_trials": 1,
+  "physical_trials": 2,
+  "candidate_selected_for_main": false,
+  "candidate_physical_results": "pending",
+  "candidate_component_tests": 135,
+  "combined_candidate_component_tests": 135,
+  "note": "Audit success reproduces this mixed-outcome report; it is not a deployment or all-missions-pass gate."
+}

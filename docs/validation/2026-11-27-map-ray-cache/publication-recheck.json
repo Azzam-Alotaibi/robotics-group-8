@@ -1,0 +1,17 @@
+{
+  "captured_after_command_utc": "2026-11-27T18:02:23.382518+00:00",
+  "command": "python -B scripts/verify_map_cache_qualification.py",
+  "accepted_compact_policies": 6,
+  "maximum_true_return_error_m": 0.1458884393321578,
+  "all_map_values_identical": true,
+  "keyframes": 8163,
+  "coordinate_array_bytes": 85994944,
+  "observed_map_build_seconds": {
+    "original": 9.973256699973717,
+    "cold_cache": 13.705897100036964,
+    "warm_cache_1": 1.7206068000523373,
+    "warm_cache_2": 1.7035685000009835
+  },
+  "inventory_unchanged_by_read_only_verification": true,
+  "scope": "Observed command output under concurrent simulation load; map-only timing, not an end-to-end speed claim"
+}

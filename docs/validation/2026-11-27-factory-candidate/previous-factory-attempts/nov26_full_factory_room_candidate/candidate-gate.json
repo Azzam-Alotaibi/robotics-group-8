@@ -1,0 +1,97 @@
+{
+  "passed": true,
+  "total": 150,
+  "tests": [
+    {
+      "test": "test_autonomy.py",
+      "passed": 70
+    },
+    {
+      "test": "test_navigation_regressions.py",
+      "passed": 19
+    },
+    {
+      "test": "test_integration.py",
+      "passed": 13
+    },
+    {
+      "test": "test_localisation.py",
+      "passed": 10
+    },
+    {
+      "test": "test_pose_correction_guard.py",
+      "passed": 7
+    },
+    {
+      "test": "test_refuge_recovery.py",
+      "passed": 7
+    },
+    {
+      "test": "test_guarded_turn.py",
+      "passed": 9
+    },
+    {
+      "test": "test_logical_refuge.py",
+      "passed": 7
+    },
+    {
+      "test": "test_room_observation.py",
+      "passed": 8
+    }
+  ],
+  "runtime": {
+    "controllers/environment_supervisor/environment_supervisor.py": "935016341914f1ff690f7f4108b289e9f3127b9248cdf27babffccd6a5335d7d",
+    "controllers/robot_interface/robot_interface.py": "fb3eb777ce7bbfb544309fb251164f62af1c15e61b1c6662cded997da031d092",
+    "integration/__init__.py": "bd2788e8c5a1de36e386806deb02e0e8eea3a1b4fc56a7aa597350b3987d50dc",
+    "integration/exploration.py": "bbb46e3f37f5880bed904173eb948196648c88b1782250d392c4cd12392811bb",
+    "integration/footprint_search.py": "27f38f0aa7bc6781ce4b0a896eaf3e2ddd33d3a31ba2575136da667948ca6de8",
+    "integration/inspection.py": "12bafe61013557505463aa8c3f7d4bd6d344ee87c5b6936ef0f6b8109ed74694",
+    "integration/metrics.py": "40ff2187b35db69c8ba9f2a85930904fe9f0181e688b20611b1949e6cec3d113",
+    "integration/motion_guard.py": "ba34bc24c3eeb5ce5293d0f080d1f9cd734dd99b0da1a9047b1bceb7e7f0530f",
+    "integration/pose_pipeline.py": "efff0ea750fe8a2fbe35cf3c3a2aed1fd34f44faab654cc5d5f72331c658ddc0",
+    "integration/progress.py": "6477d2e3d8bbc798fc4e11ebc21827fc39c6df7a335435ee35b7baf532fa5dae",
+    "integration/proximity.py": "9d7d36c750275e00e231ddab46630f3903bf10d1f8a79f868aeb73e9da7304d6",
+    "integration/rear_clearance.py": "5da703766a8dde5a3fd90d6c9eea9c4e5ab4c923cd8697f9fa0419b87174354b",
+    "integration/recovery.py": "f3fca6f1eac4e061f52a270d9b9c6a182d49c42f46bdc6edfc8d3c677cf49b08",
+    "integration/robot_geometry.py": "d0b53d45b6cdfdcc7322e8de5c0c001ae4adacc61ce759e15434c9d53d23eb04",
+    "integration/safety_scan.py": "a2184938732948a324625aea48ccd4905dcac7bf2ba68bfc44568d0db5f484e8",
+    "integration/window_filter.py": "c457efe457d14cece46b91f332d4913deb2ebadca667dd5df25299bb7a1e2865",
+    "localisation/__init__.py": "ee11fc6430d7e816b9c4ad271a93c753be9617adaa41b05d9275d3a663af2663",
+    "localisation/demo.py": "ada5ebaf71b52ee1afa6caf02bfb2c3112fddb753fc0cf79c0fdbf712105099a",
+    "localisation/grid_markov.py": "9e06d2dd3bd47efaa63ccf1212595bcc1f09c74963fe8f0280ae2740b792be00",
+    "perception/__init__.py": "438202f532588af10a6bb3a7ad4e6582477e268ea0395e628ac310497ff72b78",
+    "perception/aruco_rooms.py": "1cda1f1c8ef543fb97a6e0e69581c8c4ca681b1761a3cb75f2c8703277782051",
+    "perception/room_perception.py": "a2ff2188d20dcbbabd5e7f4660400379bec6f8c82d9f53a9789657959a7af9c5",
+    "perception/tests/test_aruco_synthetic.py": "1026aa4f89cf22ecd45fafb6d27692a2db85b9706cb7030ad43699798a01ad4d",
+    "perception/tests/test_camera_noise.py": "6c4e8bd894194cb4f087f282b68578bd2f54c25963c06818856ce928c3c95696",
+    "perception/tests/test_eval_pipeline.py": "6b7a1bb2e066655da39f4e665296a18d9c3fa20edbdcdb605dbf8b74772fbe54",
+    "perception/tests/test_room_entry.py": "2882cdb5498fa66ef908008c8694e58f3657f6a0028c46c710aaa7ced6a6e719",
+    "perception/tests/test_room_locator.py": "33e0b2f393b3b9cbbbff89c8841d498f83c54a50b3fed2167565fa75fbb1b821",
+    "perception/tests/test_room_perception.py": "c6a70ef4563ecd20f8f1d44baddb5fa90879c93fa5cce50ec924313d6ef7c78a",
+    "perception/tests/webots_mock.py": "4eb09b627e7315d5372ca3a17892034c8d7724d1ba5201dce6a60f4dd601b67d",
+    "simulated_sensors/__init__.py": "cabca7c15e2edb91c8acd841219589556b2fac6a5ba516ea9c7586e1c0320d55",
+    "simulated_sensors/hotspot_generator.py": "c05298aeef579ee12326bc5089de23a52d8dce2717ceb8f23b4ca530d27c46c8",
+    "simulated_sensors/lidar_noise.py": "b38778e45c1e224f3f6721cba1d34fdebe6b00b14dbe223e80cb322ac5e838b1",
+    "simulated_sensors/odometry_noise.py": "d6c4f0df723a118a5ad69e3d030e75f2984683892d260cab28eaa6721bf33193",
+    "simulated_sensors/temperature_field.py": "e8cce3d2a0679a8dfbc6080787f4a727dbfc1a1353765045a995d66485152507",
+    "slam/__init__.py": "57a6ba152d6a7a651744044d42ccf8d3dac920d6461220dfb7b18e74e48f2e00",
+    "slam/geometry.py": "95e7d9053eba319d9c9e7f15da1f762c3078b0f207a562e345ee82e36d1bae82",
+    "slam/graph.py": "7df5045d6e8cbb1ded3eb4180537b08bd29e3cca5310807cafdb0723f436bd36",
+    "slam/io.py": "af1f515d8c1eb2a64afa8bdf9a4d75e530097932b1a1cf622ba06927628e77ee",
+    "slam/mapping.py": "3ffbc2f3d661d6d58ebefa94d37ad78b7d64b2659ee3d5c442b41d87833f188a",
+    "slam/matching.py": "9432ccc37744c2dfc27e3283050effed2f93eab58c6ae219155226041fd18357",
+    "slam/pipeline.py": "0e762e060a676c9dc3ccd5430ffb7ad682d6897fb986f8bfe92b804fb40a44dd",
+    "temperature_mapping/__init__.py": "0b6ea9684b50748aeb12c869046ab5f91a219be8d34fb2eeb82cc576e9f624a2",
+    "temperature_mapping/evaluate.py": "9f0f29447dec0aed182aab7238ad6e76303255e5b2725adb4f91362f31db4a89",
+    "temperature_mapping/heat_map.py": "e88383bd1b5dc60e629d8c4f242b1ea84764aaaa5fa89a54e1bef1ab2efd6e65",
+    "temperature_mapping/refine.py": "745a10190039b393865ae73feea209fd8da0c8e4b440b318958cf1b21603713f",
+    "temperature_mapping/tests/test_heat_map.py": "8ca602f45dd47d0617df4f8ed058912e9e985d0cba8f21c1af7d17327be28532",
+    "temperature_mapping/tests/test_inspection_sampling.py": "740504e1b65d82747d01f037d8c9af905b4d7d01f031045df7e213898c4592c3",
+    "integration/room_observation.py": "86a7c18d2620de30e7476fbd2287d3426e8de2058cd31a8ae68cd1262d7f2994"
+  },
+  "changed": [
+    "controllers/robot_interface/robot_interface.py",
+    "integration/exploration.py",
+    "perception/room_perception.py"
+  ]
+}

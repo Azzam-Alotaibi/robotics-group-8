@@ -1,0 +1,35 @@
+{
+  "case": "acceptance",
+  "strategy": "adaptive",
+  "accepted": true,
+  "mapping_contacts": 0,
+  "inspection_contacts": 0,
+  "true_return_error_m": 0.04162529624167364,
+  "mandatory": 8,
+  "visited": 8,
+  "missing_mandatory": [],
+  "actor": {
+    "distance_m": 40.42166470622328,
+    "x_span_m": 2.0091539253256414,
+    "commanded_motion_s": 281.1520000000001,
+    "longest_commanded_stall_s": 0.0,
+    "nearest_robot_centre_m": 0.4869870534426657,
+    "yield_steps": 9358,
+    "maximum_central_lane_error_m": 0.0,
+    "accepted": true
+  },
+  "failure_checks": [],
+  "physical_phase_distance_m": 33.97889823431811,
+  "state": "complete",
+  "reason": null,
+  "abandoned": [],
+  "elapsed_s": 577.376,
+  "estimated_distance_m": 55.143580600686114,
+  "variant": "complete_refuge",
+  "layout": 1,
+  "seed": 3,
+  "runtime_changed_files": [
+    "integration/inspection.py"
+  ],
+  "note": "Separate diagnostic checkpoint replay; no replacement in original campaign and no runtime deployment"
+}

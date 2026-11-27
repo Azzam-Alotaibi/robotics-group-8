@@ -1,0 +1,105 @@
+{
+  "scope": "Windows Webots R2025a; retained compact-layout checkpoints; not native Mac or whole-factory validation",
+  "variant": "pose_refuge",
+  "selected_for_main": false,
+  "runtime_matches_current": false,
+  "planned_total": 2,
+  "accepted_total": 1,
+  "repaired_original_failures": 1,
+  "dynamic_regressions": 0,
+  "all_accepted": false,
+  "dynamic_runs": [
+    {
+      "case": "layout_0_seed_1",
+      "strategy": "adaptive",
+      "accepted": false,
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 1.246245680314653,
+      "mandatory": 9,
+      "visited": 7,
+      "missing_mandatory": [
+        [
+          12,
+          12
+        ],
+        [
+          12,
+          24
+        ]
+      ],
+      "actor": {
+        "distance_m": 31.847878422030096,
+        "x_span_m": 2.0063624468468966,
+        "commanded_motion_s": 221.53599999999994,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.5220830267346929,
+        "yield_steps": 5749,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "failure_checks": [
+        "mission_not_complete",
+        "mandatory_points_missing",
+        "physical_return_outside_tolerance"
+      ],
+      "physical_phase_distance_m": 23.28824345838009,
+      "state": "incomplete",
+      "reason": "dynamic_obstacle_timeout",
+      "abandoned": [],
+      "elapsed_s": 402.048,
+      "estimated_distance_m": 34.20368492502909,
+      "role": "original_failure",
+      "baseline_state": "incomplete",
+      "baseline_accepted": false,
+      "baseline_final_distance_m": 0.9800769058999835,
+      "baseline_elapsed_s": 288.608,
+      "correction_guard": {
+        "status": "no_known_free_continuation",
+        "held_steps": 58
+      },
+      "proactive_backoffs": 9,
+      "body_refuge_releases": 5
+    },
+    {
+      "case": "layout_0_seed_3",
+      "strategy": "uniform",
+      "accepted": true,
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.023597547261953716,
+      "mandatory": 8,
+      "visited": 8,
+      "missing_mandatory": [],
+      "actor": {
+        "distance_m": 70.40589440578344,
+        "x_span_m": 2.005723960462606,
+        "commanded_motion_s": 489.7599999999999,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.47758303619160114,
+        "yield_steps": 5303,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "failure_checks": [],
+      "physical_phase_distance_m": 47.508520819680086,
+      "state": "complete",
+      "reason": null,
+      "abandoned": [],
+      "elapsed_s": 655.712,
+      "estimated_distance_m": 72.44580154389739,
+      "role": "original_failure",
+      "baseline_state": "incomplete",
+      "baseline_accepted": false,
+      "baseline_final_distance_m": 1.3810838929591522,
+      "baseline_elapsed_s": 398.36800000000005,
+      "correction_guard": {
+        "status": "accepted",
+        "held_steps": 1
+      },
+      "proactive_backoffs": 15,
+      "body_refuge_releases": 11
+    }
+  ],
+  "static_checkpoints": []
+}

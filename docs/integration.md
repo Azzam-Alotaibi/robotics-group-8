@@ -39,8 +39,11 @@ order using warm-area observations and travel distance.
 A* blocks occupied, ambiguous and unknown cells, inflates them for 0.32 m robot
 clearance and prohibits diagonal corner cutting. Live lidar hits add temporary
 inflated obstacles, with periodic replanning and an independent immediate braking
-guard. The rear sector and objects below the lidar scan plane are not observed.
-Reverse is limited to 0.12 m/s. This is not lost-localisation recovery.
+guard. The sonar ring observes the main lidar's blind sector. Worlds with the
+required low safety lidar also observe obstacles below the main scan plane;
+configurations requiring that device refuse to start if it is missing. These
+sensors do not establish visibility of every possible object. Reverse is limited
+to 0.12 m/s. This is not lost-localisation recovery.
 
 The robot stops for three fresh readings, at least 0.25 s apart. All must exceed
 the configured temperature threshold to confirm an above-threshold sample.

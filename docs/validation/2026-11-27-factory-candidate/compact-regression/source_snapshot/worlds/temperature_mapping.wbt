@@ -1,0 +1,219 @@
+#VRML_SIM R2025a utf8
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/floors/protos/Floor.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/solids/protos/SolidBox.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3dx.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/devices/hokuyo/protos/HokuyoUrg04lx.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/appearances/protos/Parquetry.proto"
+
+WorldInfo {
+}
+Viewpoint {
+  orientation 0.6278986116754324 -0.4908088445069098 -0.604028154649977 4.023830403106231
+  position -1.0361829517450465 -2.3344336731262074 8.733544764590926
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+Floor {
+  size 10 8
+  appearance Parquetry {
+    type "light strip"
+    colorOverride 0.55 0.53 0.49
+  }
+}
+SolidBox {
+  translation 0 3 1.25
+  name "room_back_wall"
+  size 4.2 0.2 2.5
+  appearance PBRAppearance {
+    baseColor 0.68 0.75 0.8
+    roughness 1
+    metalness 0
+  }
+}
+SolidBox {
+  translation -2.1 0.9 1.25
+  name "room_left_wall"
+  size 0.2 4.2 2.5
+  appearance PBRAppearance {
+    baseColor 0.68 0.75 0.8
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation 2.1 0.9 1.25
+  name "room_right_wall"
+  size 0.2 4.2 2.5
+  appearance PBRAppearance {
+    baseColor 0.68 0.75 0.8
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation -1.35 -1.2 1.25
+  name "room_front_left"
+  size 1.5 0.2 2.5
+  appearance PBRAppearance {
+    baseColor 0.68 0.75 0.8
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation 1.35 -1.2 1.25
+  name "room_front_right"
+  size 1.5 0.2 2.5
+  appearance PBRAppearance {
+    baseColor 0.68 0.75 0.8
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation -2.65 -1.2 1.25
+  name "corridor_top_left"
+  size 1.1 0.2 2.5
+  appearance PBRAppearance {
+    baseColor 0.68 0.75 0.8
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation 2.65 -1.2 1.25
+  name "corridor_top_right"
+  size 1.1 0.2 2.5
+  appearance PBRAppearance {
+    baseColor 0.68 0.75 0.8
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation 0 -3.4 1.25
+  name "corridor_bottom"
+  size 6.4 0.2 2.5
+  appearance PBRAppearance {
+    baseColor 0.68 0.75 0.8
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation -3.1 -2.3 1.25
+  name "corridor_left_end"
+  size 0.2 2.4 2.5
+  appearance PBRAppearance {
+    baseColor 0.68 0.75 0.8
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation 3.1 -2.3 1.25
+  name "corridor_right_end"
+  size 0.2 2.4 2.5
+  appearance PBRAppearance {
+    baseColor 0.68 0.75 0.8
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation 0 2.3 0.35
+  name "shelf_level_1"
+  size 2 0.6 0.06
+  appearance PBRAppearance {
+    baseColor 0.72 0.74 0.76
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation 0 2.3 0.95
+  name "shelf_level_2"
+  size 2 0.6 0.06
+  appearance PBRAppearance {
+    baseColor 0.72 0.74 0.76
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation 0 2.3 1.55
+  name "shelf_level_3"
+  size 2 0.6 0.06
+  appearance PBRAppearance {
+    baseColor 0.72 0.74 0.76
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation -0.95 2.05 0.8
+  name "shelf_post_1"
+  size 0.08 0.08 1.6
+  appearance PBRAppearance {
+    baseColor 0.2 0.24 0.28
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation 0.95 2.05 0.8
+  name "shelf_post_2"
+  size 0.08 0.08 1.6
+  appearance PBRAppearance {
+    baseColor 0.2 0.24 0.28
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation -0.95 2.55 0.8
+  name "shelf_post_3"
+  size 0.08 0.08 1.6
+  appearance PBRAppearance {
+    baseColor 0.2 0.24 0.28
+    roughness 0.5
+    metalness 0
+  }
+}
+SolidBox {
+  translation 0.95 2.55 0.8
+  name "shelf_post_4"
+  size 0.08 0.08 1.6
+  appearance PBRAppearance {
+    baseColor 0.2 0.24 0.28
+    roughness 0.5
+    metalness 0
+  }
+}
+Pioneer3dx {
+  translation 0 -2.3 0.0975
+  rotation 0 0 1 1.5707963267948966
+  name "inspection_robot"
+  controller "robot_interface"
+  controllerArgs [ "--slam" ]
+  extensionSlot [
+    Lidar { translation 0 0 0.165 name "safety lidar" horizontalResolution 360
+            fieldOfView 6.283185307179586 numberOfLayers 1 minRange 0.02 maxRange 4.095 }
+    Camera {
+      translation 0.15 0 0.25
+      fieldOfView 1.0472
+      width 640
+      height 480
+    }
+    HokuyoUrg04lx {
+      translation 0 0 0.3
+      name "lidar"
+      enablePhysics FALSE
+    }
+  ]
+}

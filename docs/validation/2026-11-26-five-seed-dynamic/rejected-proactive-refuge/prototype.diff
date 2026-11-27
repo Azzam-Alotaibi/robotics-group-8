@@ -1,0 +1,105 @@
+--- a/integration/inspection.py
++++ b/integration/inspection.py
+@@ -52,6 +52,10 @@
+         self.lateral_backoffs=0
+         self.hold_until=None
+         self.holding_clear_since=None
++        self.refuge_check_time=-math.inf
++        self.refuge_route_since=None
++        self.refuge_target=None
++        self.proactive_backoffs=0
+         self.last_passage_plan=-math.inf
+         self.passage_velocity=None
+         self.footprint_passage_steps=0
+@@ -511,6 +515,52 @@
+             path=self.plan(start,cell,dynamic)
+             if path and (len(path)-1)*self.grid.resolution<=1.2:return path
+         return []
++
++    def begin_holding(self,retreat,pose,now):
++        current=self.cell(pose[:2])
++        self.holding_cell=retreat[-1]
++        self.reset_passage()
++        shelter=(self.clearance_map[self.holding_cell[1],self.holding_cell[0]]
++                 -self.clearance_map[current[1],current[0]]>=.25)
++        lateral=self.lateral_refuge(current,self.holding_cell)
++        self.holding_budget=25. if shelter or lateral else 15.
++        self.shelter_backoffs+=int(shelter)
++        self.lateral_backoffs+=int(lateral)
++        self.holding_started=now
++        self.hold_until=None
++        self.holding_clear_since=None
++        self.refuge_route_since=None
++        self.backoffs+=1
++        self.backoffs_since_sample+=1
++        return self.drive_path(retreat,pose)
++
++    def proactive_refuge(self,pose,now):
++        """Yield before a staging body route closes an available safe retreat.
++
++        A temporary body route can stay active while a moving obstacle blocks
++        the complete circular route. Check sustained live blockage independently
++        of that staging route, using the same mapped refuges and backoff budget.
++        """
++        key=(self.state,self.target)
++        if key!=self.refuge_target:
++            self.refuge_target=key
++            self.refuge_route_since=None
++        if not self.dynamic_hits or self.backoffs_since_sample>=self.max_backoffs:
++            self.refuge_route_since=None
++            return None
++        if now-self.refuge_check_time<.5:return None
++        self.refuge_check_time=now
++        current=self.cell(pose[:2])
++        if (self.plan(current,self.target,set(self.dynamic)) or
++                not self.plan(current,self.target,set())):
++            self.refuge_route_since=None
++            return None
++        if self.refuge_route_since is None:self.refuge_route_since=now
++        if now-self.refuge_route_since<3.:return None
++        retreat=self.holding_path(current,set(self.dynamic))
++        if not retreat:return None
++        self.proactive_backoffs+=1
++        return self.begin_holding(retreat,pose,now)
+ 
+     def advance_path(self,path,pose):
+         """Project a corrected pose onto its route without chasing past cells."""
+@@ -680,6 +730,8 @@
+         if self.arrived_since is not None:
+             self.arrived_since=None
+             self.readings,self.reading_positions=[],[]
++        refuge=self.proactive_refuge(pose,now)
++        if refuge is not None:return refuge
+         # Keep a committed pose route until it finishes or current sensor/map
+         # checks reject it. A briefly reopened circular route must not cancel
+         # the side-step half way through a narrow passage.
+@@ -776,20 +828,7 @@
+                 # yielding retreat: it prevents both actors from making room.
+                 retreat=self.holding_path(current,set(self.dynamic))
+                 if retreat and (self.lateral_refuge(current,retreat[-1]) or now-self.blocked_since>3.):
+-                    self.holding_cell=retreat[-1]
+-                    self.reset_passage()
+-                    shelter=(self.clearance_map[self.holding_cell[1],self.holding_cell[0]]
+-                             -self.clearance_map[current[1],current[0]]>=.25)
+-                    lateral=self.lateral_refuge(current,self.holding_cell)
+-                    self.holding_budget=25. if shelter or lateral else 15.
+-                    self.shelter_backoffs+=int(shelter)
+-                    self.lateral_backoffs+=int(lateral)
+-                    self.holding_started=now
+-                    self.hold_until=None
+-                    self.holding_clear_since=None
+-                    self.backoffs+=1
+-                    self.backoffs_since_sample+=1
+-                    return self.drive_path(retreat,pose)
++                    return self.begin_holding(retreat,pose,now)
+             if static_path:
+                 # A blocked destination must not stop us far from a doorway.
+                 # Follow only the contiguous live-clear prefix, retaining the
+@@ -890,6 +929,7 @@
+                 'visited':len(self.samples),'remaining':len(self.remaining),
+                 'target_deferrals':self.target_deferrals,
+                 'dynamic_backoffs':self.backoffs,
++                'proactive_backoffs':self.proactive_backoffs,
+                 'shelter_backoffs':self.shelter_backoffs,
+                 'lateral_backoffs':self.lateral_backoffs,
+                 'footprint_passage_steps':self.footprint_passage_steps,

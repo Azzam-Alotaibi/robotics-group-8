@@ -1,0 +1,75 @@
+--- a/integration/inspection.py
++++ b/integration/inspection.py
+@@ -617,7 +617,7 @@
+         return (min(self.linear_speed,math.dist(pose[:2],point)*.8) if abs(error)<.25 else 0.,
+                 max(-self.angular_speed,min(self.angular_speed,error*1.5)))
+ 
+-    def refuge_body_route(self,pose,ranges,angles,now,odometry,allow_reverse):
++    def refuge_body_route(self,pose,ranges,angles,now,odometry,allow_reverse,allow_planned_turn=False):
+         """Validate an executable full-body route before leaving a refuge.
+ 
+         A circular grid may stay disconnected in a narrow passage even when
+@@ -631,7 +631,7 @@
+         if self.passage.path:
+             self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,
+                 self.passage_goal,self.linear_speed,self.angular_speed,odometry,allow_reverse,
+-                allow_clearance_turn=False)
++                allow_clearance_turn=False,allow_planned_turn=allow_planned_turn)
+             return bool(self.passage.path and self.passage_velocity is not None)
+         current=self.cell(pose[:2])
+         guide=self.plan(current,self.target,set()) or self.raw_guide(current,self.target)
+@@ -644,7 +644,7 @@
+             self.passage_goal=candidate
+             self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,candidate,
+                 self.linear_speed,self.angular_speed,odometry,allow_reverse,
+-                allow_clearance_turn=False)
++                allow_clearance_turn=False,allow_planned_turn=allow_planned_turn)
+             if self.passage.path and self.passage_velocity is not None:return True
+         return False
+ 
+@@ -661,6 +661,8 @@
+         if self.state in ('complete','incomplete','cancelled'):
+             return 0.0,0.0
+         self.observe_navigation_motion(odometry if odometry is not None else pose,now)
++        turn_stalled=(now-self.translation_progress_time>8.
++                      and self.motion_progress.turn_extent>.6)
+         if now-self.started > self.timeout:
+             self.state,self.reason = 'incomplete','mission_timeout'
+             return 0.0,0.0
+@@ -674,7 +676,7 @@
+                 if self.hold_until is None:self.hold_until=now+3.
+                 if now<self.hold_until:return 0.,0.
+                 route=self.plan(self.cell(pose[:2]),self.target,set(self.dynamic))
+-                body_route=(not route and self.refuge_body_route(pose,ranges,angles,now,odometry,allow_reverse))
++                body_route=(not route and self.refuge_body_route(pose,ranges,angles,now,odometry,allow_reverse,turn_stalled))
+                 if not route and not body_route:
+                     self.holding_clear_since=None
+                 elif self.holding_clear_since is None:
+@@ -780,7 +782,8 @@
+             if now-self.last_passage_plan>=.128:
+                 self.last_passage_plan=now
+                 self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,
+-                    self.passage_goal,self.linear_speed,self.angular_speed,odometry,allow_reverse)
++                    self.passage_goal,self.linear_speed,self.angular_speed,odometry,allow_reverse,
++                            allow_planned_turn=turn_stalled)
+             if self.passage_velocity is not None:
+                 self.record_passage_progress(pose,odometry,now)
+                 if target_distance<self.best_distance-.04:
+@@ -801,8 +804,6 @@
+         # Live/grid boundary changes can alternate the global waypoint while
+         # every individual turn remains guard-safe. Commit a body route after
+         # sustained turning without translation instead of chasing new turns.
+-        turn_stalled=(now-self.translation_progress_time>8.
+-                      and self.motion_progress.turn_extent>.6)
+         if guard_blocked or turn_stalled:self.path=[]
+         if not self.path:
+             static_path=self.plan(current,self.target,set())
+@@ -842,7 +843,7 @@
+                         self.passage_goal=candidate
+                         self.passage_velocity=self.passage.update(self.grid,pose,ranges,angles,
+                             candidate,self.linear_speed,self.angular_speed,odometry,allow_reverse,
+-                            allow_clearance_turn=False)
++                            allow_clearance_turn=False,allow_planned_turn=turn_stalled)
+                         if self.passage_velocity is not None:break
+                     # A small clearance improvement is a last resort, not a
+                     # complete route. Check every staging route before turning.

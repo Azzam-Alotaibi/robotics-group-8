@@ -1,0 +1,32 @@
+{
+  "case": "acceptance",
+  "strategy": "adaptive",
+  "accepted": false,
+  "mapping_contacts": 0,
+  "inspection_contacts": 0,
+  "true_return_error_m": 1.185490355347834,
+  "mandatory": null,
+  "visited": null,
+  "missing_mandatory": null,
+  "actor": {
+    "distance_m": 43.78685840538453,
+    "x_span_m": 2.0060172169105854,
+    "commanded_motion_s": 304.4479999999985,
+    "longest_commanded_stall_s": 0.0,
+    "nearest_robot_centre_m": 0.4938340995436167,
+    "yield_steps": 19246,
+    "maximum_central_lane_error_m": 0.0,
+    "accepted": true
+  },
+  "failure_checks": [
+    "missing_inspection_result"
+  ],
+  "physical_phase_distance_m": 46.382103302149396,
+  "state": "no_result",
+  "reason": "wall_timeout",
+  "variant": "selected",
+  "layout": 2,
+  "seed": 2,
+  "runtime_changed_files": [],
+  "note": "Separate diagnostic checkpoint replay; no replacement in original campaign and no runtime deployment"
+}

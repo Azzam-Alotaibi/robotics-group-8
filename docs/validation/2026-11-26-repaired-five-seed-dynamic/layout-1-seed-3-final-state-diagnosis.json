@@ -1,0 +1,57 @@
+{
+  "case": "layout_1_seed_3",
+  "strategy": "adaptive",
+  "recorded_state": "incomplete",
+  "recorded_reason": "dynamic_obstacle_timeout",
+  "visited": 6,
+  "remaining": 2,
+  "pose_m_rad": [
+    0.4498725237257082,
+    1.3496883720326496,
+    -2.146138322277909
+  ],
+  "cell": [
+    16,
+    44
+  ],
+  "footprint_blocked_cells": [
+    {
+      "cell": [
+        19,
+        44
+      ],
+      "overlap_m": 0.005946574320511294,
+      "occupancy_probability": 0.982014,
+      "classification": "occupied"
+    },
+    {
+      "cell": [
+        19,
+        45
+      ],
+      "overlap_m": 0.007211116745758112,
+      "occupancy_probability": 0.982014,
+      "classification": "occupied"
+    }
+  ],
+  "strict_known_body_footprint": false,
+  "existing_occupied_escape_limits": [
+    [
+      19,
+      44
+    ],
+    [
+      19,
+      45
+    ]
+  ],
+  "observed_dynamic_hits": 12,
+  "current_cell_in_live_inflation": true,
+  "static_circle_path_cells": 22,
+  "live_circle_escape_cells": 0,
+  "live_holding_route_cells": 0,
+  "rear_observed_clear": false,
+  "reverse_trail_known": false,
+  "note": "Recorded-state feasibility only. No altered command trajectory or physical recovery is demonstrated.",
+  "excerpt_note": "Metadata, first pose and final 2 s only. Diagnostic excerpt, not physical acceptance evidence; full recording remains in original run."
+}

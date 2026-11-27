@@ -294,7 +294,7 @@ configured dynamic waiting limit; samples are never fabricated or discarded.
 See the [lateral-refuge trials](validation/2026-11-20-lateral-refuges/README.md)
 for historical failures, and the
 [26 November moving-cart acceptance](validation/2026-11-26-dynamic-obstacles/README.md)
-for the current-runtime paired campaign and its limits.
+for the source-pinned six-run paired campaign and its limits.
 
 Inspection advances its route past a corrected pose's
 current cell. A pose correction off the active route triggers immediate
@@ -305,6 +305,24 @@ are not steering targets, and the obstacle and sampling checks remain active.
 the operator must restore the matching physical pose before using it. It does
 not magically localise a robot spawned elsewhere on the floor.
 
+`scripts/replay_recovery_checkpoint.py` prepares a retained checkpoint with
+local map paths on Windows or Mac. When an archived policy timed out without
+a mission file, its paired policy may provide the original required-point
+identities only after exact configuration, noise, field, world and spawn
+agreement (apart from the strategy argument). Both missing contracts or a
+mismatched pair are rejected before launch. The source contract digest is
+recorded and checked again during audit. The replay still needs its own
+mission and physical observations; paired samples never count as new results.
+For example, first inspect the retained timeout inputs with:
+
+```text
+python3 scripts/replay_recovery_checkpoint.py --phase docs/validation/2026-11-26-repaired-five-seed-dynamic/layout_2_seed_2/adaptive --output /path/to/new/replay --prepare-only
+```
+
+Then choose another new output path and replace `--prepare-only` with
+`--webots /path/to/webots --port 1690` to run it with project dependencies
+installed. Check `acceptance.json`; a normal simulator exit alone does not pass.
+
 ## Checks and evidence
 
 Inspection requires an estimated entrance distance below 0.08 m before
@@ -314,9 +332,111 @@ measurement but failed physical return at 0.357577 m with the former 0.12 m
 estimated stop. The stricter stop passed all six paired dynamic missions,
 the exact failed checkpoint, and two static regressions. The worst physical
 return was 0.325928 m; this remains a small margin, not an accuracy guarantee.
-Run `python scripts/verify_dynamic_acceptance.py --require-pass` to audit the
-retained raw evidence and current runtime. Broader seeds and native Mac
-dynamic trials remain pending.
+Run `python scripts/verify_dynamic_acceptance.py --historical --require-pass`
+to audit that campaign's retained raw evidence after later runtime changes.
+The [five-seed moving-cart study](validation/2026-11-26-five-seed-dynamic/README.md)
+extends this to 30 planned outcomes on runtime `a4d6731`, with randomised
+hotspots and every failed mission retained. It exposes dynamic waiting
+timeouts, including an uncertain-map footprint overlap and a separate
+known-free body with no live circular escape/holding route. Its rejected
+early-refuge prototype is evidence of an unsuccessful experiment, not a
+deployed recovery fix. Run `python scripts/verify_dynamic_study.py --historical` for the
+full audit; adding `--require-pass` rejects a study with failed missions.
+Native Mac and whole-factory dynamic validation remain pending.
+
+The [bounded-correction and guarded-refuge recovery report](validation/2026-11-26-encoder-refuge-recovery/README.md)
+records the subsequent repair: both original failures, eight other dynamic
+checkpoint runs and two static checkpoints pass physical acceptance (12/12),
+with zero contacts and a maximum physical return error of 0.222368 m.
+This is selected checkpoint coverage, not a replacement 30-outcome campaign.
+Run `python scripts/verify_refuge_recovery.py --historical --require-pass` to audit
+that runtime's retained records. The report includes portable replay
+instructions for a new Mac run; native Mac validation is still pending.
+
+A localisation correction that leaves strict known-free full-body space may
+retain a safe encoder continuation for at most 3 s and 0.3 m per episode.
+The belief and map remain unchanged; expiry restores the original estimate.
+That version's early refuge selection required 2 s of encoder stagnation.
+After the existing minimum wait and continuous-clear interval, it could
+release onto a validated body manoeuvre prefix without certifying a whole
+route to the retained target. The later selected qualification below adds a
+logical-progress escape and a live-clear suffix requirement.
+Mandatory samples, backoff limits, live guards and physical return
+criteria remain unchanged. One repaired run took 767 s, so this establishes
+completion for these cases, not an efficiency improvement or general liveness.
+The report preserves unsuccessful and unselected prototypes separately and
+explains the static optional-point compatibility check against pre-fix main.
+
+The subsequent [fresh repaired-runtime five-seed campaign](validation/2026-11-26-repaired-five-seed-dynamic/README.md)
+reruns all 15 mapping/inspection pairs on the same frozen recovery code.
+It accepts 28/30 outcomes: both previously failed IDs pass, while layout 1
+seed 3 adaptive ends with a dynamic-obstacle timeout and layout 2 seed 2
+adaptive reaches the wall timeout while returning, without a mission result.
+All observed mapping/inspection contacts are zero; the maximum physical
+return error among completed missions is 0.222368 m. These are fresh maps,
+so the ID comparison is descriptive, not an identical-checkpoint causal test.
+No failed outcome is replaced by a later retry. Audit with
+`python scripts/verify_dynamic_study.py --evidence docs/validation/2026-11-26-repaired-five-seed-dynamic --historical --require-pass`;
+the gate correctly exits nonzero for the two failures. Native Mac and
+whole-factory validation remain pending.
+
+The [planned-turn investigation](validation/2026-11-26-planned-turn-investigation/README.md)
+retains an additional unchanged-source timeout and a separate successful
+complete-refuge prototype replay (layout 1 seed 3 adaptive, 8/8 required,
+zero contacts, 0.041625 m physical return). It also reproduces a compressed
+long turn whose shortest-angle follower command takes the opposite direction
+and is refused by the map check. Revised stagnation-gated turn candidates pass
+135 component checks each; their physical results were pending at that
+report's snapshot. Audit this mixed-outcome historical record with
+`python scripts/verify_planned_turn_investigation.py --historical`.
+
+The subsequent [guarded-turn qualification](validation/2026-11-26-guarded-turn-qualification/README.md)
+qualified the previous combined runtime: **14/14 physical checkpoint runs**
+(12 dynamic, two static), all mandatory points, zero observed contacts,
+maximum physical return error **0.249728 m**. Both new campaign failures pass
+on that same source. The turn-only intermediate still fails one case and is
+retained separately. The original 28/30 study remains unchanged.
+Run `python scripts/verify_guarded_turn_qualification.py --historical --require-pass`
+for that historical source and physical audit. This qualification does not establish
+a fresh 30-run result, native Mac completion or whole-factory certification.
+
+
+The current [productive-translation recovery](validation/2026-11-26-translation-refuge-recovery/README.md)
+passed **30/30 fresh dynamic inspection runs**, following 15 fresh mappings
+(three layouts, five seeds, both policies), plus two static checkpoint controls.
+Every mandatory sample and repeated reading passed, observed physical contacts
+were zero, and maximum physical return error was **0.302118 m**, below 0.35 m.
+The exact installed runtime also passed **175 component/regression checks**.
+Two additional dynamic checkpoint controls passed separately; they are not
+pooled into the fresh campaign denominator.
+
+The previous guarded-turn runtime's fresh campaign passed only **28/30**:
+layout 1 seed 1 uniform timed out with 8/10 mandatory samples, and layout 2
+seed 4 adaptive reached a holding-route timeout. These observations remain in
+[their complete campaign](validation/2026-11-26-guarded-five-seed-dynamic/README.md).
+The new fresh campaign passes both cases. Logical goal nonprogress for 30 s
+now requires at least 2 s without encoder translation progress before it can
+request retreat; a productive detour may initially increase goal distance.
+Existing independent encoder-stall recovery and all live safety checks remain.
+
+```text
+python scripts/verify_translation_refuge_recovery.py --require-pass
+python scripts/verify_dynamic_study.py --evidence docs/validation/2026-11-26-translation-five-seed-dynamic --require-pass
+```
+
+These are Windows Webots R2025a compact-layout tests with low noise and a
+central moving cart. Native Mac reruns, whole-factory missions, broader obstacle
+behaviours and noise/source-count sweeps remain separate work. The previous
+14-checkpoint qualification is historical and does not substitute for this
+fresh 30-run result.
+
+Compressed turns now retain signed planned angular extent. Safe shortest
+turns remain preferred; after the existing encoder stagnation gate, a refused
+opposite-direction shortcut can try the planned long direction through the
+same live guard and full-body map checks. Repeated turning without approaching
+the logical goal for 30 seconds can request the existing bounded backoff.
+Refuge release recertifies a fresh body route every 0.5 seconds and requires
+a live-clear global suffix from any staging endpoint to the original target.
 
 Inspection consumes a drive-guard veto once, as feedback on the previous
 command. An idle replan or sampling-target change cannot retain that veto
@@ -341,6 +461,12 @@ navigation completion from hotspot recall and full-factory certification.
 python scripts/test_autonomy.py
 python scripts/test_integration.py
 python scripts/test_localisation.py
+python scripts/test_pose_correction_guard.py
+python scripts/test_refuge_recovery.py
+python scripts/test_guarded_turn.py
+python scripts/test_logical_refuge.py
+python scripts/test_recovery_replay.py
+python scripts/test_refuge_audit.py
 python scripts/validate_factory_integration.py
 ```
 

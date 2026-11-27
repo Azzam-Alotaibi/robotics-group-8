@@ -17,9 +17,22 @@ def rows(path):
             except json.JSONDecodeError: continue
 
 
+def unavailable(run,output,reason):
+    termination={name:json.loads((run/name).read_text()) for name in
+                 ('observer_result.json','launcher_outcome.json') if (run/name).exists()}
+    result={'scope':'Single attempted factory run','state':'no_result','reason':reason,
+            'termination':termination,'collisions':None,'mapping_position_rmse_m':None,
+            'inspection_position_rmse_m':None,'true_distance_travelled_m':None,
+            'note':'Missing observations are unknown; this attempt is not accepted.'}
+    output.parent.mkdir(parents=True,exist_ok=True)
+    output.write_text(json.dumps(result,indent=2),encoding='utf-8')
+    return result
+
+
 def report(run,output):
-    robot_file=next((run/'logs').glob('robot_data_*.jsonl'))
-    truth_file=next((run/'logs').glob('ground_truth_*.jsonl'))
+    robots=list((run/'logs').glob('robot_data_*.jsonl'));truths=list((run/'logs').glob('ground_truth_*.jsonl'))
+    if len(robots)!=1 or len(truths)!=1:return unavailable(run,output,'missing_or_ambiguous_recordings')
+    robot_file,truth_file=robots[0],truths[0]
     samples=[];events=[];doors=set();entered=set()
     for row in rows(robot_file):
         if row['type']=='sample':
@@ -29,6 +42,7 @@ def report(run,output):
             if row.get('door_room'): doors.add(row['door_room'])
             if row.get('entered'): entered.add(row['entered'])
         elif row['type']!='metadata':events.append(row)
+    if not samples:return unavailable(run,output,'no_controller_samples')
     truth=[];last_truth=None;origin=None
     for row in rows(truth_file):
         if row['type']!='sample':continue
@@ -37,6 +51,7 @@ def report(run,output):
             p=row['true_pose'];origin=[p['x_m'],p['y_m'],p['theta_rad']]
         if not truth or row['simulation_time_s']-truth[-1]['simulation_time_s']>=.128-1e-8:
             truth.append(row)
+    if not truth or origin is None:return unavailable(run,output,'no_overlapping_physical_samples')
     phases={mode:[r for r in samples if (r.get('pose_estimate') or {}).get('mode')==mode]
             for mode in ('mapping','localising')}
     exploration=[json.loads(p.read_text()) for p in (run/'logs').glob('exploration_*.json')]

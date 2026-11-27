@@ -1,0 +1,163 @@
+{
+  "runtime_matches_current": true,
+  "selected_for_main": true,
+  "component_checks": 142,
+  "planned_checkpoints": 4,
+  "accepted_checkpoints": 4,
+  "all_accepted": true,
+  "runs": [
+    {
+      "case": "layout_1_seed_1/uniform",
+      "strategy": "uniform",
+      "accepted": true,
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.1948782460178926,
+      "mandatory": 10,
+      "visited": 10,
+      "missing_mandatory": [],
+      "actor": {
+        "distance_m": 42.47255260557162,
+        "x_span_m": 2.0090608451139538,
+        "commanded_motion_s": 295.36000000000047,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.4971654507089372,
+        "yield_steps": 9203,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "failure_checks": [],
+      "physical_phase_distance_m": 37.59478413590113,
+      "state": "complete",
+      "reason": null,
+      "abandoned": [],
+      "elapsed_s": 585.728,
+      "estimated_distance_m": 61.636009096539965
+    },
+    {
+      "case": "layout_1_seed_3/adaptive",
+      "strategy": "adaptive",
+      "accepted": true,
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.05506829629577113,
+      "mandatory": 8,
+      "visited": 8,
+      "missing_mandatory": [],
+      "actor": {
+        "distance_m": 50.446217924838855,
+        "x_span_m": 2.009049641692754,
+        "commanded_motion_s": 350.88000000000034,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.48485215703302553,
+        "yield_steps": 5740,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "failure_checks": [],
+      "physical_phase_distance_m": 32.50138993425475,
+      "state": "complete",
+      "reason": null,
+      "abandoned": [],
+      "elapsed_s": 531.168,
+      "estimated_distance_m": 51.960793572421586
+    },
+    {
+      "case": "checkpoints/static-l0s4-uniform",
+      "state": "complete",
+      "reason": null,
+      "accepted": true,
+      "failure_checks": [],
+      "mandatory": 9,
+      "visited": 18,
+      "missing_mandatory": [],
+      "inspection_contacts": 0,
+      "mapping_contacts": 0,
+      "true_return_error_m": 0.09707930595635182,
+      "elapsed_s": 366.91200000000003,
+      "repeats_verified": true,
+      "no_dynamic_actor_verified": true,
+      "upstream_optional_removed": [
+        [
+          35,
+          57
+        ],
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          55
+        ]
+      ],
+      "upstream_optional_added": [
+        [
+          32,
+          57
+        ]
+      ]
+    },
+    {
+      "case": "checkpoints/static-l1s4-uniform",
+      "state": "complete",
+      "reason": null,
+      "accepted": true,
+      "failure_checks": [],
+      "mandatory": 10,
+      "visited": 10,
+      "missing_mandatory": [],
+      "inspection_contacts": 0,
+      "mapping_contacts": 0,
+      "true_return_error_m": 0.04528642359077675,
+      "elapsed_s": 277.05600000000004,
+      "repeats_verified": true,
+      "no_dynamic_actor_verified": true,
+      "upstream_optional_removed": [],
+      "upstream_optional_added": []
+    }
+  ],
+  "unchanged_source_failure": {
+    "case": "layout_1_seed_1",
+    "strategy": "uniform",
+    "accepted": false,
+    "mapping_contacts": 0,
+    "inspection_contacts": 0,
+    "true_return_error_m": 0.9979236796731725,
+    "mandatory": 10,
+    "visited": 8,
+    "missing_mandatory": [
+      [
+        24,
+        36
+      ],
+      [
+        36,
+        48
+      ]
+    ],
+    "actor": {
+      "distance_m": 27.583368634035597,
+      "x_span_m": 2.0090608451139538,
+      "commanded_motion_s": 191.8399999999998,
+      "longest_commanded_stall_s": 0.0,
+      "nearest_robot_centre_m": 0.4861407526397005,
+      "yield_steps": 10678,
+      "maximum_central_lane_error_m": 0.0,
+      "accepted": true
+    },
+    "failure_checks": [
+      "mission_not_complete",
+      "mandatory_points_missing",
+      "physical_return_outside_tolerance"
+    ],
+    "physical_phase_distance_m": 25.240588348234212,
+    "state": "incomplete",
+    "reason": "dynamic_obstacle_timeout",
+    "abandoned": [],
+    "elapsed_s": 530.112,
+    "estimated_distance_m": 42.83680696359187
+  },
+  "fresh_campaign_accepted": 30,
+  "note": "Checkpoint outcomes and the separate fresh campaign are not pooled or substituted."
+}

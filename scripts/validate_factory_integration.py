@@ -64,6 +64,13 @@ layout = json.loads(Path(layout_path).read_text())
 old_layout = json.loads(baseline(factory_ref, layout_path))
 assert layout.pop('robot_start') == [-34, -13.5, 0.0975]
 old_layout.pop('robot_start')
+current_robot = layout.pop('robot_configuration')
+assert current_robot == {
+    'model':'Pioneer3dx','controller':'robot_interface',
+    'wheel_radius_m':.0975,'axle_length_m':.33,'navigation_radius_m':.32,
+    'manual_speed_m_s':.12,'manual_angular_speed_rad_s':.5,
+    'autonomous_speed_m_s':.3,'autonomous_angular_speed_rad_s':.6}
+assert old_layout.pop('robot_configuration')['model'] == 'FactoryInspectionRobot'
 assert layout == old_layout
 for path in ['controllers/sensor_check/sensor_check.py', 'docs/letian-handoff.txt']:
     assert preserved_text(letian_ref, path), path

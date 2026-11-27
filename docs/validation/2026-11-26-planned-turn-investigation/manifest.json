@@ -1,0 +1,79 @@
+{
+  "scope": "Failed unchanged-source repeat and recorded-input prototype investigation; not a deployed fix",
+  "baseline_commit": "e5a3140418e4091ad003796609b1f2b5da50114a",
+  "candidate_selected_for_main": false,
+  "candidate_physical_results": "pending",
+  "planned_physical_cases": [
+    "layout_1_seed_3/adaptive",
+    "layout_2_seed_2/adaptive"
+  ],
+  "runtime_changed_files": [
+    "integration/footprint_search.py",
+    "integration/inspection.py"
+  ],
+  "component_tests_passed": 135,
+  "unchanged_source_repeat": {
+    "case": "layout_2_seed_2",
+    "strategy": "adaptive",
+    "accepted": false,
+    "mapping_contacts": 0,
+    "inspection_contacts": 0,
+    "true_return_error_m": 1.185490355347834,
+    "mandatory": null,
+    "visited": null,
+    "missing_mandatory": null,
+    "actor": {
+      "distance_m": 43.78685840538453,
+      "x_span_m": 2.0060172169105854,
+      "commanded_motion_s": 304.4479999999985,
+      "longest_commanded_stall_s": 0.0,
+      "nearest_robot_centre_m": 0.4938340995436167,
+      "yield_steps": 19246,
+      "maximum_central_lane_error_m": 0.0,
+      "accepted": true
+    },
+    "failure_checks": [
+      "missing_inspection_result"
+    ],
+    "physical_phase_distance_m": 46.382103302149396,
+    "state": "no_result",
+    "reason": "wall_timeout"
+  },
+  "separate_complete_refuge_trial": {
+    "case": "layout_1_seed_3",
+    "strategy": "adaptive",
+    "accepted": true,
+    "mapping_contacts": 0,
+    "inspection_contacts": 0,
+    "true_return_error_m": 0.04162529624167364,
+    "mandatory": 8,
+    "visited": 8,
+    "missing_mandatory": [],
+    "actor": {
+      "distance_m": 40.42166470622328,
+      "x_span_m": 2.0091539253256414,
+      "commanded_motion_s": 281.1520000000001,
+      "longest_commanded_stall_s": 0.0,
+      "nearest_robot_centre_m": 0.4869870534426657,
+      "yield_steps": 9358,
+      "maximum_central_lane_error_m": 0.0,
+      "accepted": true
+    },
+    "failure_checks": [],
+    "physical_phase_distance_m": 33.97889823431811,
+    "state": "complete",
+    "reason": null,
+    "abandoned": [],
+    "elapsed_s": 577.376,
+    "estimated_distance_m": 55.143580600686114
+  },
+  "combined_candidate": {
+    "selected_for_main": false,
+    "component_tests_passed": 135,
+    "physical_results": "pending",
+    "planned_cases": [
+      "layout_0_seed_1/adaptive",
+      "layout_2_seed_2/adaptive"
+    ]
+  }
+}

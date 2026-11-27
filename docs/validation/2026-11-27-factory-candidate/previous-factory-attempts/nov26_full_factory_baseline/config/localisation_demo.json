@@ -1,0 +1,23 @@
+{
+  "map": "maps/localisation_demo.json",
+  "known_map_test_only": true,
+  "initial_pose_map": [
+    1.1,
+    1.1,
+    0
+  ],
+  "lidar_pose_robot": [
+    0,
+    0,
+    0
+  ],
+  "initial_uncertainty": {
+    "position_sigma_m": 0.3,
+    "heading_sigma_rad": 0.2
+  },
+  "filter": {
+    "heading_bins": 36,
+    "sensor_sigma_m": 0.2,
+    "max_beams": 24
+  }
+}
