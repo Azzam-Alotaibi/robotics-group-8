@@ -22,8 +22,8 @@ robustness measure, not proof of kidnapped-robot recovery or full-factory accura
 
 The shared controller adds `localisation_health` inside each `pose_estimate`
 record during inspection. Counters describe correction activity, not measured
-pose accuracy or a calibrated safety score. This change does not pause driving,
-change sampling or implement recovery.
+pose accuracy or a calibrated safety score. The monitor reports status; the
+inspection guard below uses it to pause and resume the mission.
 
 - `correction_attempts` and `accepted_corrections` count actual filter calls.
   An accepted correction has status `corrected` and at least one used beam;
@@ -62,7 +62,7 @@ The log shows one of three states:
 checks only tell us whether corrections are still being accepted.
 
 The starting limits are 3 seconds, 0.75 metres, or 6 uncorrected scans in a row.
-They still need testing in Webots before we use them to decide when to stop.
+The guard uses these limits now, but they still need live Webots validation.
 To change them, add this entry to the inspection configuration:
 
 ```json
@@ -349,8 +349,16 @@ during part of the batch, so they are not isolated CPU benchmarks.
 
 ## Current status
 
-The fixed-map histogram filter, sensor-log replay and synthetic evaluation are implemented.
-Nine automated tests pass on Python 3.11.5 / NumPy 1.24.3.
+The filter, shared-controller health reporting, uncertainty checks, inspection
+pause, stopped recovery and stable resume are implemented. The combined offline
+check on 26 November 2026 passed 83 tests and skipped one camera-related test
+because OpenCV was not installed. No tests failed and source syntax checks passed.
+See [localisation_checks.md](localisation_checks.md) for the saved evidence,
+repeat command and remaining live checks. These additions have not had a fresh
+integrated Webots run. Completing the code does not establish factory readiness.
+
+### Earlier component results
+
 Five synthetic known-map trials produced position RMSE of 0.062-0.069 m,
 compared with 0.083-0.125 m for biased odometry alone. These are small component
 tests, not factory or SLAM results. The route is aligned with heading bins, so
@@ -366,7 +374,7 @@ frozen-SLAM-map handoff were outside this 16 November test. Later handoff and
 autonomy tests are reported in the integration/autonomy guides. Initial PROTO download failures
 were resolved by granting network access. Webots also emitted clipboard,
 window-geometry and OpenGL warnings; visual appearance was not verified.
-Existing controllers, scenes and teammates' assets are unchanged.
+That earlier standalone test predates the shared-controller reliability changes.
 
 ## Run locally
 
@@ -428,9 +436,10 @@ sensor_pose is the planar sensor mount relative to the robot.
 The standalone `grid_localisation` controller uses native LiDAR point-cloud
 coordinates to obtain ray angles. It retains wheel geometry and device names
 from Letian's controller, but is a separate implementation. It logs estimates
-and supports manual driving when known_map_test_only is false. For final team
-integration import the filter into the shared controller and keep one wheel
-command owner. Avoid running two controllers against the same robot devices.
+and supports manual driving when known_map_test_only is false. The team factory
+already uses the filter through PosePipeline in robot_interface, which remains
+the single wheel-command owner. The standalone scene does not exercise the
+shared inspection pause/recovery path.
 
 ## Replay existing recordings
 
@@ -467,9 +476,8 @@ coarser resolution before full integration; do not silently drop map regions.
 Unknown space is excluded from robot hypotheses. Deliberate sensor noise is
 currently exercised in synthetic tests, not added to the team's factory.
 
-This directory was downloaded as ZIP. It has no Git history or configured
-remote. No commits or pushes were made. Use a proper checkout of Ahmed's branch
-before publishing, and preserve the original contributors' history.
+When uploading changes through GitHub, preserve the repository folder paths
+and review shared-controller changes against the latest team branch.
 
 ## Parameter tuning
 
