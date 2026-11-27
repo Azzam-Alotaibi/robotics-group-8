@@ -24,6 +24,10 @@ factory configuration, temperature field and noise settings into an isolated
 project. It adds an evaluation observer; the observer supplies no navigation
 targets or pose measurements to the robot. `source-manifest.json` records the
 copied inputs. The original manual world is preserved.
+New attempts also pin `evaluation/plant_layout.json` for the offline evaluator;
+the robot does not read that file. Older attempts without it use an explicitly
+supplied evaluation layout, or the checkout's layout for legacy compatibility.
+Do not describe a layout saved after launch as a pre-launch pin.
 
 This is one uniform-policy attempt with the selected field and noise. It is not
 a paired uniform/adaptive experiment, a noise sweep or native Mac validation.

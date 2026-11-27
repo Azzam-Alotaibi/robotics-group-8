@@ -51,6 +51,31 @@ class FactoryAuditTests(unittest.TestCase):
     def test_complete_observed_control(self):
         self.assertTrue(self.result()['accepted'])
 
+    def test_saved_evaluation_layout_overrides_current_checkout_geometry(self):
+        (self.root/'evaluation').mkdir()
+        self.put('evaluation/plant_layout.json', self.layout)
+        verdict = audit(self.root, marker_ids=self.markers)
+        self.assertTrue(verdict['accepted'])
+        self.assertEqual(verdict['physical_room_visits'], ['A'])
+
+    def test_pinned_evaluation_geometry_survives_archive_and_rejects_changes(self):
+        (self.root/'evaluation').mkdir()
+        self.put('evaluation/plant_layout.json', self.layout)
+        manifest=json.loads((self.root/'source-manifest.json').read_text())
+        manifest['evaluation/plant_layout.json']=hashlib.sha256(
+            (self.root/'evaluation/plant_layout.json').read_bytes()).hexdigest()
+        self.put('source-manifest.json',manifest)
+        (self.root/'config').mkdir()
+        for name in ('inspection_factory.json','temperature_field.json','noise.json'):
+            shutil.copyfile(ROOT/'config'/name,self.root/'config'/name)
+        destination=self.root/'sealed-layout'
+        archive(self.root,destination)
+        verify_archive(destination)
+        self.assertTrue(audit(destination,marker_ids=self.markers)['accepted'])
+        changed={'rooms':self.layout['rooms']+[{'code':'B','bounds':[4,5,4,5]}]}
+        self.put('evaluation/plant_layout.json',changed)
+        self.assertFalse(audit(self.root,marker_ids=self.markers)['gates']['source_unchanged'])
+
     def test_unconfirmed_cleanup_cannot_seal_a_possibly_live_recording(self):
         for status in ('starting','cleanup_failed','unrecognised','interrupted_unknown'):
             with self.subTest(status=status):
@@ -152,6 +177,10 @@ class FactoryAuditTests(unittest.TestCase):
         for name in ('inspection_factory.json', 'temperature_field.json', 'noise.json'):
             self.assertEqual((destination / 'config' / name).read_bytes(),
                              (ROOT / 'config' / name).read_bytes())
+        self.assertEqual((destination/'evaluation/plant_layout.json').read_bytes(),
+                         (ROOT/'docs/factory_scene/plant_layout.json').read_bytes())
+        self.assertIn('evaluation/plant_layout.json',
+                      json.loads((destination/'source-manifest.json').read_text()))
         with self.assertRaises(FileExistsError):
             prepare(destination)
 

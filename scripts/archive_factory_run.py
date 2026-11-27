@@ -58,6 +58,8 @@ def archive(source,destination,retain_full=False):
     destination.mkdir(parents=True,exist_ok=False)
     (destination/'.gitattributes').write_text('* -text whitespace=cr-at-eol\n',encoding='utf-8')
     for name in manifest:copy(source/name,destination/name)
+    for path in (source/'evaluation').rglob('*'):
+        if path.is_file():copy(path,destination/path.relative_to(source))
     for folder in ('textures','factory_textures'):
         for path in (source/'worlds'/folder).rglob('*'):
             if path.is_file():copy(path,destination/path.relative_to(source))

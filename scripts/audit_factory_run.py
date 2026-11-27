@@ -70,7 +70,9 @@ def unavailable(reason):
 
 
 def audit(run, layout=None, marker_ids=None):
-    layout = read(ROOT / 'docs/factory_scene/plant_layout.json') if layout is None else layout
+    if layout is None:
+        saved_layout = run / 'evaluation/plant_layout.json'
+        layout = read(saved_layout if saved_layout.exists() else ROOT / 'docs/factory_scene/plant_layout.json')
     if marker_ids is None:
         table=run/'perception/marker_ids.json'
         marker_ids=read(table if table.exists() else ROOT/'perception/marker_ids.json')

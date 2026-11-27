@@ -27,6 +27,11 @@ def prepare(destination, simulation_limit=43230):
     # by project(). Preserve their exact bytes, including the full phase budgets.
     for name in ('inspection_factory.json', 'temperature_field.json', 'noise.json'):
         shutil.copyfile(ROOT / 'config' / name, destination / 'config' / name)
+    # Evaluation geometry is never read by the controller. Pin it separately so
+    # a future layout edit cannot silently change an old run's offline verdict.
+    (destination / 'evaluation').mkdir()
+    shutil.copyfile(ROOT / 'docs/factory_scene/plant_layout.json',
+                    destination / 'evaluation/plant_layout.json')
     # A refused stopped handoff cannot recover without a manual acknowledgement.
     # Detect the controller's explicit error event, without inspecting truth or
     # changing its navigation commands, rather than waiting hours at idle.
@@ -62,7 +67,8 @@ def controller_fault():
     paths += [destination / 'controllers/robot_interface/implementation.txt',
               destination / 'controllers/environment_supervisor/environment_supervisor.py',
               destination / 'controllers/experiment_observer/experiment_observer.py',
-              destination / 'worlds/experiment.wbt']
+              destination / 'worlds/experiment.wbt',
+              destination / 'evaluation/plant_layout.json']
     paths += [p for sub in ('textures', 'factory_textures')
               for p in (destination / 'worlds' / sub).rglob('*') if p.is_file()]
     manifest = {p.relative_to(destination).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()

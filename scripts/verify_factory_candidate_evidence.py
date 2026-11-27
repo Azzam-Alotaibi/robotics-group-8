@@ -13,6 +13,10 @@ from scripts.audit_factory_run import audit
 
 
 def verify(folder):
+    layout_path = folder / 'evaluation-layout.json'
+    layout = json.loads(layout_path.read_text())
+    layout_provenance = json.loads((folder / 'evaluation-layout-provenance.json').read_text())
+    assert hashlib.sha256(layout_path.read_bytes()).hexdigest() == layout_provenance['sha256']
     compact = folder / 'compact-regression'
     index = json.loads((compact / 'evidence-index.json').read_text())
     actual = {p.relative_to(compact).as_posix() for p in compact.rglob('*')
@@ -31,7 +35,7 @@ def verify(folder):
         if not attempt.is_dir():
             continue
         verify_archive(attempt)
-        verdict = audit(attempt)
+        verdict = audit(attempt, layout=layout)
         assert not verdict['accepted'], attempt.name
         prior.append({'attempt': attempt.name, 'accepted': verdict['accepted']})
     assert len(prior) == 9, 'Expected nine separately retained attempts/probes'

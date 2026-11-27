@@ -41,6 +41,12 @@ mission. Post-run source/asset inventories are explicitly identified where the
 original probe or baseline did not pin those inputs before launch. No inventory
 has been backdated.
 
+`evaluation-layout.json` preserves the 62 room bounds for future offline
+rechecks. It was extracted after these runs and after the initial evidence
+publication; it is not a pre-launch pin. Its provenance file records that timing
+and its hash. The verifier supplies these saved bounds explicitly, so later
+changes to the checkout's factory layout cannot silently change the verdict.
+
 ## Recompute on Windows or macOS
 
 From the checkout root, using Python with `requirements.txt` installed:
