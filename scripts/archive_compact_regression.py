@@ -66,7 +66,7 @@ def archive(source,destination):
             original=source/pair_name/phase;saved=destination/pair_name/phase
             if not original.exists():continue
             launch=read(original/'launcher_outcome.json')
-            assert launch['status'] in ('exited','wall_timeout','launch_failed')
+            assert launch['status'] in ('exited','wall_timeout','spawn_error','interrupted'), 'Refuse possibly live or unknown launcher state'
             saved.mkdir(parents=True)
             for name,h in runtime.items():
                 actual=original/name

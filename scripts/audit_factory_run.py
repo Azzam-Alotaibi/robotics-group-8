@@ -62,16 +62,26 @@ def mission_checks(mission, grid):
             'valid_three_readings': repeats, 'mandatory': len(required), 'missing': missing}
 
 
+def unavailable(reason):
+    return {'accepted':False,'gates':{'recordings_available':False},
+            'failed_checks':[reason],'collision_events':None,'physical_return_error_m':None,
+            'mandatory':None,'missing_mandatory':None,'last_simulation_time_s':None,
+            'scope':'No complete usable recording; physical outcomes are unknown, not zero.'}
+
+
 def audit(run, layout=None, marker_ids=None):
     layout = read(ROOT / 'docs/factory_scene/plant_layout.json') if layout is None else layout
     if marker_ids is None:
         table=run/'perception/marker_ids.json'
         marker_ids=read(table if table.exists() else ROOT/'perception/marker_ids.json')
     required_rooms = set(marker_ids.values())
-    robot_path, = (run / 'logs').glob('robot_data_*.jsonl*')
-    truth_path, = (run / 'logs').glob('ground_truth_*.jsonl*')
+    robot_files=list((run/'logs').glob('robot_data_*.jsonl*'))
+    truth_files=list((run/'logs').glob('ground_truth_*.jsonl*'))
+    if len(robot_files)!=1:return unavailable('missing_or_ambiguous_controller_recording')
+    if len(truth_files)!=1:return unavailable('missing_or_ambiguous_physical_recording')
+    robot_path,truth_path=robot_files[0],truth_files[0]
     truth = [r for r in records(truth_path) if r['type'] == 'sample']
-    assert truth, 'No physical observations'
+    if not truth:return unavailable('no_physical_samples')
     times = np.array([r['simulation_time_s'] for r in truth])
     assert np.all(np.diff(times) > 0), 'Truth timestamps are not increasing'
     positions = np.array([[r['true_pose']['x_m'], r['true_pose']['y_m']] for r in truth])
@@ -86,7 +96,7 @@ def audit(run, layout=None, marker_ids=None):
             if row.get('entered'): entered.add(row['entered'])
         elif row['type'] == 'handoff':
             handoffs.append(row)
-    assert samples, 'No controller samples'
+    if not samples:return unavailable('no_controller_samples')
     origin_time = samples[0]['simulation_time_s']
     origin = np.array([np.interp(origin_time, times, positions[:, i]) for i in range(2)])
     return_error = float(np.linalg.norm(positions[-1] - origin))

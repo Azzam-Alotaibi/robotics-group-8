@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.audit_factory_run import audit,expected_room
 from scripts.run_factory_acceptance import prepare
 from scripts.archive_factory_run import archive,verify_archive
+from scripts.report_factory_run import report
 
 
 class FactoryAuditTests(unittest.TestCase):
@@ -49,6 +50,30 @@ class FactoryAuditTests(unittest.TestCase):
 
     def test_complete_observed_control(self):
         self.assertTrue(self.result()['accepted'])
+
+    def test_missing_recordings_remain_failed_unknown_and_archivable(self):
+        (self.root/'config').mkdir()
+        for name in ('inspection_factory.json','temperature_field.json','noise.json'):
+            shutil.copyfile(ROOT/'config'/name,self.root/'config'/name)
+        self.put('launcher_outcome.json',{'status':'wall_timeout','returncode':None,'observer_result_exists':False})
+        for missing in ('robot_data_1','ground_truth_1'):
+            with self.subTest(missing=missing):
+                self.traces();(self.root/'logs'/f'{missing}.jsonl').unlink()
+                verdict=self.result()
+                self.assertFalse(verdict['accepted']);self.assertIsNone(verdict['collision_events'])
+                self.assertIsNone(verdict['physical_return_error_m'])
+                summary=report(self.root,self.root/'factory-report.json')
+                self.assertEqual(summary['state'],'no_result');self.assertIsNone(summary['collisions'])
+                destination=self.root/f'sealed_{missing}'
+                archive(self.root,destination,retain_full=True);verify_archive(destination)
+                self.assertFalse(audit(destination,self.layout,self.markers)['accepted'])
+
+    def test_empty_physical_recording_cannot_turn_completion_into_success(self):
+        self.truth=[];self.traces()
+        verdict=self.result()
+        self.assertFalse(verdict['accepted']);self.assertIsNone(verdict['collision_events'])
+        summary=report(self.root,self.root/'factory-report.json')
+        self.assertEqual(summary['state'],'no_result');self.assertIsNone(summary['true_distance_travelled_m'])
 
     def test_reported_completion_cannot_replace_missing_measurements(self):
         self.mission['samples'] = []

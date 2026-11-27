@@ -28,6 +28,9 @@ allowance does not increase either mission budget. The runner returns a failure
 status unless the independent physical audit passes.
 Explicit handoff errors and inspection-start refusals terminate a trial instead
 of leaving the stopped robot idle until the full observation budget expires.
+Missing or empty controller/physical recordings produce a structured failed
+result, with unknown contacts and return error. These failed launches can also
+be archived; a missing recording is never replaced by a zero-contact result.
 
 ## Independent verdict
 

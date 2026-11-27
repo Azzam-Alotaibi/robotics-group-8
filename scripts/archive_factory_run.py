@@ -67,26 +67,28 @@ def archive(source,destination,retain_full=False):
         copy(source/'config'/name,destination/'config'/name)
     for path in (source/'logs').rglob('*.json'):
         copy(path,destination/path.relative_to(source))
-    robot,=(source/'logs').glob('robot_data_*.jsonl')
-    truth,=(source/'logs').glob('ground_truth_*.jsonl')
+    robots=list((source/'logs').glob('robot_data_*.jsonl'));truths=list((source/'logs').glob('ground_truth_*.jsonl'))
+    if len(robots)>1 or len(truths)>1:raise ValueError('Refuse ambiguous recordings')
+    robot=robots[0] if robots else None;truth=truths[0] if truths else None
     (destination/'logs').mkdir(exist_ok=True)
-    compress(truth,destination/'logs'/(truth.name+'.gz'))
+    if truth is not None:compress(truth,destination/'logs'/(truth.name+'.gz'))
     keep=('type','simulation_time_s','odometry','pose_estimate','room','door_room','guard_state',
           'exploration_state','inspection_state','navigation','requested_motion','next_command')
     truncated=False
-    with robot.open(encoding='utf-8') as inp,gzip.open(destination/'logs'/(robot.name+'.gz'),'wt',encoding='utf-8') as out:
-        for line in inp:
-            try:row=json.loads(line)
-            except ValueError:
-                if line.endswith('\n') or inp.read(1):raise
-                truncated=True;break
-            if row.get('type')=='sample':row={key:row[key] for key in keep if key in row}
-            out.write(json.dumps(row)+'\n')
-    provenance={'original_root':str(source),'controller_recording_bytes':robot.stat().st_size,
-                'controller_recording_sha256':digest(robot),'truth_sha256':digest(truth),
+    if robot is not None:
+        with robot.open(encoding='utf-8') as inp,gzip.open(destination/'logs'/(robot.name+'.gz'),'wt',encoding='utf-8') as out:
+            for line in inp:
+                try:row=json.loads(line)
+                except ValueError:
+                    if line.endswith('\n') or inp.read(1):raise
+                    truncated=True;break
+                if row.get('type')=='sample':row={key:row[key] for key in keep if key in row}
+                out.write(json.dumps(row)+'\n')
+    provenance={'original_root':str(source),'controller_recording_bytes':robot.stat().st_size if robot else None,
+                'controller_recording_sha256':digest(robot) if robot else None,'truth_sha256':digest(truth) if truth else None,
                 'controller_recording_truncated_tail':truncated,'projected_controller_recording':True,
-                'full_controller_recording_retained':retain_full}
-    if retain_full:
+                'full_controller_recording_retained':bool(retain_full and robot is not None)}
+    if retain_full and robot is not None:
         retained=full_chunks(robot,destination/'full-controller')
         assert retained['bytes']==provenance['controller_recording_bytes']
         assert retained['sha256']==provenance['controller_recording_sha256']
