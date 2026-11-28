@@ -58,5 +58,67 @@
   "runtime_normalized_sha256": {
     "integration/footprint_search.py": "f10bf3fae1053a9027bfe7ae2dd642ba93c4f778833e8fb75452290545ab3f32"
   },
-  "physical_scope": "Original H failed policy is rerunning in an isolated copy with only this planner file changed. That result is pending. The separate I candidate has330component checks passed, but its experimental localisation and factory changes are not part of this commit."
+  "physical_scope": "Original H failed policy is rerunning in an isolated copy with only this planner file changed. That result is pending. The separate I candidate has330component checks passed, but its experimental localisation and factory changes are not part of this commit.",
+  "physical_followup": {
+    "scope": "Independent single-policy replay of a closed H failure, reusing its measured map; not a fresh I mapping or six-policy regression. Full raw recordings retained in original runs.",
+    "runtime_verified": [
+      {
+        "phase": "mapping",
+        "runtime_verified": 54,
+        "gate": "nov28h_factory_gate.json"
+      },
+      {
+        "phase": "uniform",
+        "runtime_verified": 54,
+        "gate": "nov28i_factory_gate.json"
+      }
+    ],
+    "verdict": {
+      "case": "layout_0_seed_0",
+      "strategy": "uniform",
+      "accepted": false,
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 2.038362940946624,
+      "mandatory": 11,
+      "visited": 8,
+      "missing_mandatory": [
+        [
+          12,
+          48
+        ],
+        [
+          12,
+          60
+        ],
+        [
+          36,
+          60
+        ]
+      ],
+      "actor": {
+        "distance_m": 26.600729766353982,
+        "x_span_m": 2.0008805084462615,
+        "commanded_motion_s": 185.056,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.47933618382707127,
+        "yield_steps": 2312,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "failure_checks": [
+        "mission_not_complete",
+        "mandatory_points_missing",
+        "physical_return_outside_tolerance"
+      ],
+      "physical_phase_distance_m": 15.955609378767775,
+      "state": "paused_localisation",
+      "reason": "localisation_recovery_timeout",
+      "abandoned": [],
+      "elapsed_s": 253.472,
+      "estimated_distance_m": 24.855356638811394
+    },
+    "comparison": "Original H uniform stopped after2/11mandatorypoints with dynamic_obstacle_timeout. With only the first-command planner fix, it reached8/11and then stopped with localisation_recovery_timeout; both had zero mapping and inspection contacts. This is progress, not mission acceptance.",
+    "fresh_six_policy_launch": "Not launched: the independent fixed-case acceptance failed. Whole-factory launch is also blocked."
+  }
 }
