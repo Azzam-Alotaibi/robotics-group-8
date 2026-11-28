@@ -1,0 +1,364 @@
+{
+  "scope": "Conceptual non-sterile oral solid dosage finished-product plant",
+  "floor_m": [
+    112,
+    56
+  ],
+  "robot_start": [
+    -34,
+    -13.5,
+    0.0975
+  ],
+  "rooms": [
+    {
+      "id": 40,
+      "code": "W01",
+      "label": "Raw material quarantine",
+      "bounds": [
+        -40,
+        -28,
+        13,
+        22
+      ],
+      "category": "quarantine",
+      "color": [
+        0.91,
+        0.76,
+        0.64
+      ],
+      "goal": [
+        -34,
+        14.7
+      ]
+    },
+    {
+      "id": 41,
+      "code": "W02",
+      "label": "Released raw materials",
+      "bounds": [
+        -28,
+        -16,
+        13,
+        22
+      ],
+      "category": "warehouse",
+      "color": [
+        0.88,
+        0.83,
+        0.68
+      ],
+      "goal": [
+        -22,
+        14.7
+      ]
+    },
+    {
+      "id": 42,
+      "code": "W03",
+      "label": "Packaging materials",
+      "bounds": [
+        -16,
+        -4,
+        13,
+        22
+      ],
+      "category": "warehouse",
+      "color": [
+        0.88,
+        0.83,
+        0.68
+      ],
+      "goal": [
+        -10,
+        14.7
+      ]
+    },
+    {
+      "id": 43,
+      "code": "W04",
+      "label": "Finished goods quarantine",
+      "bounds": [
+        -4,
+        10,
+        13,
+        22
+      ],
+      "category": "quarantine",
+      "color": [
+        0.91,
+        0.76,
+        0.64
+      ],
+      "goal": [
+        3,
+        14.7
+      ]
+    },
+    {
+      "id": 44,
+      "code": "W05",
+      "label": "Released finished goods",
+      "bounds": [
+        10,
+        25,
+        13,
+        22
+      ],
+      "category": "warehouse",
+      "color": [
+        0.88,
+        0.83,
+        0.68
+      ],
+      "goal": [
+        17.5,
+        14.7
+      ]
+    },
+    {
+      "id": 47,
+      "code": "SEC",
+      "label": "Secure product store",
+      "bounds": [
+        21,
+        25,
+        18,
+        22
+      ],
+      "category": "warehouse",
+      "color": [
+        0.88,
+        0.83,
+        0.68
+      ],
+      "goal": [
+        23,
+        19
+      ]
+    },
+    {
+      "id": 64,
+      "code": "RCV",
+      "label": "Receiving & inspection",
+      "bounds": [
+        -51,
+        -43,
+        10,
+        22
+      ],
+      "category": "warehouse",
+      "color": [
+        0.88,
+        0.83,
+        0.68
+      ],
+      "goal": [
+        -47,
+        16
+      ]
+    },
+    {
+      "id": 66,
+      "code": "RTN",
+      "label": "Returns & recall hold",
+      "bounds": [
+        -51,
+        -43,
+        5.5,
+        10
+      ],
+      "category": "quarantine",
+      "color": [
+        0.91,
+        0.76,
+        0.64
+      ],
+      "goal": [
+        -47,
+        7.5
+      ]
+    },
+    {
+      "id": 67,
+      "code": "REJ",
+      "label": "Rejected materials",
+      "bounds": [
+        -51,
+        -43,
+        1,
+        5.5
+      ],
+      "category": "quarantine",
+      "color": [
+        0.91,
+        0.76,
+        0.64
+      ],
+      "goal": [
+        -47,
+        3
+      ]
+    },
+    {
+      "id": 68,
+      "code": "CTS",
+      "label": "Controlled temperature store",
+      "bounds": [
+        43,
+        51,
+        5.5,
+        10
+      ],
+      "category": "warehouse",
+      "color": [
+        0.88,
+        0.83,
+        0.68
+      ],
+      "goal": [
+        47,
+        7.5
+      ]
+    },
+    {
+      "id": 69,
+      "code": "ARC",
+      "label": "Printed packaging archive",
+      "bounds": [
+        43,
+        51,
+        1,
+        5.5
+      ],
+      "category": "warehouse",
+      "color": [
+        0.88,
+        0.83,
+        0.68
+      ],
+      "goal": [
+        47,
+        3
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "code": "W01_entry",
+      "orientation": "h",
+      "coord": 13,
+      "lo": -35,
+      "hi": -33
+    },
+    {
+      "code": "W02_entry",
+      "orientation": "h",
+      "coord": 13,
+      "lo": -23,
+      "hi": -21
+    },
+    {
+      "code": "W03_entry",
+      "orientation": "h",
+      "coord": 13,
+      "lo": -11,
+      "hi": -9
+    },
+    {
+      "code": "W04_entry",
+      "orientation": "h",
+      "coord": 13,
+      "lo": 2,
+      "hi": 4
+    },
+    {
+      "code": "W05_entry",
+      "orientation": "h",
+      "coord": 13,
+      "lo": 16.5,
+      "hi": 18.5
+    },
+    {
+      "code": "secure_store_entry",
+      "orientation": "v",
+      "coord": 21,
+      "lo": 19.5,
+      "hi": 21
+    },
+    {
+      "code": "RCV_internal",
+      "orientation": "v",
+      "coord": -43,
+      "lo": 15,
+      "hi": 17
+    },
+    {
+      "code": "RTN_internal",
+      "orientation": "v",
+      "coord": -43,
+      "lo": 6.5,
+      "hi": 8.5
+    },
+    {
+      "code": "REJ_internal",
+      "orientation": "v",
+      "coord": -43,
+      "lo": 2,
+      "hi": 4
+    },
+    {
+      "code": "CTS_internal",
+      "orientation": "v",
+      "coord": 43,
+      "lo": 6.5,
+      "hi": 8.5
+    },
+    {
+      "code": "ARC_internal",
+      "orientation": "v",
+      "coord": 43,
+      "lo": 2,
+      "hi": 4
+    },
+    {
+      "code": "receiving_external",
+      "orientation": "v",
+      "coord": -51,
+      "lo": 13.5,
+      "hi": 16.5
+    }
+  ],
+  "tablet_branch": [
+    "P01",
+    "P02",
+    "P03",
+    "P04",
+    "P05",
+    "P07",
+    "P08",
+    "P09",
+    "P10"
+  ],
+  "capsule_branch": [
+    "P01",
+    "P02",
+    "P03",
+    "P04",
+    "P06",
+    "P08",
+    "P09",
+    "P10"
+  ],
+  "status": "Layout metadata for evaluation and inspection; not provided to the robot controller.",
+  "robot_configuration": {
+    "model": "Pioneer3dx",
+    "controller": "robot_interface",
+    "wheel_radius_m": 0.0975,
+    "axle_length_m": 0.33,
+    "navigation_radius_m": 0.32,
+    "manual_speed_m_s": 0.12,
+    "manual_angular_speed_rad_s": 0.5,
+    "autonomous_speed_m_s": 0.3,
+    "autonomous_angular_speed_rad_s": 0.6
+  }
+}
