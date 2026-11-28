@@ -216,6 +216,7 @@ class FootprintPassage:
         """Use the unchanged live guard and ten full-body map samples."""
         if guard_motion(ranges,angles,v,w,clearance_fn=pioneer_clearance)[:2]!=(v,w):
             return False
+        anchor=self.anchor_pose if self.anchor_pose is not None else (self.escape_origin if self.escape_origin is not None else pose)
         poses=[pose]
         # Encoder tracking keeps a short route smooth, but must not replace
         # the latest corrected map pose in the independent safety decision.
@@ -226,7 +227,7 @@ class FootprintPassage:
             for _ in range(10):
                 x+=v*math.cos(yaw+w*.025)*.05
                 y+=v*math.sin(yaw+w*.025)*.05;yaw+=w*.05
-                limits_here=(self.map_limits if math.dist((x,y),self.anchor_pose[:2])<=.6 else None)
+                limits_here=(self.map_limits if math.dist((x,y),anchor[:2])<=.6 else None)
                 if not known_footprint(grid,(x,y),yaw,limits_here):return False
         return True
 

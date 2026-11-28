@@ -11,6 +11,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, label
 from integration.footprint_search import FootprintPassage
 from integration.progress import MotionProgress
+from slam.geometry import between, compose
 
 
 class InspectionMission:
@@ -667,6 +668,19 @@ class InspectionMission:
             if self.passage.path and self.passage_velocity is not None:return True
         return False
 
+    def checked_passage_velocity(self,pose,ranges,angles,odometry):
+        """Recheck cached movement on every tick without repeating route search."""
+        if self.passage_velocity is None:return 0.,0.
+        self.passage.current_pose=tuple(map(float,pose))
+        tracked=pose
+        if self.passage.anchor_odometry is not None and odometry is not None:
+            tracked=compose(self.passage.anchor_pose,between(self.passage.anchor_odometry,odometry))
+        self.passage.tracking_pose=tuple(map(float,tracked))
+        if not self.passage.safe_command(self.grid,tracked,ranges,angles,*self.passage_velocity):
+            self.reset_passage(retry=False)
+            return 0.,0.
+        return self.passage_velocity
+
     def update(self, pose, ranges, angles, temperature, now, odometry=None, allow_reverse=False):
         # A veto describes the previous command, not every future route.
         # Consume it once so an idle replan/target change cannot latch it.
@@ -815,7 +829,7 @@ class InspectionMission:
                     return 0.,0.
                 self.blocked_since=None
                 self.footprint_passage_steps+=1
-                return self.passage_velocity
+                return self.checked_passage_velocity(pose,ranges,angles,odometry)
             self.reset_passage(retry=False)
         current = self.cell(pose[:2])
         if (not self.path or now-self.last_plan > .5 or
@@ -881,7 +895,7 @@ class InspectionMission:
                         return 0.,0.
                     self.blocked_since=None
                     self.footprint_passage_steps+=1
-                    return self.passage_velocity
+                    return self.checked_passage_velocity(pose,ranges,angles,odometry)
             if self.blocked_since is None:
                 self.blocked_since = now
                 self.blocked_by_guard = guard_blocked

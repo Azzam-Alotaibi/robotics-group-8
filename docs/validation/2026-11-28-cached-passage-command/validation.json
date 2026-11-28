@@ -1,0 +1,57 @@
+{
+  "scope": "Revalidate cached passage commands between route updates. This does not certify complete missions or the whole factory.",
+  "base_commit": "bc5ef01",
+  "recorded_utc": "2026-11-28T12:57:51.381367+00:00",
+  "problem": "Committed passage commands are cached for 128 ms and fallback commands for up to 500 ms. A new corrected pose, encoder increment or obstacle can arrive before the next route update; previously the cached tuple was returned without another passage safety query.",
+  "change": "Keep the original route-search intervals, but validate the cached command on every mission tick against fresh lidar, latest corrected pose and current encoder-tracked pose. Refusal stops movement, clears the passage cache and leaves all mandatory sampling targets intact. Clearance-only commands also retain a valid safety anchor.",
+  "tests": [
+    {
+      "test": "test_autonomy.py",
+      "passed": 70
+    },
+    {
+      "test": "test_navigation_regressions.py",
+      "passed": 19
+    },
+    {
+      "test": "test_integration.py",
+      "passed": 13
+    },
+    {
+      "test": "test_pose_correction_guard.py",
+      "passed": 7
+    },
+    {
+      "test": "test_refuge_recovery.py",
+      "passed": 7
+    },
+    {
+      "test": "test_guarded_turn.py",
+      "passed": 9
+    },
+    {
+      "test": "test_passage_pose_correction.py",
+      "passed": 5
+    },
+    {
+      "test": "test_cached_passage_command.py",
+      "passed": 5
+    }
+  ],
+  "checks_passed": 135,
+  "baseline_regression": "The five new tests report three failures and one missing-method error on the preceding frozen source; all five pass after the fix. The safe-cache test also verifies that no extra route search is required.",
+  "runtime_normalized_sha256": {
+    "integration/inspection.py": "8f1a2143d12d16ee98a5f796188d9fd74b906ced22233131b7fa79043394d190",
+    "integration/footprint_search.py": "b73549f6be767d920f0a83a4b9e365908930aafa1c80a1d4bfb390ac0ca7a197"
+  },
+  "unchanged": [
+    "sampling targets and reading requirements",
+    "live collision guard",
+    "full padded body geometry",
+    "unknown-space rejection",
+    "original occupied-margin escape rules",
+    "localisation recovery thresholds",
+    "return thresholds"
+  ],
+  "physical_scope": "New frozen nov28f candidate has 324 component checks passing; its physical regression is pending. Its experimental posterior support and factory exploration changes are not included in this main-branch commit."
+}
