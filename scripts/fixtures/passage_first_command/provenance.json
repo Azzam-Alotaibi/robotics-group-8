@@ -1,0 +1,15 @@
+{
+  "scope": "Measured deadlock regression; no simulator coordinates or physical truth used by planner or test.",
+  "original_source": "nov28h_factory_source",
+  "recording": "C:\\Users\\Its\\Documents\\Codex\\2026-11-07\\we-ll-need-to-do-room\\work\\nov28h_factory_compact_regression\\layout_0_seed_0\\uniform\\logs\\robot_data_20261128_132113_664813.jsonl",
+  "recording_sha256": "23cfb20ffe435005eab4a1396070fb9d986f117de1ba5e89719e1e5e7312384b",
+  "sample_time_s": 105.12,
+  "scan": "Native primary lidar plus actual sonar and transformed low safety lidar, reconstructed with the original controller conversion functions.",
+  "baseline": "passage_command returns a route beginning with an arc; execution map guard refuses at0.2seconds, follower returnsNone; mission remains idle and terminates dynamic_obstacle_timeout.",
+  "fix": "Before admitting a first lattice action, apply exactly the execution guard ten0.05second full-body map samples. Shared implementation; no body inflation, occupied margin, live guard or reverse-permission change.",
+  "new_first_command": [
+    -0.06400000000000002,
+    -6.661338147750939e-16
+  ],
+  "map_sha256": "876d31e1b348e5eab494e825354c2084329b8855785cce3bb1e38df5c48800e9"
+}

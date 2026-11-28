@@ -1,0 +1,62 @@
+{
+  "scope": "Independent first-command planning fix. This does not certify complete compact missions or the whole factory.",
+  "base_commit": "f36d186",
+  "recorded_utc": "2026-11-28T13:52:39.204704+00:00",
+  "problem": "The measured layout0seed0uniform scene repeatedly obtains a lattice route whose first arc passes endpoint and midpoint checks but enters a blocked map cell0.2seconds into the actual command. The unchanged follower rejects it. Replanning repeats that arc and ultimately reports dynamic_obstacle_timeout.",
+  "fix": "Admit a first lattice command only if it passes the same ten0.05second full-body map samples as execution. Factor that existing check into a shared function. The recorded scene instead chooses a safe reverse command at approximately0.064m/s, with existing reverse permission.",
+  "fixture": "scripts/fixtures/passage_first_command; recorded lidar, sonar, estimated map pose and learned map; no ground truth.",
+  "baseline_test": "New measured regression fails on f36d186 because follower returnsNone. It passes with the fix and checks its resulting command against the unchanged follower guard.",
+  "tests": [
+    {
+      "test": "test_autonomy.py",
+      "passed": 70
+    },
+    {
+      "test": "test_navigation_regressions.py",
+      "passed": 19
+    },
+    {
+      "test": "test_integration.py",
+      "passed": 13
+    },
+    {
+      "test": "test_pose_correction_guard.py",
+      "passed": 7
+    },
+    {
+      "test": "test_refuge_recovery.py",
+      "passed": 7
+    },
+    {
+      "test": "test_guarded_turn.py",
+      "passed": 9
+    },
+    {
+      "test": "test_passage_pose_correction.py",
+      "passed": 5
+    },
+    {
+      "test": "test_cached_passage_command.py",
+      "passed": 5
+    },
+    {
+      "test": "test_passage_first_command.py",
+      "passed": 1
+    }
+  ],
+  "checks_passed": 136,
+  "unchanged": [
+    "full padded body and unknown-space rejection",
+    "live braking guard",
+    "both corrected and encoder-tracked pose checks",
+    "every-tick command safety validation",
+    "occupied-margin escape extent and thresholds",
+    "reverse permission and speed limits",
+    "mandatory targets and three-reading sampling rule",
+    "mission, localisation recovery and return thresholds"
+  ],
+  "runtime_normalized_sha256": {
+    "integration/footprint_search.py": "f10bf3fae1053a9027bfe7ae2dd642ba93c4f778833e8fb75452290545ab3f32"
+  },
+  "physical_scope": "Original H failed policy is rerunning in an isolated copy with only this planner file changed. That result is pending. The separate I candidate has330component checks passed, but its experimental localisation and factory changes are not part of this commit."
+}

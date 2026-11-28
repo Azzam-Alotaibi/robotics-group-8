@@ -73,6 +73,17 @@ def compact_route(trail,pose,increment):
     return route
 
 
+def known_command(grid,pose,v,w,anchor,limits):
+    """Match the follower's ten full-body map samples for a candidate command."""
+    x,y,yaw=pose
+    for _ in range(10):
+        x+=v*math.cos(yaw+w*.025)*.05
+        y+=v*math.sin(yaw+w*.025)*.05;yaw+=w*.05
+        limits_here=limits if math.dist((x,y),anchor[:2])<=.6 else None
+        if not known_footprint(grid,(x,y),yaw,limits_here):return False
+    return True
+
+
 def passage_command(grid, pose, ranges, angles, target, speed, return_path=False, angular_speed=.5,
                     allow_reverse=False,search_budget=12000):
     points=np.array([(r*math.cos(a),r*math.sin(a)) for r,a in zip(ranges,angles)
@@ -154,8 +165,12 @@ def passage_command(grid, pose, ranges, angles, target, speed, return_path=False
         for dest,step,command in candidates:
             new=cost+step;k=key(*dest)
             if new>=costs.get(k,math.inf) or not valid(*dest):continue
-            if first is None and guard_motion(ranges,angles,*command,
-                    clearance_fn=pioneer_clearance)[:2]!=command:continue
+            if first is None:
+                if guard_motion(ranges,angles,*command,clearance_fn=pioneer_clearance)[:2]!=command:continue
+                # The follower samples the complete next command, not just
+                # this lattice edge's midpoint and endpoint. Reject an initial
+                # action it would immediately refuse, and search alternatives.
+                if not known_command(grid,pose,*command,pose,map_limits):continue
             if dest[2]==h:
                 if not valid((x+dest[0])/2,(y+dest[1])/2,h):continue
             elif not valid((x+dest[0])/2,(y+dest[1])/2,h+math.copysign(.5,command[1])):continue
@@ -222,14 +237,7 @@ class FootprintPassage:
         # the latest corrected map pose in the independent safety decision.
         # Both hypotheses must accept the same commanded body trajectory.
         if self.current_pose is not None:poses.append(self.current_pose)
-        for origin in poses:
-            x,y,yaw=origin
-            for _ in range(10):
-                x+=v*math.cos(yaw+w*.025)*.05
-                y+=v*math.sin(yaw+w*.025)*.05;yaw+=w*.05
-                limits_here=(self.map_limits if math.dist((x,y),anchor[:2])<=.6 else None)
-                if not known_footprint(grid,(x,y),yaw,limits_here):return False
-        return True
+        return all(known_command(grid,origin,v,w,anchor,self.map_limits) for origin in poses)
 
     def update(self,grid,pose,ranges,angles,target,speed,angular_speed=.5,odometry=None,
                allow_reverse=False,allow_clearance_turn=True,allow_planned_turn=False):
