@@ -32,7 +32,14 @@ class RefugeDeferralTests(unittest.TestCase):
     def test_no_other_mandatory_point_preserves_the_original_timeout(self):
         m=self.mission();m.remaining=[m.target];self.update(m,156.)
         self.assertEqual(m.state,'incomplete');self.assertEqual(m.reason,'holding_route_timeout')
-    def test_exhausted_deferral_budget_does_not_alternate_forever(self):
-        m=self.mission();m.deferrals_since_sample=len(m.remaining)-1;old=m.target
+    def test_refuge_never_retries_an_already_attempted_target(self):
+        m=self.mission();m.refuge_attempted_targets=set(m.remaining);old=m.target
         self.update(m);self.assertEqual(m.target,old);self.assertEqual(m.target_deferrals,0)
+    def test_recorded_pre_refuge_deferral_does_not_disable_fresh_exit_choice(self):
+        m=self.mission();m.deferrals_since_sample=1;remaining=m.remaining[:]
+        self.update(m)
+        self.assertEqual(m.target,(12,36));self.assertEqual(m.remaining,remaining)
+        self.assertEqual(m.deferrals_since_sample,2)
+        self.assertEqual(m.target_deferrals,1)
+        self.assertIsNotNone(m.holding_cell)
 if __name__=='__main__':unittest.main()

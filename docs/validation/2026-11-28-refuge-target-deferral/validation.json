@@ -60,5 +60,113 @@
   "runtime_normalized_sha256": {
     "integration/inspection.py": "55bf5c7db4e1de6206c610e6e1146bacc4c926079ce1229c7e00569e6624e5b7"
   },
-  "physical_followup": "Original failed policy is rerunning from its original mapping checkpoint with only InspectionMission changed. Its independent audit is pending; no physical acceptance claimed. The isolated K candidate has334component checks passed, but its experimental localisation/factory changes are excluded from this commit."
+  "physical_followup": "Original failed policy is rerunning from its original mapping checkpoint with only InspectionMission changed. Its independent audit is pending; no physical acceptance claimed. The isolated K candidate has334component checks passed, but its experimental localisation/factory changes are excluded from this commit.",
+  "physical_followup_K": {
+    "scope": "Independent single-policy refuge-target deferral regression of the closed J layout1adaptive failure, reusing its original measured map; not fresh K mapping or six-policy qualification. Full raw recordings retained in original runs.",
+    "runtime": [
+      {
+        "phase": "mapping",
+        "runtime_verified": 54,
+        "gate": "nov28j_factory_gate.json"
+      },
+      {
+        "phase": "adaptive",
+        "runtime_verified": 54,
+        "gate": "nov28k_factory_gate.json"
+      }
+    ],
+    "verdict": {
+      "case": "layout_1_seed_0",
+      "strategy": "adaptive",
+      "accepted": false,
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 2.6459110499735665,
+      "mandatory": 11,
+      "visited": 9,
+      "missing_mandatory": [
+        [
+          12,
+          36
+        ],
+        [
+          48,
+          60
+        ]
+      ],
+      "actor": {
+        "distance_m": 66.89149014467921,
+        "x_span_m": 2.00591545219004,
+        "commanded_motion_s": 465.3439999999999,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.5014073500558502,
+        "yield_steps": 3697,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "failure_checks": [
+        "mission_not_complete",
+        "mandatory_points_missing",
+        "physical_return_outside_tolerance"
+      ],
+      "physical_phase_distance_m": 39.23275753777273,
+      "state": "incomplete",
+      "reason": "holding_route_timeout",
+      "abandoned": [],
+      "elapsed_s": 578.816,
+      "estimated_distance_m": 68.69410475484156
+    }
+  },
+  "followup_finding": "Full replay retained9/11andholding_route_timeout: the ordinary per-sample deferral budget had already been used before refuge entry. This was not represented by the original fixture initial state.",
+  "refuge_history_revision": {
+    "recorded_utc": "2026-11-28T22:36:30.372512+00:00",
+    "base_commit": "9b4e519",
+    "change": "Track distinct targets attempted during each refuge stay. Fresh live-clear route evidence can justify trying another remaining mandatory point after a pre-refuge deferral. Never reset ordinary counters; each target is considered at most once during this stay. Existing refuge-entry backoff limits and mission deadlines still bound the total attempts.",
+    "tests": [
+      {
+        "test": "test_autonomy.py",
+        "passed": 70
+      },
+      {
+        "test": "test_navigation_regressions.py",
+        "passed": 19
+      },
+      {
+        "test": "test_integration.py",
+        "passed": 13
+      },
+      {
+        "test": "test_pose_correction_guard.py",
+        "passed": 7
+      },
+      {
+        "test": "test_refuge_recovery.py",
+        "passed": 7
+      },
+      {
+        "test": "test_guarded_turn.py",
+        "passed": 9
+      },
+      {
+        "test": "test_passage_pose_correction.py",
+        "passed": 5
+      },
+      {
+        "test": "test_cached_passage_command.py",
+        "passed": 5
+      },
+      {
+        "test": "test_passage_first_command.py",
+        "passed": 1
+      },
+      {
+        "test": "test_refuge_target_deferral.py",
+        "passed": 5
+      }
+    ],
+    "checks_passed": 141,
+    "baseline": "The added spent-budget case fails on9b4e519. An explicit already-attempted-target case prevents cycling; all5refuge tests and all136other relevant tests pass after revision.",
+    "physical_followup": "Original failed policy rerunning as nov28l_refuge_physical_probe; independent physical result pending.",
+    "inspection_normalized_sha256": "cc71f1d1de0753d859f5a7165fad387fe5f204d5dcdccba2f901db407cf0e82e"
+  }
 }

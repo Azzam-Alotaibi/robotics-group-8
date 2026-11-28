@@ -53,6 +53,7 @@ class InspectionMission:
         self.lateral_backoffs=0
         self.hold_until=None
         self.holding_clear_since=None
+        self.refuge_attempted_targets=set()
         self.refuge_check_time=-math.inf
         self.refuge_route_since=None
         self.refuge_target=None
@@ -524,6 +525,7 @@ class InspectionMission:
     def begin_holding(self,retreat,pose,now):
         current=self.cell(pose[:2])
         self.holding_cell=retreat[-1]
+        self.refuge_attempted_targets={self.target}
         self.reset_passage()
         shelter=(self.clearance_map[self.holding_cell[1],self.holding_cell[0]]
                  -self.clearance_map[current[1],current[0]]>=.25)
@@ -670,11 +672,15 @@ class InspectionMission:
 
     def defer_refuge_target(self,pose,now):
         """Do reachable mandatory work while a refuge exit target is blocked."""
-        if (self.state!='inspecting' or self.hold_until is None or now-self.hold_until<3.
-                or self.deferrals_since_sample>=max(1,len(self.remaining)-1)):
+        if self.state!='inspecting' or self.hold_until is None or now-self.hold_until<3.:
             return False
+        # A pre-refuge deferral can have exhausted the ordinary per-sample
+        # budget before the obstacle moved. Fresh refuge observations can
+        # justify another target, but each target gets at most one attempt
+        # during this refuge stay. Never reset ordinary deferral counters.
+        self.refuge_attempted_targets.add(self.target)
         choices=[cell for cell in self.remaining
-                 if cell!=self.target and cell not in self.blocked_candidates]
+                 if cell not in self.refuge_attempted_targets and cell not in self.blocked_candidates]
         current=self.cell(pose[:2])
         while choices:
             alternative=self.choose_target(pose,choices)
@@ -685,6 +691,7 @@ class InspectionMission:
                 # this new route on later observations before any movement.
                 self.blocked_candidates[self.target]=now+30.
                 self.target,self.path=alternative,route
+                self.refuge_attempted_targets.add(alternative)
                 self.reset_passage()
                 self.path_anchor=current
                 self.target_deferrals+=1

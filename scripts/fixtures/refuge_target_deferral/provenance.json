@@ -15,5 +15,7 @@
   "alternative_live_clear_circular_path_cells": 31,
   "blocked_target_live_clear_path_cells": 0,
   "mandatory_targets_retained": true,
-  "changes_to_geometry_or_thresholds": false
+  "changes_to_geometry_or_thresholds": false,
+  "full_replay_followup": "Kphysicalrun also failed9/11at578.816s. After lastsample400.096s, targetchanged(12,36)to(48,60)at429.984s, enteredrefuge500s; no newsample resetthe ordinarydeferral counter. Thusitwasatleast1,alreadythebudgetfortwo remainingpoints.",
+  "new_regression": "Start fixture with deferrals_since_sample=1; preserve that counter and allpoints. Refugeattempt history bounds fresh exit choices independently."
 }
