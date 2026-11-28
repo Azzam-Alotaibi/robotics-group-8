@@ -1,0 +1,64 @@
+{
+  "scope": "Bounded mandatory-target deferral while waiting in a refuge. This does not certify complete missions or whole-factory acceptance.",
+  "base_commit": "10cd441",
+  "recorded_utc": "2026-11-28T20:51:10.396937+00:00",
+  "measured_problem": "J layout1seed0adaptive samples9/11then waits in a refuge until holding_route_timeout. At the retained estimated pose and scan, target(48,60)has no live-clear circular path, while remaining mandatory target(12,36)has a31-cell live-clear path. The previous refuge wait branch never considered another target.",
+  "fix": "After at least3seconds of blocked refuge exit, consider a reachable remaining mandatory target using the existing strategy and dynamic-obstacle-aware planner. Keep the blocked target and all sampling requirements. Reuse the existing per-sample deferral budget, mark the blocked point temporarily, and require the original2seconds of clear-route stability before leaving.",
+  "tests": [
+    {
+      "test": "test_autonomy.py",
+      "passed": 70
+    },
+    {
+      "test": "test_navigation_regressions.py",
+      "passed": 19
+    },
+    {
+      "test": "test_integration.py",
+      "passed": 13
+    },
+    {
+      "test": "test_pose_correction_guard.py",
+      "passed": 7
+    },
+    {
+      "test": "test_refuge_recovery.py",
+      "passed": 7
+    },
+    {
+      "test": "test_guarded_turn.py",
+      "passed": 9
+    },
+    {
+      "test": "test_passage_pose_correction.py",
+      "passed": 5
+    },
+    {
+      "test": "test_cached_passage_command.py",
+      "passed": 5
+    },
+    {
+      "test": "test_passage_first_command.py",
+      "passed": 1
+    },
+    {
+      "test": "test_refuge_target_deferral.py",
+      "passed": 4
+    }
+  ],
+  "checks_passed": 140,
+  "baseline": "Four measured-fixture tests: the target change and stability/release cases fail before the fix. All4pass after it, along with all136existing relevant checks.",
+  "unchanged": [
+    "original mandatory candidate identities",
+    "three finite temperature readings per point",
+    "deferral budget and original mission deadlines",
+    "refuge route stability duration",
+    "body and live collision guard",
+    "return criteria",
+    "localisation model and recovery limits"
+  ],
+  "runtime_normalized_sha256": {
+    "integration/inspection.py": "55bf5c7db4e1de6206c610e6e1146bacc4c926079ce1229c7e00569e6624e5b7"
+  },
+  "physical_followup": "Original failed policy is rerunning from its original mapping checkpoint with only InspectionMission changed. Its independent audit is pending; no physical acceptance claimed. The isolated K candidate has334component checks passed, but its experimental localisation/factory changes are excluded from this commit."
+}

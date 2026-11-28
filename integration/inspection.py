@@ -668,6 +668,35 @@ class InspectionMission:
             if self.passage.path and self.passage_velocity is not None:return True
         return False
 
+    def defer_refuge_target(self,pose,now):
+        """Do reachable mandatory work while a refuge exit target is blocked."""
+        if (self.state!='inspecting' or self.hold_until is None or now-self.hold_until<3.
+                or self.deferrals_since_sample>=max(1,len(self.remaining)-1)):
+            return False
+        choices=[cell for cell in self.remaining
+                 if cell!=self.target and cell not in self.blocked_candidates]
+        current=self.cell(pose[:2])
+        while choices:
+            alternative=self.choose_target(pose,choices)
+            route=self.plan(current,alternative,set(self.dynamic))
+            if route:
+                # Retain the original target and every sampling requirement.
+                # The ordinary two-second refuge release gate will certify
+                # this new route on later observations before any movement.
+                self.blocked_candidates[self.target]=now+30.
+                self.target,self.path=alternative,route
+                self.reset_passage()
+                self.path_anchor=current
+                self.target_deferrals+=1
+                self.deferrals_since_sample+=1
+                self.holding_clear_since=None
+                self.arrived_since=None
+                self.readings,self.reading_positions=[],[]
+                self.progress_time,self.best_distance=now,math.inf
+                return True
+            choices.remove(alternative)
+        return False
+
     def checked_passage_velocity(self,pose,ranges,angles,odometry):
         """Recheck cached movement on every tick without repeating route search."""
         if self.passage_velocity is None:return 0.,0.
@@ -712,6 +741,7 @@ class InspectionMission:
                 body_route=(not route and self.refuge_body_route(pose,ranges,angles,now,odometry,allow_reverse,turn_stalled))
                 if not route and not body_route:
                     self.holding_clear_since=None
+                    if self.defer_refuge_target(pose,now):return 0.,0.
                 elif self.holding_clear_since is None:
                     self.holding_clear_since=now
                 if self.holding_clear_since is None or now-self.holding_clear_since<2.:
