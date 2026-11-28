@@ -174,6 +174,7 @@ class FootprintPassage:
         self.anchor_pose=None
         self.anchor_odometry=None
         self.tracking_pose=None
+        self.current_pose=None
         self.escape_origin=None
         self.map_limits={}
         self.turn_direction=None
@@ -184,6 +185,7 @@ class FootprintPassage:
         self.anchor_pose=None
         self.anchor_odometry=None
         self.tracking_pose=None
+        self.current_pose=None
         self.escape_origin=None
         self.map_limits={}
         self.turn_direction=None
@@ -214,16 +216,23 @@ class FootprintPassage:
         """Use the unchanged live guard and ten full-body map samples."""
         if guard_motion(ranges,angles,v,w,clearance_fn=pioneer_clearance)[:2]!=(v,w):
             return False
-        x,y,yaw=pose
-        for _ in range(10):
-            x+=v*math.cos(yaw+w*.025)*.05
-            y+=v*math.sin(yaw+w*.025)*.05;yaw+=w*.05
-            limits_here=(self.map_limits if math.dist((x,y),self.anchor_pose[:2])<=.6 else None)
-            if not known_footprint(grid,(x,y),yaw,limits_here):return False
+        poses=[pose]
+        # Encoder tracking keeps a short route smooth, but must not replace
+        # the latest corrected map pose in the independent safety decision.
+        # Both hypotheses must accept the same commanded body trajectory.
+        if self.current_pose is not None:poses.append(self.current_pose)
+        for origin in poses:
+            x,y,yaw=origin
+            for _ in range(10):
+                x+=v*math.cos(yaw+w*.025)*.05
+                y+=v*math.sin(yaw+w*.025)*.05;yaw+=w*.05
+                limits_here=(self.map_limits if math.dist((x,y),self.anchor_pose[:2])<=.6 else None)
+                if not known_footprint(grid,(x,y),yaw,limits_here):return False
         return True
 
     def update(self,grid,pose,ranges,angles,target,speed,angular_speed=.5,odometry=None,
                allow_reverse=False,allow_clearance_turn=True,allow_planned_turn=False):
+        self.current_pose=tuple(map(float,pose))
         if not self.path:
             self.turn_direction=None
             self.map_limits=map_escape_limits(grid,pose[:2],pose[2])

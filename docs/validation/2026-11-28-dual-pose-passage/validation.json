@@ -1,0 +1,49 @@
+{
+  "scope": "Close a static-map command validation gap during odometry-tracked footprint passages. This is not mission-completion or full-factory acceptance.",
+  "base_commit": "fb94e77",
+  "recorded_utc": "2026-11-28T12:49:58.231028+00:00",
+  "problem": "A short route can track its odometry anchor while the latest localisation correction shifts the map pose. Two recorded commands passed the tracked-pose trajectory check and failed the same check at the latest corrected pose.",
+  "change": "Keep continuous tracking for route following; require the live obstacle guard and ten full-body map trajectory samples from BOTH the tracked and latest corrected poses. A refusal invalidates the route and permits replanning.",
+  "unchanged": [
+    "body geometry and padding",
+    "live obstacle guard",
+    "unknown-cell rejection",
+    "original occupied-margin escape limits",
+    "localisation guard and recovery thresholds",
+    "sampling and return acceptance requirements"
+  ],
+  "fixtures": "scripts/fixtures/passage_pose_correction; measured frozen map and two recorded commands only, no simulator truth",
+  "checks": [
+    {
+      "test": "test_autonomy.py",
+      "passed": 70
+    },
+    {
+      "test": "test_navigation_regressions.py",
+      "passed": 19
+    },
+    {
+      "test": "test_integration.py",
+      "passed": 13
+    },
+    {
+      "test": "test_pose_correction_guard.py",
+      "passed": 7
+    },
+    {
+      "test": "test_refuge_recovery.py",
+      "passed": 7
+    },
+    {
+      "test": "test_guarded_turn.py",
+      "passed": 9
+    },
+    {
+      "test": "test_passage_pose_correction.py",
+      "passed": 5
+    }
+  ],
+  "checks_passed": 130,
+  "runtime_normalized_sha256": "8162598999f4cd21ddea56ab13343793cc15a89f8c9a10f4cf2933c8674a5dd5",
+  "physical_candidate": "Separate frozen nov28e candidate has 319 component checks passing; six-policy physical regression is still pending. Its additional localisation, exploration and factory changes are not part of this main-branch fix."
+}
