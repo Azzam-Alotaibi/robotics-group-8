@@ -54,6 +54,13 @@ class FactoryReportTests(unittest.TestCase):
                 self.assertIsNone(summary['true_return_error_m'])
                 self.assertIsNone(summary['physical_return_success'])
 
+    def test_ambiguous_observer_recordings(self):
+        (self.logs / 'ground_truth_second.jsonl').touch()
+        summary = report(self.run_dir, self.output)
+        self.assertEqual(summary['state'], 'no_result')
+        self.assertEqual(summary['reason'], 'missing_or_ambiguous_recordings')
+        self.assertIsNone(summary['physical_return_success'])
+
 
 if __name__ == '__main__':
     unittest.main()
