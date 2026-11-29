@@ -45,6 +45,15 @@ class FactoryReportTests(unittest.TestCase):
         self.assertEqual(result['state'], 'incomplete')
         self.assertFalse(result['physical_return_success'])
 
+    def test_mapping_only_or_missing_finish_observation(self):
+        for end_ms in (None, 2048):
+            with self.subTest(end_ms=end_ms):
+                if end_ms is not None:
+                    self.save_mission(end_ms)
+                summary = report(self.run_dir, self.output)
+                self.assertIsNone(summary['true_return_error_m'])
+                self.assertIsNone(summary['physical_return_success'])
+
 
 if __name__ == '__main__':
     unittest.main()
