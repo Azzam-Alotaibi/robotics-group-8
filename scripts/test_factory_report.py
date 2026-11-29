@@ -61,6 +61,16 @@ class FactoryReportTests(unittest.TestCase):
         self.assertEqual(summary['reason'], 'missing_or_ambiguous_recordings')
         self.assertIsNone(summary['physical_return_success'])
 
+    def test_checkpoint_restart_has_no_recorded_entrance(self):
+        path = self.logs / 'robot_data_run.jsonl'
+        robot = json.loads(path.read_text())
+        robot['pose_estimate']['mode'] = 'localising'
+        path.write_text(json.dumps(robot))
+        self.save_mission(128)
+        summary = report(self.run_dir, self.output)
+        self.assertIsNone(summary['physical_return_success'])
+        self.assertIsNone(summary['true_return_error_m'])
+
 
 if __name__ == '__main__':
     unittest.main()
