@@ -39,6 +39,12 @@ class FactoryReportTests(unittest.TestCase):
         self.assertEqual(summary['true_return_error_m'], 0.2)
         self.assertTrue(summary['physical_return_success'])
 
+    def test_unfinished_inspection_near_entrance(self):
+        self.save_mission(128, state='incomplete')
+        result = report(self.run_dir, self.output)
+        self.assertEqual(result['state'], 'incomplete')
+        self.assertFalse(result['physical_return_success'])
+
 
 if __name__ == '__main__':
     unittest.main()
