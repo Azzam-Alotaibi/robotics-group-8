@@ -1,0 +1,44 @@
+"""Ground-truth return checks for single-session factory reports."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from report_factory_run import report
+
+
+class FactoryReportTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.run_dir = Path(folder.name)
+        self.logs = self.run_dir / 'logs'
+        self.logs.mkdir()
+        robot = {'type': 'sample', 'simulation_time_s': 0.0, 'pose_estimate': {'mode': 'mapping'}}
+        (self.logs / 'robot_data_run.jsonl').write_text(json.dumps(robot))
+        truth = [
+            {'type': 'sample', 'simulation_time_s': t,
+             'true_pose': {'x_m': x, 'y_m': -4.0, 'theta_rad': 0.0}}
+            for t, x in [(0, 0), (0.064, 0.35), (0.128, 0.2), (1.024, 1.1)]
+        ]
+        (self.logs / 'ground_truth_observer.jsonl').write_text('\n'.join(map(json.dumps, truth)))
+        self.output = self.run_dir / 'report.json'
+
+    def save_mission(self, end_ms, state='complete', run_id='run'):
+        path = self.logs / f'inspection_{run_id}_{end_ms}.json'
+        path.write_text(json.dumps({'state': state}))
+
+    def test_each_return_uses_truth_at_its_own_finish_time(self):
+        self.save_mission(128)
+        self.save_mission(64)
+        self.save_mission(1024, run_id='older')
+        summary = report(self.run_dir, self.output)
+        missions = json.loads(self.output.read_text())['inspection_outcomes']
+        self.assertEqual([m['true_return_error_m'] for m in missions], [0.35, 0.2])
+        self.assertEqual([m['physical_return_success'] for m in missions], [False, True])
+        self.assertEqual(summary['true_return_error_m'], 0.2)
+        self.assertTrue(summary['physical_return_success'])
+
+
+if __name__ == '__main__':
+    unittest.main()
