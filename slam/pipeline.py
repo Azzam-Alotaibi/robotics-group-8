@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .geometry import between, compose, downsample, scan_to_points, transform
+from .geometry import between, compose, downsample, scan_to_points, transform, wrap_angle
 from .graph import PoseGraph
 from .matching import icp
 
@@ -86,7 +86,7 @@ class Slam:
     def __init__(self, lidar, loop_closure=True, translation_step=0.08,
                  rotation_step=0.08, max_keyframes=600, allow_degenerate=False,
                  allow_odometry_mapping=False, reanchor_after_keyframes=None,
-                 observability_ratio=.01,safety_lidar=None):
+                 observability_ratio=.01,safety_lidar=None, max_odometry_yaw_gap=None):
         if (not np.isfinite([translation_step, rotation_step]).all()
                 or min(translation_step, rotation_step) <= 0
                 or not isinstance(max_keyframes, int) or max_keyframes < 2):
@@ -107,6 +107,7 @@ class Slam:
         if not np.isfinite(observability_ratio) or not 0<observability_ratio<1:
             raise ValueError('Observability ratio must be between zero and one')
         self.observability_ratio=observability_ratio
+        self.max_odometry_yaw_gap = max_odometry_yaw_gap
         self.graph = PoseGraph()
         self.keyframes = []
         self.reference = None
@@ -161,7 +162,12 @@ class Slam:
                         min_singular_ratio=self.observability_ratio)
             status, overlap = match.reason, match.overlap
             rmse = match.rmse if np.isfinite(match.rmse) else None
-            if match.accepted:
+            accepted = match.accepted
+            if accepted and self.max_odometry_yaw_gap is not None:
+                odom_motion = between(self.keyframes[self.reference].odometry, odometry)
+                if abs(wrap_angle(match.pose[2] - odom_motion[2])) > self.max_odometry_yaw_gap:
+                    accepted, status = False, 'odometry_yaw_mismatch'
+            if accepted:
                 pose = compose(reference_pose, match.pose)
                 mapped = True
                 sigma = max(0.01, match.rmse)
