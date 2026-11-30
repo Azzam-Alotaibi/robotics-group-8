@@ -225,9 +225,12 @@ def main():
     for name, layout in layouts.items():
         open_rooms = layout["open_rooms"]
 
-        # close the doors of closed rooms
+        # close the doors of closed rooms and every door to the outside
         closed_doors = []
         for door in plant["doors"]:
+            if "external" in door["code"]:
+                closed_doors.append(door)
+                continue
             for code in door_rooms(door, plant["rooms"]):
                 if code not in open_rooms:
                     closed_doors.append(door)
