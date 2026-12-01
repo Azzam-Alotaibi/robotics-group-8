@@ -9,8 +9,8 @@ def refinement_points(heat_map, sample_xy, confirmed_xy, threshold, reachable=No
                       confirm_radius=0.35, min_gap=0.2, min_rise=1.0):
     """One point per region that may be hot (mean + 2 sd at or above
     threshold, and mean at least min_rise above ambient) with no confirmed
-    sample within confirm_radius: its hottest reachable cell, unless a sample
-    is already within min_gap of that.
+    sample within confirm_radius: its hottest reachable cell that has no
+    sample within min_gap.
 
     min_rise keeps out places that are only uncertain, like corners no sample
     reached. reachable(x, y) -> bool limits points to where the robot can go.
@@ -30,9 +30,10 @@ def refinement_points(heat_map, sample_xy, confirmed_xy, threshold, reachable=No
             order = order[np.argsort(~heat_map.support[r, c][order], kind="stable")]
         for k in order:
             x, y = xy[k]
-            if reachable is None or reachable(x, y):
-                if min_distance(xy[k], sample_xy) > min_gap:
-                    out.append((float(x), float(y)))
+            # A warm reading on the rim of a hotspot can be the hottest cell of
+            # the map, so stopping at it left the hotspot unconfirmed.
+            if (reachable is None or reachable(x, y)) and min_distance(xy[k], sample_xy) > min_gap:
+                out.append((float(x), float(y)))
                 break
     return out
 
