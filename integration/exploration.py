@@ -92,13 +92,7 @@ class FrontierExplorer:
             return []
         anchor = escape[-1]
         reachable = nav.reachable if anchor in nav.reachable else nav.reachable_from(anchor)
-        unknown = nav.grid.data < 0
-        frontier = np.zeros_like(unknown)
-        frontier[1:,:] |= unknown[:-1,:]
-        frontier[:-1,:] |= unknown[1:,:]
-        frontier[:,1:] |= unknown[:,:-1]
-        frontier[:,:-1] |= unknown[:,1:]
-        frontier &= nav.grid.free
+        frontier = self.frontier_cells()
         # Goals stay in inflated known-free space, within sensor sight of
         # unknown space. Never drive onto an unknown frontier cell itself.
         reach = max(1, math.ceil(.8 / nav.grid.resolution))
@@ -174,6 +168,29 @@ class FrontierExplorer:
         finally:
             self.failed = failed
         return [point for point in failed if any(math.dist(point, goal) < .65 for goal in goals)]
+    
+    def frontier_cells(self):
+        nav = self.navigator
+        unknown = nav.grid.data < 0
+        frontier = np.zeros_like(unknown)
+        frontier[1:,:] |= unknown[:-1,:]
+        frontier[:-1,:] |= unknown[1:,:]
+        frontier[:,1:] |= unknown[:,:-1]
+        frontier[:,:-1] |= unknown[:,1:]
+        return frontier & nav.grid.free
+
+    def still_open(self, point):
+        nav = self.navigator
+        x, y = nav.cell(point)
+        reach = max(1, math.ceil(.8 / nav.grid.resolution))
+        xa, ya = max(0, x-reach), max(0, y-reach)
+        patch = self.frontier_cells()[ya:y+reach+1, xa:x+reach+1]
+        seen = 0
+        for fy, fx in np.argwhere(patch):
+            target = (int(fx+xa), int(fy+ya))
+            if all(nav.grid.free[cy,cx] for cx,cy in ray_cells((x, y), target)):
+                seen += 1
+        return seen >=2
 
     def update(self, slam, pose, ranges, angles, now, resolution=.2, scan_yaw=None,odometry=None,
                allow_reverse=False, prepare_handoff=False):
@@ -228,8 +245,8 @@ class FrontierExplorer:
                 return 0., 0.
             self.path = []
             self.disconnected_goals=[point for point in self.disconnected_goals
-                if not self.navigator.plan(self.navigator.cell(pose[:2]),
-                                           self.navigator.cell(point),set())]
+                if self.still_open(point) and not self.navigator.plan(
+                    self.navigator.cell(pose[:2]),self.navigator.cell(point),set())]
             if self.staging_handoff and self.target is not None:
                 goal = self.navigator.cell(self.target)
                 if not self._handoff_clear(goal) or not self.navigator.plan(self.navigator.cell(pose[:2]), goal, set()):
