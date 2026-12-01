@@ -52,3 +52,7 @@ class TemperatureExperimentTests(unittest.TestCase):
                     x, y = source['x_m'], source['y_m']
                     self.assertTrue(any(x0 < x < x1 and y0 < y < y1
                                         for x0, x1, y0, y1 in (r['bounds'] for r in geometry['rooms'])))
+
+    def test_explicit_count_and_noise_are_independent(self):
+        args = SimpleNamespace(proposal_sweep=False, hotspot_count=3, temperature_noise_c=.2)
+        self.assertEqual(runner.thermal_condition(args, 1, 2), (3, .2))
