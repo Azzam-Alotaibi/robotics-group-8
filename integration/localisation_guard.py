@@ -2,6 +2,12 @@
 import math
 from integration.localisation_recovery import StoppedRecovery
 
+# In the last two the pipeline still reports the corrected filter pose; only
+# the padded body overlaps cells the map does not know are free. Navigation's
+# refuge handling deals with that, and a stopped robot can never clear it, so
+# pausing there waits until the recovery timeout.
+USABLE_CORRECTIONS = ('accepted', 'no_known_free_continuation', 'hold_exhausted_or_unknown')
+
 
 class LocalisationGuard:
     def __init__(self, max_position_std_m=.5, max_heading_std_rad=.5, recovery_timeout_s=20.0,
@@ -27,7 +33,7 @@ class LocalisationGuard:
         health = report.get('localisation_health', {})
         reasons = []
         correction = report.get('correction_guard')
-        if correction is not None and correction.get('status') != 'accepted':
+        if correction is not None and correction.get('status') not in USABLE_CORRECTIONS:
             reasons.append('pose_correction_unavailable')
         if health.get('state') != 'tracking':
             reasons.extend(health.get('reasons') or ['awaiting_correction'])
