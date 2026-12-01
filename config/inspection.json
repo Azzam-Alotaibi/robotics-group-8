@@ -3,7 +3,8 @@
   "map_resolution_m": 0.1,
   "require_safety_lidar": true,
   "max_keyframes": 1500,
-  "slam": {"translation_step": 0.16, "rotation_step": 0.16, "allow_degenerate": true},
+  "slam": {"translation_step": 0.16, "rotation_step": 0.16, "allow_degenerate": true,
+           "reanchor_after_keyframes": 5, "manhattan_heading": true},
   "inspection": {
     "allow_start_margin": true,
     "spacing_m": 0.8,
