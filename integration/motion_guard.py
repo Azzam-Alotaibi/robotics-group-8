@@ -5,6 +5,14 @@ This is a driving guard, not a path planner. The rear lidar sector is blind.
 import math
 
 
+# Slowest turn the turn-only fallback will hand back. The path follower's
+# turn rate fades as it lines up with its waypoint, so with the straight ahead
+# blocked the fallback returned almost no motion and still called it a turn:
+# the robot stood still until the mission timed out. Below this rate the
+# command is reported blocked, so the planners look for another way.
+MIN_TURN_ONLY_RAD_S = .05
+
+
 def clearance(x, y):
     dx, dy = abs(x) - .30, abs(y) - .25
     return math.hypot(max(0, dx), max(0, dy)) + min(max(dx, dy), 0)
@@ -38,7 +46,7 @@ def guard_motion(ranges, angles, linear, angular, scan_ready=True,
                 dx, dy = px - x, py - y
                 future = clearance_fn(c * dx + s * dy, -s * dx + c * dy)
                 if (initial > 0 and future <= 0) or (initial <= 0 and future < initial - .002):
-                    if _turn_fallback and linear != 0 and angular != 0:
+                    if _turn_fallback and linear != 0 and abs(angular) >= MIN_TURN_ONLY_RAD_S:
                         _,turn,state = guard_motion(ranges,angles,0.,angular,scan_ready,
                                                    measured_linear,measured_angular,False,clearance_fn)
                         if state != 'path_blocked':

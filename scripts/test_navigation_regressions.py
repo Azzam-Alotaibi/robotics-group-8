@@ -99,9 +99,25 @@ class NavigationRegressions(unittest.TestCase):
                 explorer.navigator = InspectionMission(GridMap(data, .1), pose, allow_start_margin=True)
                 explorer.state, explorer.last_refresh = 'exploring', 0.
                 explorer.failed, explorer.disconnected_goals = failed, disconnected
-                self.assertEqual(explorer.update(None, pose, [], [], 0., .1, prepare_handoff=True), (0., 0.))
+                # The cut-off goal has already had its one body-planner try, and the
+                # failed goal still has unexplored space beside it.
+                explorer.body_route_attempts = list(disconnected)
+                with patch.object(explorer, 'unresolved', return_value=list(failed)):
+                    self.assertEqual(explorer.update(None, pose, [], [], 0., .1, prepare_handoff=True), (0., 0.))
                 self.assertEqual((explorer.state, explorer.reason), (state, reason))
                 self.assertIsNone(explorer.handoff_position)
+
+    def test_failed_goal_seen_from_elsewhere_still_gets_handoff_staging(self):
+        data = np.zeros((30, 30))
+        data[:, 4] = 1.
+        pose = (.75, 1.45, -math.pi/2)
+        explorer = FrontierExplorer()
+        explorer.navigator = InspectionMission(GridMap(data, .1), pose, allow_start_margin=True)
+        explorer.state, explorer.last_refresh = 'exploring', 0.
+        explorer.failed = [[1., 2.]]
+        explorer.update(None, pose, [3.5], [0.], 0., .1, prepare_handoff=True)
+        self.assertEqual(explorer.state, 'exploring')
+        self.assertTrue(explorer.staging_handoff)
 
     def test_narrow_aisle_handoff_requires_only_the_current_footprint_if_staging_unavailable(self):
         data = np.ones((30, 40))

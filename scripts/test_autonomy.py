@@ -893,6 +893,17 @@ class AutonomyTests(unittest.TestCase):
         v,w,state=guard_motion(ranges,angles,.3,.4,True,.4,0)
         self.assertEqual((v,w,state),(0.,0.,'path_blocked'))
 
+    def test_turn_only_fallback_needs_a_turn_that_still_moves_the_robot(self):
+        # Webots, compact layout 2: lined up with its waypoint and with the way
+        # ahead blocked, the follower asked for (0.12, 0.00004). That came back
+        # as a turn-only command and the robot stood still for 30 s.
+        points=[(.40,y/20) for y in range(-20,21)]
+        ranges=[math.hypot(x,y) for x,y in points]
+        angles=[math.atan2(y,x) for x,y in points]
+        for turn in (4e-5,-.04):
+            self.assertEqual(guard_motion(ranges,angles,.3,turn),(0.,0.,'path_blocked'))
+        self.assertEqual(guard_motion(ranges,angles,.3,-.05),(0.,-.05,'turn_only'))
+
     def test_window_refuses_to_drop_a_separated_mode(self):
         data=np.zeros((80,600));data[[0,-1],:]=1;data[:,[0,-1]]=1
         f=WindowMarkov(GridMap(data,.2),window_m=12)

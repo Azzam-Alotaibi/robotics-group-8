@@ -23,7 +23,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--slam', action='store_true')
 parser.add_argument('--rooms', action='store_true')
 parser.add_argument('--auto', action='store_true', help='Explore, freeze and inspect without keyboard input')
-parser.add_argument('--strategy', choices=('uniform','adaptive'), default='uniform')
+parser.add_argument('--strategy', choices=('uniform','adaptive','route'), default='uniform')
 parser.add_argument('--mapping-only', action='store_true', help='Stop after autonomous map handoff')
 parser.add_argument('--load-map', help='Resume at the matching saved physical checkpoint')
 parser.add_argument('--inspection-config', default='config/inspection.json')
@@ -394,7 +394,7 @@ try:
                     auto_startup=InspectionStartup(localisation_guard,now,report)
                 readiness=auto_startup.update(now,report)
                 if readiness['state']=='ready_to_start':
-                    mission_keys = {ord('B') if args.strategy == 'adaptive' else ord('N')}
+                    mission_keys = {ord({'adaptive': 'B', 'route': 'R'}.get(args.strategy, 'N'))}
                     auto_inspection_pending = False
                 elif readiness['state']=='failed':
                     auto_inspection_pending = False
@@ -436,7 +436,8 @@ try:
                                          'reason':'frozen_map_required'})
                 else:
                     from integration.inspection import InspectionMission
-                    strategy = 'adaptive' if ord('B') in mission_keys else 'uniform'
+                    strategy = ('adaptive' if ord('B') in mission_keys else
+                                'route' if ord('R') in mission_keys else 'uniform')
                     entrance_diagnostics=None
                     previous_mission = mission
                     try:

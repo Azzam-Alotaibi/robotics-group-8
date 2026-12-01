@@ -7,7 +7,7 @@ from integration.localisation_guard import LocalisationGuard
 
 class CombinedTests(unittest.TestCase):
     def test_held_or_invalid_pose_cannot_move_or_sample(self):
-        for status in ('bounded_encoder_continuation','hold_exhausted_or_unknown','no_known_free_continuation','unconstrained'):
+        for status in ('bounded_encoder_continuation','unconstrained'):
             with self.subTest(status=status):
                 m=mission();m.update=Mock(side_effect=AssertionError('Must remain stopped'))
                 value=good_report();value['correction_guard']={'status':status}
@@ -15,6 +15,35 @@ class CombinedTests(unittest.TestCase):
                 self.assertEqual(command,(0.,0.));self.assertEqual(m.state,'paused_localisation')
                 self.assertIn('pose_correction_unavailable',m.reason)
                 self.assertEqual(m.samples,[])
+
+    def test_corrected_pose_outside_known_free_space_keeps_running(self):
+        # Both statuses still report the corrected filter pose; navigation owns the body clearance.
+        for status in ('no_known_free_continuation','hold_exhausted_or_unknown'):
+            with self.subTest(status=status):
+                m=mission();m.update=Mock(return_value=(.1,0.))
+                value=good_report();value['correction_guard']={'status':status}
+                command=LocalisationGuard().step(m,value,(1.1,1.1,0),[],[],27,1,recovery_time_s=1)
+                self.assertEqual(command,(.1,0.));self.assertEqual(m.state,'inspecting')
+                m.update.assert_called_once()
+
+    def test_body_clearance_status_does_not_hide_a_real_localisation_fault(self):
+        m=mission();m.update=Mock(side_effect=AssertionError('Must remain stopped'))
+        value=good_report();value['correction_guard']={'status':'no_known_free_continuation'}
+        value['localisation_health']={'state':'degraded','reasons':['correction_timeout']}
+        self.assertEqual(LocalisationGuard().step(m,value,(1.1,1.1,0),[],[],27,1,recovery_time_s=1),(0.,0.))
+        self.assertEqual(m.state,'paused_localisation')
+        self.assertIn('correction_timeout',m.reason)
+
+    def test_stopped_robot_with_unchanging_body_status_is_not_left_to_time_out(self):
+        # Webots, compact layout 0 seed 2 uniform: the robot stopped by a doorway with
+        # tracking health and a confident estimate, but the body status stayed
+        # no_known_free_continuation, so the old guard paused until recovery_timeout.
+        m=mission();m.update=Mock(return_value=(0.,0.));guard=LocalisationGuard()
+        for i in range(60):
+            value=report(i,i*.5);value['correction_guard']={'status':'no_known_free_continuation'}
+            guard.step(m,value,(1.1,1.1,0),[],[],27,i*.5,recovery_time_s=i*.5)
+            self.assertEqual(m.state,'inspecting')
+        self.assertEqual(m.update.call_count,60)
 
     def test_held_corrections_do_not_build_resume_streak(self):
         m=mission();guard=LocalisationGuard()

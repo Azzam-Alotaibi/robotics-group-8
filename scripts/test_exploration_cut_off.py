@@ -1,0 +1,77 @@
+"""Exploration must not give up while a cut-off goal still has a known-free way out."""
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from integration.exploration import FrontierExplorer
+from integration.inspection import InspectionMission
+from localisation import GridMap
+
+
+def two_rooms(gap_cells):
+    """Two free rooms joined by a gap in the dividing wall, 0.2 m cells, nothing unknown."""
+    data = np.zeros((20, 40))
+    data[[0, -1], :] = 1
+    data[:, [0, -1]] = 1
+    data[:, 20] = 1
+    data[10:10 + gap_cells, 20] = 0
+    return GridMap(data.tolist(), .2, (0., 0.), require_occupied=False)
+
+
+def explorer_in_left_room(grid, pose=(2., 2., 0.)):
+    explorer = FrontierExplorer()
+    explorer.state, explorer.started, explorer.last_refresh = 'exploring', 0., 100.
+    explorer.navigator = InspectionMission(grid, pose, spacing_m=2, radius_m=explorer.radius,
+                                           allow_start_margin=True)
+    return explorer, pose
+
+
+class CutOffGoalTests(unittest.TestCase):
+    def test_gap_is_too_narrow_for_the_inflated_planner_but_known_free(self):
+        explorer, pose = explorer_in_left_room(two_rooms(3))
+        nav = explorer.navigator
+        start, goal = nav.cell(pose[:2]), nav.cell((6., 2.))
+        self.assertFalse(nav.plan(start, goal, set()))
+        self.assertTrue(nav.raw_guide(start, goal))
+
+    def test_cut_off_goal_is_tried_with_the_body_planner_before_giving_up(self):
+        explorer, pose = explorer_in_left_room(two_rooms(3))
+        explorer.disconnected_goals = [[6.1, 2.1]]
+        explorer.update(None, pose, [], [], 1., odometry=pose)
+        self.assertEqual(explorer.state, 'exploring')
+        np.testing.assert_allclose(explorer.target, [6.1, 2.1])
+        self.assertEqual(explorer.body_route_attempts, [[6.1, 2.1]])
+
+    def test_each_cut_off_goal_gets_one_attempt(self):
+        explorer, pose = explorer_in_left_room(two_rooms(3))
+        explorer.disconnected_goals = [[6.1, 2.1]]
+        explorer.update(None, pose, [], [], 1., odometry=pose)
+        explorer.target = None    # the attempt ran out of time
+        explorer.update(None, pose, [], [], 40., odometry=pose)
+        self.assertEqual((explorer.state, explorer.reason), ('incomplete', 'disconnected_frontiers'))
+
+    def test_goal_behind_a_solid_wall_is_not_attempted(self):
+        explorer, pose = explorer_in_left_room(two_rooms(0))
+        explorer.disconnected_goals = [[6.1, 2.1]]
+        explorer.update(None, pose, [], [], 1., odometry=pose)
+        self.assertEqual((explorer.state, explorer.reason), ('incomplete', 'disconnected_frontiers'))
+        self.assertEqual(explorer.body_route_attempts, [])
+
+    def test_map_refresh_does_not_drop_a_body_route_attempt(self):
+        grid = two_rooms(3)
+        explorer, pose = explorer_in_left_room(grid)
+        explorer.disconnected_goals = [[6.1, 2.1]]
+        explorer.update(None, pose, [], [], 1., odometry=pose)
+        explorer.last_refresh = -1e9
+        explorer._refresh = lambda *args: setattr(explorer, 'last_refresh', 9.)
+        explorer.update(None, pose, [], [], 9., odometry=pose)
+        np.testing.assert_allclose(explorer.target, [6.1, 2.1])
+        self.assertEqual(explorer.state, 'exploring')
+
+
+if __name__ == '__main__':
+    unittest.main()

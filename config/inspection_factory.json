@@ -5,7 +5,8 @@
   "max_keyframes": 20000,
   "slam": {"translation_step": 0.3, "rotation_step": 0.16, "allow_degenerate": true,
            "allow_odometry_mapping": true, "reanchor_after_keyframes": 5,
-           "observability_ratio": 0.1},
+           "observability_ratio": 0.1,
+           "manhattan_heading": true},
   "tracking_window_m": 24,
   "exploration": {"timeout_s": 14400, "refresh_s": 8, "radius_m": 0.32,
                   "linear_speed_m_s": 0.3, "angular_speed_rad_s": 0.6,
@@ -15,5 +16,8 @@
                  "repeats": 3, "sample_period_s": 0.25, "timeout_s": 28800,
                  "linear_speed_m_s": 0.3, "angular_speed_rad_s": 0.6},
   "filter": {"beam_skip": true, "heading_bins": 36, "sensor_sigma_m": 0.2, "max_beams": 24,
-             "robot_radius_m": 0.25, "max_states": 2000000}
+             "robot_radius_m": 0.25, "max_states": 2000000,
+             "surface_depth_m": 0.3, "evidence_weight": 0.1, "local_mean_m": 1.0,
+             "replace_still_scans": true},
+  "localisation_guard": {"max_position_std_m": 1.6}
 }

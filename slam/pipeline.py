@@ -4,6 +4,7 @@ import numpy as np
 
 from .geometry import between, compose, downsample, scan_to_points, transform
 from .graph import PoseGraph
+from .manhattan import HeadingPrior
 from .matching import icp
 
 
@@ -93,7 +94,7 @@ class Slam:
     def __init__(self, lidar, loop_closure=True, translation_step=0.08,
                  rotation_step=0.08, max_keyframes=600, allow_degenerate=False,
                  allow_odometry_mapping=False, reanchor_after_keyframes=None,
-                 observability_ratio=.01,safety_lidar=None):
+                 observability_ratio=.01,safety_lidar=None, manhattan_heading=None):
         if (not np.isfinite([translation_step, rotation_step]).all()
                 or min(translation_step, rotation_step) <= 0
                 or not isinstance(max_keyframes, int) or max_keyframes < 2):
@@ -114,6 +115,9 @@ class Slam:
         if not np.isfinite(observability_ratio) or not 0<observability_ratio<1:
             raise ValueError('Observability ratio must be between zero and one')
         self.observability_ratio=observability_ratio
+        # Off unless asked for: True for the default settings, or a dict of them.
+        self.heading_prior = (None if not manhattan_heading else
+                              HeadingPrior(**({} if manhattan_heading is True else manhattan_heading)))
         self.graph = PoseGraph()
         self.keyframes = []
         self.reference = None
@@ -192,6 +196,8 @@ class Slam:
             self.reference = index
             if self.loop_closure and index % 5 == 0 and index - self.last_loop >= 15:
                 self._close_loop(index)
+            if self.heading_prior is not None:
+                self.heading_prior.update(self.graph, index, points)
         return self.pose
 
     def _close_loop(self, index):

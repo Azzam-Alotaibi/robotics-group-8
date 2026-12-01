@@ -327,7 +327,7 @@ def run_pair(args, layout, seed):
     # Static layouts have an identical origin: the mapping spawn. Truth is
     # used to restore physical experimental state, never passed to navigation.
     regions=accessible_regions(field,bounds,obstacles,spawn)
-    for strategy in ('uniform','adaptive'):
+    for strategy in args.strategies:
         dest=pair/strategy
         text=world.replace('SPAWN_POSITION',' '.join(map(str,physical['translation'])))
         text=text.replace('rotation 0 0 1 SPAWN_YAW',
@@ -365,10 +365,10 @@ def run_pair(args, layout, seed):
                        return_success=result['state']=='complete' and return_error is not None and return_error<.35)
         results.append({'strategy':strategy,**result,'metrics':metrics,
                         'launcher_outcome':launcher_outcome(dest)})
-    paired=(len(results)==2 and all('candidate_cells' in r for r in results) and
-            results[0]['candidate_cells']==results[1]['candidate_cells'])
+    paired=(len(results)==len(args.strategies) and all('candidate_cells' in r for r in results) and
+            all(r['candidate_cells']==results[0]['candidate_cells'] for r in results))
     first = [r['samples'][0] for r in results if r.get('samples')]
-    initial_match = (first[0] == first[1]) if len(first) == 2 else None
+    initial_match = (all(f == first[0] for f in first) if len(first) == len(args.strategies) else None)
     return {'layout':layout,'seed':seed,**condition,'state':'evaluated','identical_candidates':paired,
             'identical_first_sample':initial_match,
             'hotspots':field['hotspots'],
@@ -394,6 +394,8 @@ def main():
     parser.add_argument('--port',type=int,default=1300)
     parser.add_argument('--speed',type=float,default=.12)
     parser.add_argument('--spacing',type=float,default=.8)
+    parser.add_argument('--strategies',nargs='+',choices=('uniform','adaptive','route'),
+                        default=['uniform','adaptive'],help='Inspection strategies to run on each shared map')
     parser.add_argument('--snap',action='store_true',
                         help='Move grid points that fall in the wall margin to the nearest reachable cell')
     parser.add_argument('--refine',type=int,default=0,

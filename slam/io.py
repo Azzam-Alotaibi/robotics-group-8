@@ -55,7 +55,7 @@ def save_run(slam, directory, resolution=0.1, source=None):
     position_sigma = max(resolution, float(np.sqrt(np.linalg.eigvalsh(covariance[:2, :2])[-1])))
     heading_sigma = max(0.05, float(np.sqrt(max(0, covariance[2, 2]))))
     counts = {kind: sum(edge.kind == kind for edge in slam.graph.edges)
-              for kind in ('odometry', 'scan', 'loop')}
+              for kind in ('odometry', 'scan', 'loop', 'heading')}
     summary = {
         'source': str(source) if source is not None else None,
         'local_tracking_reanchors': slam.reanchors,
@@ -74,6 +74,8 @@ def save_run(slam, directory, resolution=0.1, source=None):
         'loop_closure_enabled': slam.loop_closure,
         'odometry_free_space_fallback': getattr(slam,'allow_odometry_mapping',False),
         'partial_scan_matches': sum(frame.status=='matched_partial' for frame in slam.keyframes),
+        'manhattan_heading': (slam.heading_prior.summary()
+                              if getattr(slam, 'heading_prior', None) is not None else None),
         'lidar': {'ray_angles_rad': slam.lidar.angles.tolist(),
                   'sensor_pose_robot': slam.lidar.sensor_pose.tolist(),
                   'min_range_m': slam.lidar.min_range, 'max_range_m': slam.lidar.max_range},

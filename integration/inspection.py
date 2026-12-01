@@ -8,13 +8,20 @@ import math
 from collections import deque
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt, label
+from scipy.ndimage import center_of_mass, distance_transform_edt, label
+from scipy.spatial import cKDTree
 from integration.footprint_search import FootprintPassage, known_command, map_escape_limits
 from integration.progress import MotionProgress
+from integration.robot_geometry import pioneer_clearance
 from slam.geometry import between, compose
 
 
 class InspectionMission:
+    # Turn extent is the whole heading sweep since the last move (progress.py).
+    # A logged left-right swing of about 0.5 rad either way reads about 1.0,
+    # while small corrections of up to 0.3 rad stay below this.
+    turn_stall_extent = .6
+
     def __init__(self, grid, start_pose, strategy='uniform', spacing_m=.8,
                  radius_m=.32, threshold_c=25.0, repeats=3,
                  sample_period_s=.25, timeout_s=1800.0,
@@ -23,7 +30,7 @@ class InspectionMission:
                  max_dynamic_backoffs=3, snap_margin=False, refine_rounds=0,
                  reading_sd_c=.2, extra_point_budget_s=90., en_route_readings=False,
                  en_route_spacing_m=.2, prefer_static_clearance=False):
-        if strategy not in ('uniform', 'adaptive'):
+        if strategy not in ('uniform', 'adaptive', 'route'):
             raise ValueError('Unknown sampling strategy')
         if spacing_m <= 0 or radius_m <= 0 or repeats < 1 or timeout_s <= 0:
             raise ValueError('Invalid inspection parameters')
@@ -100,7 +107,9 @@ class InspectionMission:
             raise ValueError('En-route reading spacing must be positive and finite')
         self.reachable = reachable
         stride = max(1, math.ceil(spacing_m / grid.resolution))
-        candidates = [p for p in reachable if p[0] % stride == 0 and p[1] % stride == 0]
+        covered = self.under_furniture()
+        candidates = [p for p in reachable
+                      if p[0] % stride == 0 and p[1] % stride == 0 and not covered[p[1], p[0]]]
         self.snapped = self.snap_to_reachable(stride, candidates) if snap_margin else []
         candidates = sorted(candidates + self.snapped,
                             key=lambda p: (p[1], p[0] if (p[1] // stride) % 2 == 0 else -p[0]))
@@ -120,10 +129,12 @@ class InspectionMission:
         self.en_route = []
         # snapped and refinement points are best effort: the map can show free
         # floor where the robot can't go (a shelf below the lidar plane), so
-        # each gets a time budget and is dropped if it can't be reached
+        # each gets a time budget and is dropped if that runs out or the
+        # robot stops getting closer; only a grid point can fail the mission
         self.extra_points = set(self.snapped)
         self.extra_budget = extra_point_budget_s
-        self.extra_started = {}
+        self.extra_spent = {}
+        self.extra_clock = (None, 0.)
         self.abandoned = []
         self.samples = []
         self.hotspots = []
@@ -217,6 +228,29 @@ class InspectionMission:
         if not small.any():
             return small
         return distance_transform_edt(~small) * self.grid.resolution <= within_m
+
+    def under_furniture(self, max_cells=4, span_m=1.6):
+        """Cells between two posts that stand within span_m of each other.
+
+        The lidar sees the posts of a shelf or table but not a board at
+        another height, so the map shows free floor between them. In Webots a
+        grid point between the shelf posts could never be reached: the robot
+        circled in front of the shelf until the mission timed out."""
+        covered = np.zeros(self.grid.occupied.shape, dtype=bool)
+        blobs, count = label(self.grid.occupied, structure=np.ones((3, 3)))
+        sizes = np.bincount(blobs.ravel())
+        posts = [i for i in range(1, count+1) if sizes[i] <= max_cells]
+        if len(posts) < 2:
+            return covered
+        centres = np.array(center_of_mass(self.grid.occupied, blobs, posts))
+        for a, b in cKDTree(centres).query_pairs(span_m / self.grid.resolution):
+            steps = 2 * math.ceil(np.linalg.norm(centres[a] - centres[b])) + 1
+            rows, cols = np.rint(np.linspace(centres[a], centres[b], steps)).astype(int).T
+            covered[rows, cols] = True
+        if not covered.any():
+            return covered
+        # the body must clear the board, so widen each line by the robot radius
+        return distance_transform_edt(~covered) * self.grid.resolution <= self.radius
 
     def comfortable(self, cell):
         """Reachable with all eight neighbours reachable too, so not right on
@@ -402,6 +436,9 @@ class InspectionMission:
             if r is None or not math.isfinite(r) or not .06 < r < 4.096:
                 continue
             bx,by = r*math.cos(a),r*math.sin(a)
+            # The low lidar and the sonars sometimes graze the robot's own body.
+            if pioneer_clearance(bx,by) <= 0:
+                continue
             hit = self.cell((pose[0]+c*bx-s*by,pose[1]+s*bx+c*by))
             # Static wall hits are already inflated in the learned map. Do not
             # turn uncertain boundary returns into permanent occupied cells.
@@ -441,8 +478,30 @@ class InspectionMission:
                 heapq.heappush(queue,(new+math.dist(dest,goal),new,dest))
         return []
 
+    def nearest_by_route(self, pose, candidates):
+        """The candidate with the shortest drivable route from the robot."""
+        straight = min(candidates, key=lambda cell: math.dist(self.xy(cell), pose[:2]))
+        escape = self.escape_path(self.cell(pose[:2]), set())
+        if not escape:
+            return straight
+        wanted = set(candidates)
+        queue, costs = [(0., escape[-1])], {escape[-1]: 0.}
+        while queue:
+            cost, cell = heapq.heappop(queue)
+            if cost > costs[cell]:
+                continue
+            if cell in wanted:
+                return cell
+            for dest, step in self.neighbours(cell, set()):
+                if cost + step < costs.get(dest, math.inf):
+                    costs[dest] = cost + step
+                    heapq.heappush(queue, (cost + step, dest))
+        return straight
+
     def choose_target(self, pose, candidates=None):
         candidates=self.remaining if candidates is None else candidates
+        if self.strategy == 'route':
+            return self.nearest_by_route(pose, candidates)
         if self.strategy == 'uniform' or not self.samples:
             return candidates[0]
         # Same candidates and stopping rule as uniform; warm measured areas
@@ -743,7 +802,7 @@ class InspectionMission:
             return 0.0,0.0
         self.observe_navigation_motion(odometry if odometry is not None else pose,now)
         turn_stalled=(now-self.translation_progress_time>8.
-                      and self.motion_progress.turn_extent>.6)
+                      and self.motion_progress.turn_extent>self.turn_stall_extent)
         if now-self.started > self.timeout:
             self.state,self.reason = 'incomplete','mission_timeout'
             return 0.0,0.0
@@ -814,14 +873,8 @@ class InspectionMission:
         point = self.goal_point(self.target)
         target_distance = math.dist(pose[:2],point)
         arrival_radius=self.return_radius if self.state=='returning' else self.arrival_radius
-        if (self.target in self.extra_points and target_distance >= arrival_radius
-                and now - self.extra_started.setdefault(self.target, now) > self.extra_budget):
-            self.remaining.remove(self.target)
-            self.abandoned.append(self.target)
-            self.target, self.path = None, []
-            self.reset_passage()
-            self.arrived_since = None
-            self.readings, self.reading_positions = [], []
+        if self.extra_point_overdue(self.target in self.extra_points and target_distance >= arrival_radius, now):
+            self.abandon_extra_point()
             return 0.0, 0.0
         if target_distance < arrival_radius:
             if self.state == 'returning':
@@ -874,9 +927,7 @@ class InspectionMission:
                 self.record_passage_progress(pose,odometry,now)
                 if target_distance<self.best_distance-.04:
                     self.best_distance,self.progress_time=target_distance,now
-                if now-self.progress_time>30:
-                    self.state,self.reason='incomplete','no_navigation_progress'
-                    return 0.,0.
+                if self.no_progress(now):return 0.,0.
                 self.blocked_since=None
                 self.footprint_passage_steps+=1
                 return self.checked_passage_velocity(pose,ranges,angles,odometry)
@@ -943,9 +994,7 @@ class InspectionMission:
                     self.record_passage_progress(pose,odometry,now)
                     if target_distance<self.best_distance-.04:
                         self.best_distance,self.progress_time=target_distance,now
-                    if now-self.progress_time>30:
-                        self.state,self.reason='incomplete','no_navigation_progress'
-                        return 0.,0.
+                    if self.no_progress(now):return 0.,0.
                     self.blocked_since=None
                     self.footprint_passage_steps+=1
                     return self.checked_passage_velocity(pose,ranges,angles,odometry)
@@ -991,10 +1040,40 @@ class InspectionMission:
             math.dist(a,b)*self.grid.resolution for a,b in zip(self.path,self.path[1:]))
         if remaining_length < self.best_distance-.04:
             self.best_distance,self.progress_time = remaining_length,now
-        if now-self.progress_time > 30:
-            self.state,self.reason = 'incomplete','no_navigation_progress'
-            return 0.0,0.0
+        if self.no_progress(now):return 0.0,0.0
         return grid_command
+
+    def extra_point_overdue(self, heading_for_it, now):
+        """Count only the time spent heading for a best-effort point against its budget."""
+        cell, seen = self.extra_clock
+        self.extra_clock = (self.target if heading_for_it else None, now)
+        if not heading_for_it:
+            return False
+        if cell == self.target:
+            self.extra_spent[cell] = self.extra_spent.get(cell, 0.) + now - seen
+        return self.extra_spent.get(self.target, 0.) > self.extra_budget
+
+    def abandon_extra_point(self):
+        """Give up on the snapped or refinement point the robot is heading for."""
+        self.remaining.remove(self.target)
+        self.abandoned.append(self.target)
+        self.target, self.path = None, []
+        self.reset_passage()
+        self.arrived_since = None
+        self.readings, self.reading_positions = [], []
+
+    def no_progress(self, now):
+        """True once the robot has gone 30 s without getting closer.
+
+        For a grid point or the way home that ends the mission. A best-effort
+        point is dropped instead and the mission carries on with the rest."""
+        if now - self.progress_time <= 30:
+            return False
+        if self.state == 'inspecting' and self.target in self.extra_points:
+            self.abandon_extra_point()
+        else:
+            self.state, self.reason = 'incomplete', 'no_navigation_progress'
+        return True
 
     def resume_after_localisation(self, now, pose):
         """Keep completed work, discard stale routes, and collect fresh readings."""

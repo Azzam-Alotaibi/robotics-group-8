@@ -144,7 +144,9 @@ class GridMarkov:
 
     def __init__(self, grid, heading_bins=36, sensor_sigma_m=0.20,
                  max_beams=24, translation_noise=0.10, rotation_noise=0.10,
-                 robot_radius_m=0.0, max_states=2_000_000, beam_skip=False):
+                 robot_radius_m=0.0, max_states=2_000_000, beam_skip=False,
+                 surface_depth_m=0.0, evidence_weight=1.0, local_mean_m=0.0,
+                 replace_still_scans=False):
         if not isinstance(heading_bins, int) or heading_bins < 4:
             raise ValueError("heading_bins must be an integer >= 4")
         if not isinstance(max_beams, int) or max_beams < 1:
@@ -161,6 +163,29 @@ class GridMarkov:
         self.max_beams = max_beams
         if not isinstance(beam_skip,bool):raise ValueError('beam_skip must be boolean')
         self.beam_skip=beam_skip
+        if not isinstance(replace_still_scans, bool):
+            raise ValueError('replace_still_scans must be boolean')
+        # A robot that has not moved is looking at the same walls again. Each
+        # scan was multiplied in as new evidence, so a paused robot kept
+        # sharpening its belief on one view and, in a long corridor, slid
+        # towards whichever spot that view happened to fit best. With this on,
+        # a scan taken without motion since the last one replaces it.
+        self.replace_still_scans = replace_still_scans
+        self.still_prior = None
+        if (not all(math.isfinite(v) for v in (surface_depth_m, evidence_weight, local_mean_m))
+                or surface_depth_m < 0 or not 0 < evidence_weight <= 1 or local_mean_m < 0):
+            raise ValueError('Invalid surface depth, evidence weight or local mean radius')
+        # A wall is one cell thick in the learned map and the cell behind it was
+        # never observed. A return that lands there, a few centimetres past the
+        # mapped surface, is still a return from that wall. Counting it as
+        # unexplained draws the estimate toward places where the map happens to
+        # be known on both sides of a wall.
+        self.near_surface = grid.distance <= surface_depth_m if surface_depth_m > 0 else None
+        # Neighbouring beams hit the same wall and share the same map error, so
+        # they are not independent. A weight below one stops a one-cell map
+        # offset from outvoting odometry where the scan cannot fix the position.
+        self.evidence_weight = evidence_weight
+        self.local_mean = local_mean_m
         self.translation_noise = translation_noise
         self.rotation_noise = rotation_noise
         self.valid = grid.free & (grid.distance > robot_radius_m)
@@ -191,6 +216,7 @@ class GridMarkov:
         logp[~np.broadcast_to(self.valid[:, :, None], logp.shape)] = -np.inf
         self.belief = np.exp(logp - np.max(logp))
         self.belief /= self.belief.sum()
+        self.still_prior = None
 
     def predict(self, forward_m, left_m, yaw_rad):
         """Motion is relative to the previous robot pose, never world ground truth."""
@@ -219,6 +245,7 @@ class GridMarkov:
         if not np.isfinite(total) or total <= 0:
             raise RuntimeError("Motion removed all valid belief: check map, frame, or odometry jump")
         self.belief = proposed / total
+        self.still_prior = None
 
     def correct(self, ranges_m, angles_rad, min_range_m, max_range_m,
                 sensor_pose=(0.0, 0.0, 0.0)):
@@ -263,6 +290,8 @@ class GridMarkov:
             ix = np.clip(ix, 0, self.map.width - 1)
             iy = np.clip(iy, 0, self.map.height - 1)
             known = inside & (self.map.data[iy, ix] >= 0)
+            if self.near_surface is not None:
+                known |= inside & self.near_surface[iy, ix]
             if reliable:
                 agreement=float(np.sum(self.belief*(known & (self.map.distance[iy,ix]<=max(.3,1.5*self.sensor_sigma)))))
                 if agreement<.3:
@@ -276,8 +305,13 @@ class GridMarkov:
         if reliable and used<min(6,len(indices)):
             self.last_update={'status':'sensor_mismatch','used_beams':0,'skipped_beams':skipped}
             return self.last_update
+        prior = self.belief
+        if self.replace_still_scans:
+            if self.still_prior is None:
+                self.still_prior = self.belief
+            prior = self.still_prior
         with np.errstate(divide="ignore"):
-            log_posterior = np.log(self.belief) + log_likelihood
+            log_posterior = np.log(prior) + self.evidence_weight * log_likelihood
         peak = np.max(log_posterior)
         if not np.isfinite(peak):
             raise RuntimeError("Invalid posterior")
@@ -320,8 +354,22 @@ class GridMarkov:
         """Return the MAP hypothesis, not a mean that could fall between modes."""
         y, x, k = np.unravel_index(np.argmax(self.belief), self.belief.shape)
         positive = self.belief[self.belief > 0]
-        return {"x_m": float(self.x[0, x, 0]), "y_m": float(self.y[y, 0, 0]),
-                "theta_rad": float(self.headings[k]), "frame": self.map.frame,
+        px, py, heading = float(self.x[0, x, 0]), float(self.y[y, 0, 0]), float(self.headings[k])
+        if self.local_mean > 0:
+            # Mean of the belief around the most likely cell only, so a second
+            # mode elsewhere never pulls the estimate between two hypotheses.
+            reach = math.ceil(self.local_mean / self.map.resolution)
+            y0, y1 = max(0, y - reach), min(self.map.height, y + reach + 1)
+            x0, x1 = max(0, x - reach), min(self.map.width, x + reach + 1)
+            offsets = np.arange(-2, 3)
+            patch = self.belief[y0:y1, x0:x1][:, :, (k + offsets) % len(self.headings)]
+            mass = patch.sum()
+            px = float(np.sum(patch.sum(axis=(0, 2)) * self.x[0, x0:x1, 0]) / mass)
+            py = float(np.sum(patch.sum(axis=(1, 2)) * self.y[y0:y1, 0, 0]) / mass)
+            turn = np.sum(patch.sum(axis=(0, 1)) * offsets) / mass * self.bin_width
+            heading = float(wrap_angle(self.headings[k] + turn))
+        return {"x_m": px, "y_m": py,
+                "theta_rad": heading, "frame": self.map.frame,
                 "peak_probability": float(self.belief[y, x, k]),
                 "entropy_nats": float(-np.sum(positive * np.log(positive))),
                 "uncertainty": self.uncertainty()}
