@@ -417,6 +417,25 @@ class NavigationRegressions(unittest.TestCase):
         for yaw in (0.,.2,0.,.2):self.assertFalse(tracker.observe((0.,0.,yaw)))
         self.assertTrue(tracker.observe((.05,0.,.2)))
 
+    def test_two_room_turn_sweep_crosses_recovery_threshold_only_once(self):
+        # Rounded encoder offsets from the stalled two-room run. Replay across
+        # the heading wrap as well as at the recorded initial orientation.
+        for start in (.021, math.pi - .1):
+            with self.subTest(start=start):
+                tracker = MotionProgress()
+
+                def observe(offset, x=0.):
+                    return tracker.observe((x, 0., math.remainder(start + offset, 2*math.pi)))
+
+                for offset in (0., .15, .38, -.25, .47):
+                    observe(offset)
+                self.assertGreater(tracker.turn_extent, .6)
+                for offset in (-.25, .47, -.25, .47):
+                    self.assertFalse(observe(offset))
+                self.assertTrue(observe(.47, .05))
+                self.assertEqual(tracker.turn_extent, 0.)
+                self.assertFalse(observe(.46, .05))
+
     def test_local_route_resets_cannot_restart_turn_oscillation_progress(self):
         grid=doorway_grid(.1,0.)
         nav=InspectionMission(grid,(0.,-1.,0.));nav.progress_time=0.
