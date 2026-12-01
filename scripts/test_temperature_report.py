@@ -22,3 +22,9 @@ class TemperatureReportTests(unittest.TestCase):
         self.assertEqual(result['attempted_pairs'], 2)
         self.assertEqual(result['verified_matched_pairs'], 0)
         self.assertIsNone(result['means_among_verified_matched_pairs']['hotspot_recall']['mean'])
+
+    def test_compare_same_shared_start_and_both_physical_returns(self):
+        result = paired_thermal_results([pair(.1, True, True), pair(.5, True, True, same_start=False)])
+        self.assertEqual(result['verified_matched_pairs'], 1)
+        self.assertEqual(result['adaptive_minus_uniform'][0]['temperature_noise_c'], .1)
+        self.assertEqual(result['means_among_verified_matched_pairs']['hotspot_recall'], {'n': 1, 'mean': .5})
