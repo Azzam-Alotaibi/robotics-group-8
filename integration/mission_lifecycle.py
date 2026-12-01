@@ -5,7 +5,8 @@ from integration.localisation_recovery import StoppedRecovery
 def mission_checkpoint_key(path):
     """Order checkpoint millisecond suffixes numerically across digit changes."""
     prefix,_,suffix=path.stem.rpartition('_')
-    return prefix,int(suffix)
+    # A replayed checkpoint is saved as inspection_test.json; it comes before timed ones.
+    return prefix,int(suffix) if suffix.isdigit() else -1
 
 
 def terminal_mission(record):

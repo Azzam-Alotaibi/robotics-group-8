@@ -27,6 +27,12 @@ class LifecycleTests(unittest.TestCase):
         paths=[Path('inspection_run_9000.json'),Path('inspection_run_100000.json'),Path('inspection_run_11000.json')]
         self.assertEqual(sorted(paths,key=mission_checkpoint_key)[-1].name,'inspection_run_100000.json')
 
+    def test_replayed_checkpoint_name_sorts_before_timed_checkpoints(self):
+        paths=[Path('inspection_run_9000.json'),Path('inspection_test.json'),Path('inspection_run_100.json')]
+        ordered=sorted(paths,key=mission_checkpoint_key)
+        self.assertEqual([p.name for p in ordered],
+                         ['inspection_test.json','inspection_run_100.json','inspection_run_9000.json'])
+
     def test_fresh_stable_corrections_are_required_before_start(self):
         start=InspectionStartup(LocalisationGuard(),0.,report(0,0.))
         self.assertNotEqual(start.update(.5,report(1,.5))['state'],'ready_to_start')
