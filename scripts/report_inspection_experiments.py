@@ -3,11 +3,41 @@ import argparse
 import csv
 import json
 import hashlib
+import statistics
 from pathlib import Path
 from collections import Counter
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+
+
+def paired_thermal_results(pairs):
+    """Compare both policies only within the same frozen experiment pair."""
+    differences = []
+    for pair in pairs:
+        policies = {p['strategy']: p for p in pair.get('policies', [])}
+        if 'uniform' not in policies or 'adaptive' not in policies:
+            continue
+        if not pair.get('identical_candidates') or pair.get('identical_first_sample') is not True:
+            continue
+        a, u = policies['adaptive'], policies['uniform']
+        am, um = a.get('metrics', {}), u.get('metrics', {})
+        if not all(p.get('return_success') is True and p.get('collisions') == 0 for p in (am, um)):
+            continue
+        diff = dict(layout=pair['layout'], seed=pair['seed'], hotspot_count=pair['hotspot_count'],
+                    temperature_noise_c=pair['temperature_noise_c'])
+        for key in ('hotspot_recall', 'false_positive_clusters', 'inspection_ground_truth_distance_m'):
+            if am.get(key) is not None and um.get(key) is not None:
+                diff[key] = am[key] - um[key]
+        if a.get('elapsed_s') is not None and u.get('elapsed_s') is not None:
+            diff['inspection_time_s'] = a['elapsed_s'] - u['elapsed_s']
+        differences.append(diff)
+    averages = {}
+    for key in ('hotspot_recall', 'false_positive_clusters', 'inspection_ground_truth_distance_m', 'inspection_time_s'):
+        values = [d[key] for d in differences if key in d]
+        averages[key] = {'n': len(values), 'mean': statistics.mean(values) if values else None}
+    return {'attempted_pairs': len(pairs), 'verified_matched_pairs': len(differences),
+            'adaptive_minus_uniform': differences, 'means_among_verified_matched_pairs': averages}
 
 
 def report(path):
@@ -36,6 +66,9 @@ def report(path):
                     if mapping_contacts is not None and metrics['inspection_collisions'] is not None else None)
             errors=metrics.get('position_error_to_region_m',[])
             rows.append({'layout':pair['layout'],'seed':pair['seed'],'strategy':strategy,
+                         'hotspot_count':pair.get('hotspot_count'),
+                         'temperature_noise_c':pair.get('temperature_noise_c'),
+                         'identical_first_sample':pair.get('identical_first_sample'),
                          'cart_route_y_m':report.get('cart_route_y_m'),
                          'state':run.get('state',pair['state'] if pair['state']!='evaluated' else 'no_result'),
                          'reason':run.get('reason'),
@@ -52,7 +85,8 @@ def report(path):
                          'actor_longest_commanded_stall_s':metrics.get('dynamic_actor',{}).get('longest_commanded_stall_s'),
                          **{k:metrics.get(k) for k in ('hotspot_recall','false_positive_clusters',
                            'mapping_position_rmse_m','inspection_position_rmse_m','collisions',
-                           'mapping_collisions','inspection_collisions',
+                           'mapping_collisions','inspection_collisions','accessible_hotspot_regions','matched_regions',
+                           'inspection_ground_truth_distance_m','mapping_ground_truth_distance_m',
                            'true_return_error_m','return_success')}})
     if not rows:
         raise ValueError('No attempted pairs in report')
@@ -86,6 +120,8 @@ def report(path):
             'completion_rate_over_planned_runs':sum(r['state']=='complete' for r in selected)/report['planned_pairs'],
             'runs_with_recall_metrics':len(recalls),
             'mean_recall_among_evaluated_runs':sum(recalls)/len(recalls) if recalls else None}
+    if report.get('proposal_sweep'):
+        summary['thermal_comparison'] = paired_thermal_results(report['pairs'])
     path.with_name('summary.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
     fig,axes=plt.subplots(1,2,figsize=(11,4))
     colors={'uniform':'#007a9e','adaptive':'#bf641d'}
