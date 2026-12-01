@@ -35,3 +35,20 @@ class TemperatureExperimentTests(unittest.TestCase):
                     outward_y = -1 if room['door_side'] == 'south' else 1
                     # marker_node's readable face is local -x.
                     self.assertGreater(-math.sin(marker['yaw'])*outward_y, .99)
+
+    def test_each_layout_gets_the_five_paired_conditions(self):
+        args = SimpleNamespace(proposal_sweep=True)
+        expected = {(1, .1), (1, .5), (2, .3), (3, .1), (3, .5)}
+        for layout in range(3):
+            cases = [runner.thermal_condition(args, layout, seed) for seed in range(5)]
+            self.assertEqual(set(cases), expected)
+            for seed, (count, _) in enumerate(cases):
+                geometry = runner.five_room_layout(layout)
+                _, obstacles = runner.layout_world(layout, five_rooms=geometry)
+                sources = runner.random_hotspots(obstacles, seed, count, geometry['rooms'])
+                self.assertEqual(len(sources), count)
+                self.assertEqual(sources, runner.random_hotspots(obstacles, seed, count, geometry['rooms']))
+                for source in sources:
+                    x, y = source['x_m'], source['y_m']
+                    self.assertTrue(any(x0 < x < x1 and y0 < y < y1
+                                        for x0, x1, y0, y1 in (r['bounds'] for r in geometry['rooms'])))
