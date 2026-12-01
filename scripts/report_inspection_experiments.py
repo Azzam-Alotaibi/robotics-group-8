@@ -14,15 +14,36 @@ import matplotlib.pyplot as plt
 def paired_thermal_results(pairs):
     """Compare both policies only within the same frozen experiment pair."""
     differences = []
+    excluded = []
+    def exclude(pair, reason):
+        excluded.append({'layout': pair['layout'], 'seed': pair['seed'],
+                         'hotspot_count': pair.get('hotspot_count'),
+                         'temperature_noise_c': pair.get('temperature_noise_c'), 'reason': reason})
+
     for pair in pairs:
         policies = {p['strategy']: p for p in pair.get('policies', [])}
         if 'uniform' not in policies or 'adaptive' not in policies:
+            exclude(pair, 'missing_policy')
             continue
         if not pair.get('identical_candidates') or pair.get('identical_first_sample') is not True:
+            exclude(pair, 'unmatched_candidates_or_first_sample')
             continue
         a, u = policies['adaptive'], policies['uniform']
+        launches = [('mapping', pair.get('mapping_launcher_outcome') or {}),
+                    ('uniform', u.get('launcher_outcome') or {}),
+                    ('adaptive', a.get('launcher_outcome') or {})]
+        failed_launches = [phase for phase, outcome in launches if not (
+            outcome.get('status') == 'exited' and outcome.get('returncode') == 0
+            and outcome.get('observer_result_exists') is True)]
+        if failed_launches:
+            exclude(pair, 'unverified_launch:' + ','.join(failed_launches))
+            continue
+        if not all(p.get('state') == 'complete' and p.get('remaining') == 0 for p in (a, u)):
+            exclude(pair, 'mission_not_complete')
+            continue
         am, um = a.get('metrics', {}), u.get('metrics', {})
         if not all(p.get('return_success') is True and p.get('collisions') == 0 for p in (am, um)):
+            exclude(pair, 'physical_return_or_zero_contacts_not_verified')
             continue
         diff = dict(layout=pair['layout'], seed=pair['seed'], hotspot_count=pair['hotspot_count'],
                     temperature_noise_c=pair['temperature_noise_c'])
@@ -37,7 +58,8 @@ def paired_thermal_results(pairs):
         values = [d[key] for d in differences if key in d]
         averages[key] = {'n': len(values), 'mean': statistics.mean(values) if values else None}
     return {'attempted_pairs': len(pairs), 'verified_matched_pairs': len(differences),
-            'adaptive_minus_uniform': differences, 'means_among_verified_matched_pairs': averages}
+            'adaptive_minus_uniform': differences, 'means_among_verified_matched_pairs': averages,
+            'excluded_pairs': excluded}
 
 
 def report(path):
