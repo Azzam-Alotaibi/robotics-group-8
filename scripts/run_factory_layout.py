@@ -64,6 +64,14 @@ def use_strategy(destination, strategy):
     path.write_text(world.replace('"--strategy" "uniform"', f'"--strategy" "{strategy}"'), encoding="utf-8")
     refresh_manifest(destination)
 
+def use_noise(destination, level):
+    # the controller reads this file at startup, as in the compact experiments
+    path = destination / "config" / "noise.json"
+    noise = json.loads(path.read_text(encoding="utf-8"))
+    noise.update(odometry_level=level, lidar_level=level)
+    path.write_text(json.dumps(noise, indent=2), encoding="utf-8")
+    refresh_manifest(destination)
+
 def main():
     parser = argparse.ArgumentParser(description="Run the factory acceptance test on a factory layout.")
     parser.add_argument("--layout", required=True, choices=["layout1", "layout2"])
@@ -73,6 +81,8 @@ def main():
     parser.add_argument("--wall-timeout", type=float, default=43200)
     parser.add_argument("--simulation-limit", type=float, default=43230)
     parser.add_argument("--strategy", choices=["uniform", "adaptive", "route"], default="uniform")
+    parser.add_argument("--noise", choices=["none", "low", "medium", "high"], default="none",
+                        help="odometry and lidar noise level for this run; the repository config is not changed")
     parser.add_argument("--from-map", type=Path,
                         help="slam_* folder from an earlier run of this layout: skip exploration and inspect from its map")
     args = parser.parse_args()
@@ -83,6 +93,8 @@ def main():
         start_from_map(destination, args.from_map.resolve())
     if args.strategy != "uniform":
         use_strategy(destination, args.strategy)
+    if args.noise != "none":
+        use_noise(destination, args.noise)
     print(f"Factory {args.layout} project: {destination}", flush=True)
     finished = launch(destination, args.webots, args.port, args.wall_timeout)
     print("Launcher finished:", finished, "(not an acceptance verdict)", flush=True)
