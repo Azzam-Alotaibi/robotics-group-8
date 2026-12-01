@@ -45,17 +45,24 @@ def stop_owned_process_tree(process,grace_s=2.):
         detail.update(method='owned_posix_group',process_group=process.pid)
         try:
             os.killpg(process.pid,signal.SIGTERM)
-        except ProcessLookupError:
-            detail['already_exited']=True
-        else:
             # Keep the unreaped leader until SIGKILL so every descendant in
             # this group is stopped even if the parent handled SIGTERM first.
             time.sleep(grace_s)
-            try:
-                os.killpg(process.pid,signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            os.killpg(process.pid,signal.SIGKILL)
             detail['forced_group_stop']=True
+        except ProcessLookupError:
+            detail['already_exited']=True
+        except PermissionError:
+            # macOS can report EPERM for a group containing only its zombie
+            # leader. Reap it, then verify the group is gone before proceeding.
+            if process.poll() is None:
+                raise
+            try:
+                os.killpg(process.pid,0)
+            except ProcessLookupError:
+                detail['already_exited']=True
+            else:
+                raise
     try:
         process.wait(timeout=5)
     except subprocess.TimeoutExpired as error:

@@ -419,7 +419,7 @@ try:
                     explorer.state,explorer.reason = 'incomplete','mapping_limit'
                 v,omega = explorer.update(slam, pose_pipeline.pose, drive_ranges, drive_angles, now,
                                          settings.get('map_resolution_m',.2),scan_yaw=theta,
-                                         odometry=(x,y,theta),allow_reverse=reverse_permitted)
+                                         odometry=(x,y,theta),allow_reverse=reverse_permitted,prepare_handoff=args.auto)
                 if explorer.state in ('complete','incomplete'):
                     if explorer.navigator is not None:
                         explorer.navigator.grid.save(log_dir/f'mapping_view_{run_id}.json')

@@ -12,6 +12,7 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from integration.exploration import FrontierExplorer
+from integration.footprint_search import known_command, known_footprint, map_escape_limits
 from integration.inspection import InspectionMission
 from integration.progress import MotionProgress
 from integration.recovery import ClearanceRecovery
@@ -41,6 +42,172 @@ def doorway_grid(resolution,phase):
 
 
 class NavigationRegressions(unittest.TestCase):
+    def test_clearance_preference_remains_a_cost_inside_a_narrow_aisle(self):
+        start, goal = (5, 4), (26, 4)
+        for height, has_wider_route in ((18, True), (9, False)):
+            with self.subTest(height=height):
+                walls = np.zeros((height, 32))
+                walls[[0, -1], :] = walls[:, [0, -1]] = 1.
+                grid = GridMap(walls, .1)
+                pose = (.55, .45, 0.)
+                original = InspectionMission(grid, pose, radius_m=.32)
+                preferred = InspectionMission(grid, pose, radius_m=.32, prefer_static_clearance=True)
+                straight = original.plan(start, goal, set())
+                self.assertEqual(straight, [(x, 4) for x in range(5, 27)])
+                path = preferred.plan(start, goal, set())
+                self.assertEqual((path[0], path[-1]), (start, goal))
+                self.assertEqual(any(y > 4 for _, y in path), has_wider_route)
+                self.assertTrue(all(preferred.is_free(cell) for cell in path))
+
+    def test_handoff_drives_clear_of_wall_then_rechecks_frontiers(self):
+        data = np.zeros((30, 30))
+        data[:, 4] = 1.
+        grid = GridMap(data, .1)
+        pose = np.array([.75, 1.45, -math.pi/2])
+        nav = InspectionMission(grid, pose, allow_start_margin=True)
+        explorer = FrontierExplorer()
+        explorer.state, explorer.navigator, explorer.last_refresh = 'exploring', nav, 0.
+        self.assertTrue(known_footprint(grid, pose[:2], pose[2]))
+        self.assertFalse(nav.comfortable(nav.cell(pose[:2])))
+        with patch('integration.exploration.build_map',
+                   return_value={'data': data, 'origin_xy_m': [0., 0.]}):
+            for tick in range(500):
+                v, w = explorer.update(None, pose, [3.5], [0.], tick*.05, .1,
+                                       odometry=pose.copy(), prepare_handoff=True)
+                if tick == 0:
+                    self.assertTrue(explorer.staging_handoff)
+                pose += .05*np.array([v*math.cos(pose[2]), v*math.sin(pose[2]), w])
+                if explorer.state != 'exploring':
+                    break
+        self.assertEqual((explorer.state, explorer.reason), ('complete', 'no_reachable_frontiers'))
+        self.assertTrue(nav.comfortable(nav.cell(pose[:2])))
+        self.assertEqual(explorer.visited, [])
+        np.testing.assert_allclose(explorer.handoff_position, pose[:2])
+        self.assertGreater(explorer.last_refresh, 0.)
+
+    def test_handoff_staging_only_follows_genuine_frontier_exhaustion(self):
+        data = np.zeros((30, 30))
+        data[:, 4] = 1.
+        for x, failed, disconnected, state, reason in [
+            (1.45, [], [], 'complete', 'no_reachable_frontiers'),
+            (.75, [[1., 2.]], [], 'incomplete', 'unresolved_frontiers'),
+            (.75, [], [[1., 2.]], 'incomplete', 'disconnected_frontiers'),
+        ]:
+            with self.subTest(reason=reason):
+                pose = (x, 1.45, -math.pi/2)
+                explorer = FrontierExplorer()
+                explorer.navigator = InspectionMission(GridMap(data, .1), pose, allow_start_margin=True)
+                explorer.state, explorer.last_refresh = 'exploring', 0.
+                explorer.failed, explorer.disconnected_goals = failed, disconnected
+                self.assertEqual(explorer.update(None, pose, [], [], 0., .1, prepare_handoff=True), (0., 0.))
+                self.assertEqual((explorer.state, explorer.reason), (state, reason))
+                self.assertIsNone(explorer.handoff_position)
+
+    def test_narrow_aisle_handoff_requires_only_the_current_footprint_if_staging_unavailable(self):
+        data = np.ones((30, 40))
+        data[10:19, :] = 0.
+        for y, expected in [(1.45, ('complete', 'no_reachable_frontiers')),
+                            (1.05, ('incomplete', 'no_clear_handoff_position'))]:
+            with self.subTest(y=y):
+                pose = (1.45, y, 0.)
+                explorer = FrontierExplorer()
+                explorer.navigator = InspectionMission(GridMap(data, .1), pose, allow_start_margin=True)
+                explorer.state, explorer.last_refresh = 'exploring', 0.
+                self.assertEqual(explorer.update(None, pose, [], [], 0., .1, prepare_handoff=True), (0., 0.))
+                self.assertEqual((explorer.state, explorer.reason), expected)
+                self.assertEqual(explorer.failed, [])
+
+    def test_stalled_optional_staging_is_not_retried_or_counted_as_failed_frontier(self):
+        data = np.zeros((30, 30))
+        data[:, 4] = 1.
+        pose = (.75, 1.45, -math.pi/2)
+        for elapsed, last_progress in [(26., 0.), (30., 29.)]:
+            with self.subTest(elapsed=elapsed):
+                explorer = FrontierExplorer()
+                nav = InspectionMission(GridMap(data, .1), pose, allow_start_margin=True)
+                explorer.state, explorer.navigator, explorer.last_refresh = 'exploring', nav, 0.
+                explorer.update(None, pose, [3.5], [0.], 0., .1, prepare_handoff=True)
+                self.assertTrue(explorer.staging_handoff)
+                explorer.last_refresh, explorer.progress = elapsed, last_progress
+                with patch.object(nav, 'plan', return_value=[]):
+                    self.assertEqual(explorer.update(None, pose, [], [], elapsed, .1, prepare_handoff=True), (0., 0.))
+                self.assertIsNone(explorer.target)
+                with patch('integration.exploration.build_map',
+                           return_value={'data': data, 'origin_xy_m': [0., 0.]}):
+                    explorer.update(None, pose, [], [], elapsed+.1, .1, prepare_handoff=True)
+                self.assertEqual((explorer.state, explorer.reason), ('complete', 'no_reachable_frontiers'))
+                self.assertEqual(explorer.failed, [])
+
+    def test_staging_skipped_when_mapping_budget_is_nearly_spent(self):
+        data = np.zeros((30, 30))
+        data[:, 4] = 1.
+        pose = (.75, 1.45, -math.pi/2)
+        explorer = FrontierExplorer(timeout_s=100.)
+        explorer.navigator = InspectionMission(GridMap(data, .1), pose, allow_start_margin=True)
+        explorer.state, explorer.started, explorer.last_refresh = 'exploring', 0., 95.
+        self.assertFalse(explorer._handoff_clear(explorer.navigator.cell(pose[:2])))
+        self.assertEqual(explorer.update(None, pose, [], [], 95., .1, prepare_handoff=True), (0., 0.))
+        self.assertEqual((explorer.state, explorer.reason), ('complete', 'no_reachable_frontiers'))
+
+    def test_disappearing_staging_route_is_not_an_unresolved_frontier(self):
+        data = np.zeros((30, 30))
+        data[:, 4] = 1.
+        pose = (.75, 1.45, -math.pi/2)
+        explorer = FrontierExplorer()
+        nav = InspectionMission(GridMap(data, .1), pose, allow_start_margin=True)
+        explorer.state, explorer.navigator, explorer.last_refresh = 'exploring', nav, 0.
+        explorer.update(None, pose, [3.5], [0.], 0., .1, prepare_handoff=True)
+        self.assertTrue(explorer.staging_handoff)
+        with patch.object(explorer, '_refresh'), patch.object(nav, 'plan', return_value=[]):
+            self.assertEqual(explorer.update(None, pose, [], [], 4., .1, prepare_handoff=True), (0., 0.))
+        self.assertEqual((explorer.state, explorer.reason), ('complete', 'no_reachable_frontiers'))
+        self.assertEqual(explorer.disconnected_goals, [])
+
+    def test_frontier_near_partition_turns_out_of_existing_margin(self):
+        # Minimise the second compact layout's stalled pose to the wall cells
+        # and one measured lidar return needed to reproduce the turn veto.
+        data = np.zeros((64, 54))
+        data[30, 32:44] = 1.
+        grid = GridMap(data, .1, (-1.1, -3.1))
+        pose = (2.68829, -.27473, -.47208)
+        ranges, angles = [.26474], [2.09125]
+        explorer = FrontierExplorer(linear_speed_m_s=.25)
+        nav = InspectionMission(grid, pose, allow_start_margin=True, linear_speed_m_s=.25)
+        explorer.navigator = nav
+        explorer.state = 'exploring'
+        explorer.target = np.array([.45, -1.95])
+        explorer.last_refresh = 100.
+        explorer.progress = 0.
+        explorer.scan_direction = -1
+        limits = map_escape_limits(grid, pose[:2], pose[2])
+        self.assertFalse(known_command(grid, pose, 0., -.5, pose, limits))
+        command = explorer.update(None, pose, ranges, angles, 1.)
+        self.assertEqual(command, (0., .3))
+        self.assertTrue(known_command(grid, pose, *command, pose, limits))
+        self.assertEqual(guard_motion(ranges, angles, *command, clearance_fn=pioneer_clearance)[:2], command)
+        # If it still makes no progress, the frontier stays unresolved.
+        self.assertEqual(explorer.update(None, pose, ranges, angles, 27.), (0., 0.))
+        self.assertEqual(explorer.failed, [[.45, -1.95]])
+
+    def test_grid_turn_near_an_obstacle_takes_a_safe_body_route(self):
+        # The compact room run at 68 s needed only this one cell to invalidate
+        # its anticlockwise grid turn. The robot's starting footprint was clear.
+        data = np.zeros((60, 60))
+        data[24, 25] = 1.
+        grid = GridMap(data, .1, (-1.7, -3.3))
+        pose = (.65, -.55, math.pi/2)
+        mission = InspectionMission(grid, pose, allow_start_margin=True)
+        mission.target = (36, 24)
+        mission.remaining = [mission.target]
+        mission.progress_time = 0.
+        self.assertTrue(known_footprint(grid, pose[:2], pose[2]))
+        self.assertFalse(known_command(grid, pose, 0., .5, pose, {}))
+        command = mission.update(pose, [3.5], [0.], 20., 1., odometry=(0., 0., 0.))
+        self.assertTrue(mission.passage.path)
+        self.assertLess(command[1], 0.)
+        self.assertTrue(known_command(grid, pose, *command, pose, {}))
+        self.assertEqual(mission.remaining, [(36, 24)])
+
     def test_recorded_turn_oscillation_has_a_guard_safe_body_escape(self):
         value=json.loads((ROOT/'scripts/fixtures/inspection_turn_oscillation.json').read_text())
         grid=GridMap(value['grid'],value['resolution'],value['origin'])

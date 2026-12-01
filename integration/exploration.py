@@ -1,15 +1,20 @@
 """Reachable frontier exploration using only the current learned occupancy map."""
 import math
-from collections import deque
 import numpy as np
+from scipy.ndimage import maximum_filter
+from integration.footprint_search import known_command, known_footprint, map_escape_limits
 from integration.inspection import InspectionMission
 from localisation import GridMap
 from slam.mapping import build_map
 from slam.mapping import ray_cells
 from integration.progress import MotionProgress
+from integration.robot_geometry import PIONEER_DISCS
 
 
 class FrontierExplorer:
+    handoff_route_limit_m = .6
+    handoff_time_limit_s = 30.
+
     def __init__(self, timeout_s=3600, refresh_s=4, radius_m=.32,
                  linear_speed_m_s=.12, angular_speed_rad_s=.5,
                  scan_sweep_rad=2*math.pi+.1, viewpoint_separation_m=.4,
@@ -58,6 +63,9 @@ class FrontierExplorer:
         self.last_passage_plan=-math.inf
         self.guard_blocked=False
         self.footprint_passage_steps=0
+        self.staging_handoff = False
+        self.handoff_started = None
+        self.handoff_position = None
 
     def cancel(self):
         self.state, self.reason = 'cancelled', 'manual_override'
@@ -67,7 +75,8 @@ class FrontierExplorer:
         grid = GridMap(value['data'], resolution, value['origin_xy_m'],require_occupied=False)
         # Use the same inflated map and no-corner-cut planner as inspection.
         nav = InspectionMission(grid, pose, spacing_m=2, radius_m=self.radius,
-                                allow_start_margin=True)
+                                allow_start_margin=True, linear_speed_m_s=self.linear_speed,
+                                angular_speed_rad_s=self.angular_speed)
         if self.navigator is not None:
             # A map refresh must not cancel a committed odometry-tracked turn.
             nav.passage=self.navigator.passage
@@ -77,11 +86,11 @@ class FrontierExplorer:
     def frontiers(self, pose):
         nav = self.navigator
         start = nav.cell(pose[:2])
-        reachable, queue = {start}, deque([start])
-        while queue:
-            for dest, _ in nav.neighbours(queue.popleft(), set()):
-                if dest not in reachable:
-                    reachable.add(dest); queue.append(dest)
+        escape = nav.escape_path(start, set())
+        if not escape:
+            return []
+        anchor = escape[-1]
+        reachable = nav.reachable if anchor in nav.reachable else nav.reachable_from(anchor)
         unknown = nav.grid.data < 0
         frontier = np.zeros_like(unknown)
         frontier[1:,:] |= unknown[:-1,:]
@@ -93,8 +102,12 @@ class FrontierExplorer:
         # unknown space. Never drive onto an unknown frontier cell itself.
         reach = max(1, math.ceil(.8 / nav.grid.resolution))
         choices = []
-        for cell in reachable:
-            x, y = cell
+        nearby = maximum_filter(frontier, size=2 * reach + 1, mode='constant')
+        ys, xs = np.nonzero(nearby & nav.free)
+        for x, y in zip(xs.tolist(), ys.tolist()):
+            cell = (x, y)
+            if cell not in reachable:
+                continue
             xa,ya = max(0,x-reach),max(0,y-reach)
             patch = frontier[ya:y+reach+1, xa:x+reach+1]
             visible = []
@@ -114,8 +127,42 @@ class FrontierExplorer:
             choices.append((math.dist(point, pose[:2]) / math.sqrt(gain), cell))
         return sorted(choices)
 
+    def _handoff_clear(self, cell):
+        nav = self.navigator
+        if not nav.comfortable(cell):
+            return False
+        # Even a planner configured with a small radius must fit the actual
+        # padded body at adjacent cell centres for any quantised heading.
+        x, y = cell
+        body_radius = max(math.hypot(dx, dy) + radius for dx, dy, radius in PIONEER_DISCS)
+        required = body_radius + nav.grid.resolution / math.sqrt(2)
+        return np.all(nav.clearance_map[y-1:y+2, x-1:x+2] > required)
+
+    def _handoff_choices(self, pose):
+        """Nearby observed cells with a clear one-cell localisation margin."""
+        nav = self.navigator
+        x, y = nav.cell(pose[:2])
+        reach = math.ceil(self.handoff_route_limit_m / nav.grid.resolution)
+        choices = []
+        for yy in range(y-reach, y+reach+1):
+            for xx in range(x-reach, x+reach+1):
+                cell = (xx, yy)
+                if self._handoff_clear(cell):
+                    distance = math.dist(nav.xy(cell), pose[:2])
+                    if distance <= self.handoff_route_limit_m:
+                        choices.append((distance, cell))
+        return sorted(choices)
+
+    def _abandon_target(self):
+        if self.staging_handoff:
+            self.staging_handoff = False
+            self.last_refresh = -math.inf
+        else:
+            self.failed.append(self.target.tolist())
+        self.target, self.path = None, []
+
     def update(self, slam, pose, ranges, angles, now, resolution=.2, scan_yaw=None,odometry=None,
-               allow_reverse=False):
+               allow_reverse=False, prepare_handoff=False):
         if self.started is None:
             self.started = now
             self.scan_last_progress = now
@@ -124,6 +171,9 @@ class FrontierExplorer:
             return 0., 0.
         if now-self.started > self.timeout:
             self.state, self.reason = 'incomplete', 'exploration_timeout'
+            return 0., 0.
+        if self.staging_handoff and now-self.handoff_started >= self.handoff_time_limit_s:
+            self._abandon_target()
             return 0., 0.
         observed=odometry if odometry is not None else pose
         if self.state=='exploring' and self.motion_progress.observe(observed):
@@ -166,7 +216,11 @@ class FrontierExplorer:
             self.disconnected_goals=[point for point in self.disconnected_goals
                 if not self.navigator.plan(self.navigator.cell(pose[:2]),
                                            self.navigator.cell(point),set())]
-            if self.target is not None and not self.navigator.plan(
+            if self.staging_handoff and self.target is not None:
+                goal = self.navigator.cell(self.target)
+                if not self._handoff_clear(goal) or not self.navigator.plan(self.navigator.cell(pose[:2]), goal, set()):
+                    self.target = None
+            elif self.target is not None and not self.navigator.plan(
                     self.navigator.cell(pose[:2]),self.navigator.cell(self.target),set()):
                 # New observations/graph corrections can invalidate an old
                 # route even if its endpoint remains clear. Select a new
@@ -189,8 +243,23 @@ class FrontierExplorer:
         nav = self.navigator
         if self.target is None:
             choices = self.frontiers(pose)
+            self.staging_handoff = False
+            if prepare_handoff and not choices and not self.failed and not self.disconnected_goals:
+                if not known_footprint(nav.grid, pose[:2], pose[2]):
+                    self.state, self.reason = 'incomplete', 'no_clear_handoff_position'
+                    return 0., 0.
+                time_left = self.timeout - (now-self.started)
+                if (self.handoff_started is None and time_left > self.handoff_time_limit_s + self.refresh
+                        and not self._handoff_clear(nav.cell(pose[:2]))):
+                    self.handoff_started = now
+                    self.staging_handoff = True
+                    choices = self._handoff_choices(pose)
             for _, cell in choices:
                 path = nav.plan(nav.cell(pose[:2]), cell, set())
+                if self.staging_handoff:
+                    length = sum(math.dist(a, b) for a, b in zip(path, path[1:])) * nav.grid.resolution
+                    if length > self.handoff_route_limit_m + 1e-9:
+                        continue
                 if path:
                     nav.passage.reset()
                     self.passage_velocity=None
@@ -203,7 +272,11 @@ class FrontierExplorer:
                     self.empty_checks = 0
                     break
             if self.target is None:
+                self.staging_handoff = False
                 self.empty_checks += 1
+                if not nav.escape_path(nav.cell(pose[:2]), set()):
+                    self.state, self.reason = 'incomplete', 'no_clear_learned_start'
+                    return 0., 0.
                 if self.disconnected_goals:
                     self.state,self.reason='incomplete','disconnected_frontiers'
                     return 0.,0.
@@ -214,7 +287,14 @@ class FrontierExplorer:
                     self.state = 'incomplete'
                 return 0., 0.
         distance = math.dist(pose[:2], self.target)
-        if distance < .18:
+        if self.staging_handoff and distance <= nav.grid.resolution / 3 and self._handoff_clear(nav.cell(pose[:2])):
+            self.handoff_position = list(map(float,pose[:2]))
+            self.staging_handoff = False
+            self.target, self.path = None, []
+            self.last_refresh = -math.inf
+            return 0., 0.
+        if not self.staging_handoff and distance < .18:
+            self.handoff_started = None
             self.visited.append(self.target.tolist())
             self.target = None
             self.state, self.swept = 'scanning', 0.
@@ -228,8 +308,7 @@ class FrontierExplorer:
                                       self.linear_speed,self.angular_speed,observed,allow_reverse)
             if command is not None:
                 if now-self.progress>30:
-                    self.failed.append(self.target.tolist())
-                    self.target,self.path=None,[]
+                    self._abandon_target()
                     nav.passage.reset()
                     return 0.,0.
                 self.footprint_passage_steps+=1
@@ -239,10 +318,12 @@ class FrontierExplorer:
             self.path = nav.plan(nav.cell(pose[:2]), nav.cell(self.target), set(nav.dynamic))
             nav.last_plan = now
         if self.guard_blocked:self.path=[]
+        grid_command = nav.drive_path(self.path, pose) if self.path else None
+        if grid_command == (0., 0.):
+            self.path = []
         if not self.path:
             if now-self.progress > 25:
-                self.failed.append(self.target.tolist())
-                self.target = None
+                self._abandon_target()
                 return 0., 0.
             if now-self.last_passage_plan>=.5:
                 self.last_passage_plan=now
@@ -261,24 +342,26 @@ class FrontierExplorer:
             if self.passage_velocity is not None:
                 self.footprint_passage_steps+=1
                 return self.passage_velocity
+            if self.guard_blocked or grid_command == (0., 0.):
+                turn = nav.passage.clearance_turn(nav.grid, pose, ranges, angles, self.angular_speed)
+                if turn is not None:
+                    return turn
             # A stopped robot may need a fresh view to distinguish a transient
             # obstacle from an incorrect scan alignment. The independent
             # braking guard still checks this slow turn on every time step.
-            return 0., .5*self.angular_speed*self.scan_direction
-        while len(self.path)>1 and math.dist(pose[:2],nav.xy(self.path[0]))<nav.arrival_radius:
-            self.path.pop(0)
+            angular = .5*self.angular_speed*self.scan_direction
+            limits = map_escape_limits(nav.grid, pose[:2], pose[2])
+            if known_command(nav.grid, pose, 0., angular, pose, limits):
+                return 0., angular
+            return 0., 0.
         remaining = math.dist(pose[:2],nav.xy(self.path[0])) + sum(
             math.dist(a,b)*nav.grid.resolution for a,b in zip(self.path,self.path[1:]))
         if remaining < self.best-.05:
             self.best,self.progress = remaining,now
         if now-self.progress>30:
-            self.failed.append(self.target.tolist())
-            self.target,self.path = None,[]
+            self._abandon_target()
             return 0.,0.
-        point = nav.waypoint(self.path,pose,set(nav.dynamic))
-        error = math.atan2(point[1]-pose[1],point[0]-pose[0])-pose[2]
-        error = math.atan2(math.sin(error),math.cos(error))
-        return (min(self.linear_speed, math.dist(point,pose[:2])*.8) if abs(error)<.25 else 0.), max(-self.angular_speed,min(self.angular_speed,1.5*error))
+        return grid_command
 
     def summary(self, now):
         return {'state':self.state, 'reason':self.reason, 'visited_frontiers':self.visited,
@@ -289,5 +372,6 @@ class FrontierExplorer:
                 'route_recovery_viewpoints':self.route_recovery_views,
                 'partial_scan_viewpoints':self.partial_views,
                 'partial_scans':self.partial_scans,
+                'handoff_staging_position_m':self.handoff_position,
                 'footprint_passage_steps':self.footprint_passage_steps,
                 'scope':'reachable observed component; closed or unreachable rooms are not certified explored'}

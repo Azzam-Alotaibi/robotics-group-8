@@ -1,7 +1,8 @@
-"""Run the real factory in an isolated project, preserving its selected config."""
+"""Run the real factory in an isolated project with optional per-run budgets."""
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import shutil
 import sys
@@ -11,9 +12,27 @@ sys.path.insert(0, str(ROOT))
 from scripts.run_inspection_experiments import project, launch
 
 
-def prepare(destination, simulation_limit=43230):
-    if simulation_limit < 43230:
-        raise ValueError('A full attempt must allow both configured phase budgets')
+def prepare(destination, simulation_limit=None, *, max_keyframes=None,
+            exploration_timeout=None, inspection_timeout=None):
+    config_bytes = (ROOT / 'config/inspection_factory.json').read_bytes()
+    config = json.loads(config_bytes)
+    if max_keyframes is not None:
+        if type(max_keyframes) is not int or max_keyframes < 2:
+            raise ValueError('max_keyframes must be an integer of at least 2')
+        config['max_keyframes'] = max_keyframes
+    for phase, override in (('exploration', exploration_timeout), ('inspection', inspection_timeout)):
+        timeout = config[phase]['timeout_s'] if override is None else override
+        if (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
+                or not math.isfinite(timeout) or timeout <= 0):
+            raise ValueError(f'{phase} timeout must be finite and positive')
+        config[phase]['timeout_s'] = timeout
+
+    # Allow the existing 30 simulated seconds for startup, handoff and shutdown.
+    minimum_limit = config['exploration']['timeout_s'] + config['inspection']['timeout_s'] + 30
+    if simulation_limit is None:
+        simulation_limit = minimum_limit
+    if not math.isfinite(simulation_limit) or simulation_limit < minimum_limit:
+        raise ValueError(f'Observer simulation limit must allow at least {minimum_limit} simulated seconds')
     world = (ROOT / 'worlds/pharmaceutical_plant_autonomous.wbt').read_text(encoding='utf-8')
     required = ('"--slam"', '"--rooms"', '"--auto"', '"config/inspection_factory.json"')
     if not all(value in world for value in required):
@@ -23,9 +42,10 @@ def prepare(destination, simulation_limit=43230):
     noise = json.loads((ROOT / 'config/noise.json').read_text())
     project(destination, world, field, noise, False, simulation_limit)
     shutil.copytree(ROOT / 'worlds/factory_textures', destination / 'worlds/factory_textures')
-    # The world selects these original files, not the compact aliases prepared
-    # by project(). Preserve their exact bytes, including the full phase budgets.
-    for name in ('inspection_factory.json', 'temperature_field.json', 'noise.json'):
+    if any(value is not None for value in (max_keyframes, exploration_timeout, inspection_timeout)):
+        config_bytes = (json.dumps(config, indent=2) + '\n').encode('utf-8')
+    (destination / 'config/inspection_factory.json').write_bytes(config_bytes)
+    for name in ('temperature_field.json', 'noise.json'):
         shutil.copyfile(ROOT / 'config' / name, destination / 'config' / name)
     # Evaluation geometry is never read by the controller. Pin it separately so
     # a future layout edit cannot silently change an old run's offline verdict.
@@ -83,9 +103,14 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--port', type=int, default=1780)
     parser.add_argument('--wall-timeout', type=float, default=43200)
-    parser.add_argument('--simulation-limit', type=float, default=43230)
+    parser.add_argument('--simulation-limit', type=float,
+                        help='Observer cutoff in simulated seconds (default: both phase budgets plus 30 s)')
+    parser.add_argument('--max-keyframes', type=int, help='Maximum SLAM keyframes for this factory run')
+    parser.add_argument('--exploration-timeout', type=float, help='Exploration budget in simulated seconds')
+    parser.add_argument('--inspection-timeout', type=float, help='Inspection budget in simulated seconds')
     args = parser.parse_args()
-    destination = prepare(args.output.resolve(), args.simulation_limit)
+    destination = prepare(args.output.resolve(), args.simulation_limit, max_keyframes=args.max_keyframes,
+                          exploration_timeout=args.exploration_timeout, inspection_timeout=args.inspection_timeout)
     print('Full factory project:', destination, flush=True)
     finished = launch(destination, args.webots, args.port, args.wall_timeout)
     print('Launcher finished:', finished, '(not an acceptance verdict)', flush=True)

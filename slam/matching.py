@@ -78,7 +78,15 @@ def icp(source, target, initial=(0, 0, 0), max_distance=0.35,
             partial = True
         if np.linalg.norm(step[:2]) > max_distance or abs(step[2]) > 0.35:
             return Match(pose, False, float('inf'), float(valid.mean()), 'large_correction')
-        pose = compose(step, pose)
+        corrected = compose(step, pose)
+        if rank == 2:
+            # A target-frame rotation also moves the robot origin. Parallel
+            # walls cannot observe the part of that motion along the corridor.
+            _, normal_strength, axes = np.linalg.svd(n, full_matrices=False)
+            if normal_strength[1] < normal_strength[0] * min_singular_ratio:
+                rotation_shift = corrected[:2] - pose[:2] - step[:2]
+                corrected[:2] -= axes[1] * (axes[1] @ rotation_shift)
+        pose = corrected
         if np.linalg.norm(step[:2]) < 1e-5 and abs(step[2]) < 1e-5:
             break
     moved = transform(source, pose)

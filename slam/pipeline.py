@@ -7,6 +7,13 @@ from .graph import PoseGraph
 from .matching import icp
 
 
+def odometry_sigmas(motion):
+    distance, turn = np.linalg.norm(motion[:2]), abs(motion[2])
+    xy_sigma = 0.015 + 0.08 * distance + 0.02 * turn
+    yaw_sigma = 0.008 + 0.08 * turn + 0.015 * distance
+    return np.array([xy_sigma, xy_sigma, yaw_sigma])
+
+
 @dataclass
 class LidarModel:
     angles: np.ndarray
@@ -133,19 +140,19 @@ class Slam:
             raise ValueError('Odometry must contain three finite coordinates')
         if not np.isfinite(timestamp) or timestamp <= self.last_timestamp:
             raise ValueError('Scan timestamps must be finite and strictly increasing')
+        motion = between(self.keyframes[-1].odometry, odometry) if self.keyframes else None
+        needs_keyframe = (motion is None or np.linalg.norm(motion[:2]) >= self.translation_step
+                          or abs(motion[2]) >= self.rotation_step
+                          or (self.reference is None and len(self.lidar.points(ranges)) >= 20))
+        if needs_keyframe and len(self.keyframes) >= self.max_keyframes:
+            raise ValueError('SLAM keyframe limit reached; save this run or increase max_keyframes explicitly')
         if self.last_odometry is not None:
             self.travel += float(np.linalg.norm(odometry[:2] - self.last_odometry[:2]))
         self.last_odometry = odometry.copy()
         self.last_timestamp = float(timestamp)
         self.samples += 1
-        if self.keyframes:
-            motion = between(self.keyframes[-1].odometry, odometry)
-            if ((self.reference is not None or len(self.lidar.points(ranges))<20)
-                    and np.linalg.norm(motion[:2]) < self.translation_step
-                    and abs(motion[2]) < self.rotation_step):
-                return self.pose
-        if len(self.keyframes) >= self.max_keyframes:
-            raise ValueError('SLAM keyframe limit reached; save this run or increase max_keyframes explicitly')
+        if not needs_keyframe:
+            return self.pose
         points = self.lidar.points(ranges)
         index = len(self.keyframes)
         prediction = np.zeros(3) if index == 0 else compose(self.graph.poses[-1], motion)
@@ -170,10 +177,7 @@ class Slam:
                                     information=match.information)
         self.graph.poses.append(pose)
         if index:
-            distance, turn = np.linalg.norm(motion[:2]), abs(motion[2])
-            xy_sigma = 0.015 + 0.08 * distance + 0.02 * turn
-            yaw_sigma = 0.008 + 0.08 * turn + 0.015 * distance
-            self.graph.add_edge(index - 1, index, motion, (xy_sigma, xy_sigma, yaw_sigma), 'odometry')
+            self.graph.add_edge(index - 1, index, motion, odometry_sigmas(motion), 'odometry')
         self.keyframes.append(Keyframe(float(timestamp), odometry.copy(), ranges.copy(), points,
                                       mapped, status, rmse, overlap, self.travel,safety_ranges))
         if (not mapped and len(points)>=20 and self.reanchor_after_keyframes is not None

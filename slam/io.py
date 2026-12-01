@@ -5,7 +5,7 @@ import numpy as np
 
 from .geometry import between, rotation
 from .mapping import build_map
-from .pipeline import LidarModel, Slam
+from .pipeline import LidarModel, Slam, odometry_sigmas
 
 
 def replay(path, angle_convention='webots', loop_closure=True):
@@ -51,9 +51,7 @@ def save_run(slam, directory, resolution=0.1, source=None):
     jacobian[:2, 2] = [-rotated[1], rotated[0]]
     covariance = jacobian @ slam.graph.last_covariance() @ jacobian.T
     if np.linalg.norm(motion) > 1e-10:
-        distance, turn = np.linalg.norm(motion[:2]), abs(motion[2])
-        covariance += np.diag([(0.015 + 0.08 * distance) ** 2] * 2
-                              + [(0.008 + 0.08 * turn) ** 2])
+        covariance += np.diag(odometry_sigmas(motion) ** 2)
     position_sigma = max(resolution, float(np.sqrt(np.linalg.eigvalsh(covariance[:2, :2])[-1])))
     heading_sigma = max(0.05, float(np.sqrt(max(0, covariance[2, 2]))))
     counts = {kind: sum(edge.kind == kind for edge in slam.graph.edges)

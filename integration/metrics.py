@@ -48,14 +48,16 @@ def to_world(points, origin):
     return points @ np.array([[c,s],[-s,c]]) + origin[:2]
 
 
-def position_rmse(records, truth, origin):
+def position_rmse(records, truth, origin, mode=None):
     if not records or not truth:
         return None
     times = np.array([r['simulation_time_s'] for r in truth])
     xy = np.array([[r['true_pose']['x_m'],r['true_pose']['y_m']] for r in truth])
     errors = []
     for r in records:
-        estimate = r.get('pose_estimate',{} ) or {}
+        estimate = r.get('pose_estimate') or {}
+        if mode is not None and estimate.get('mode') != mode:
+            continue
         pose = estimate.get('pose')
         if pose is None:
             continue

@@ -56,11 +56,13 @@ def build_map(slam, resolution=0.1, max_cells=4_000_000, include_safety=True):
         end_cells = np.floor((ends - origin) / resolution).astype(int)
         # Rays ending in the same cell with the same hit state trace exactly
         # the same integer cells. Deduplicate before Python ray traversal.
-        unique = np.unique(np.column_stack((end_cells,hits.astype(int))),axis=0)
+        # A flat cell index plus one hit bit avoids sorting three-column rows.
+        records = np.unique(2 * (end_cells[:, 1] * width + end_cells[:, 0]) + hits)
         free, occupied = set(), set()
-        for record in unique:
-            end_cell,hit = record[:2],bool(record[2])
-            cells = list(ray_cells(start_cell, end_cell))
+        for record in records.tolist():
+            end_y, end_x = divmod(record // 2, int(width))
+            hit = record % 2
+            cells = list(ray_cells(start_cell, (end_x, end_y)))
             free.update(cells[:-1] if hit else cells)
             if hit and scan_matched:
                 occupied.add(cells[-1])

@@ -97,6 +97,35 @@ class LauncherTests(unittest.TestCase):
         self.assertTrue(result['already_exited'])
         process.wait.assert_called_once_with(timeout=5)
 
+    def test_posix_rechecks_group_after_reaping_a_zombie_leader(self):
+        for denied_signal in (15, 9):
+            with self.subTest(denied_signal=denied_signal):
+                def send(pid, sig):
+                    if sig == denied_signal:
+                        raise PermissionError
+                    if sig == 0:
+                        process.poll.assert_called_once_with()
+                        raise ProcessLookupError
+                process = Mock(pid=32123, returncode=-15)
+                process.poll.return_value = -15
+                fake = SimpleNamespace(name='posix', getpgrp=lambda:12, getpgid=lambda pid:pid,
+                                       killpg=Mock(side_effect=send))
+                with patch.object(cleanup, 'os', fake), patch.object(
+                        cleanup, 'signal', SimpleNamespace(SIGTERM=15, SIGKILL=9)):
+                    result = cleanup.stop_owned_process_tree(process, 0.)
+                self.assertTrue(result['already_exited'])
+                fake.killpg.assert_called_with(process.pid, 0)
+
+    def test_posix_propagates_signal_denial_when_group_still_exists(self):
+        denied = PermissionError('cannot terminate live descendant')
+        fake = SimpleNamespace(name='posix', getpgrp=lambda:12, getpgid=lambda pid:pid,
+                               killpg=Mock(side_effect=[denied, None]))
+        process = Mock(pid=32123)
+        process.poll.return_value = -15
+        with patch.object(cleanup, 'os', fake), self.assertRaises(PermissionError) as error:
+            cleanup.stop_owned_process_tree(process)
+        self.assertIs(error.exception, denied)
+
     def test_success_and_nonzero_exit_have_distinct_launcher_outcomes(self):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary);(root/'observer_result.json').write_text('{}')

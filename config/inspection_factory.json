@@ -2,7 +2,7 @@
   "scan_period_s": 0.256,
   "map_resolution_m": 0.2,
   "require_safety_lidar": true,
-  "max_keyframes": 5000,
+  "max_keyframes": 20000,
   "slam": {"translation_step": 0.3, "rotation_step": 0.16, "allow_degenerate": true,
            "allow_odometry_mapping": true, "reanchor_after_keyframes": 5,
            "observability_ratio": 0.1},

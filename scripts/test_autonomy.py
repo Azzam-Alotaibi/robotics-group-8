@@ -980,6 +980,52 @@ class AutonomyTests(unittest.TestCase):
         self.assertTrue(goals)
         self.assertTrue(all(nav.is_free(p) for _,p in goals))
 
+    def test_explorer_exits_inflation_margin_to_reach_open_frontier(self):
+        data = np.zeros((28, 50))
+        data[:, 38:] = -1
+        data[[0, -1], :] = 1
+        data[:, 0] = 1
+        pose = (.15, 1.45, 0.)
+        explorer = FrontierExplorer()
+        nav = InspectionMission(GridMap(data, .1), pose, allow_start_margin=True)
+        start = nav.cell(pose[:2])
+        self.assertEqual(nav.escape_path(start, set()), [(1, 14), (2, 14), (3, 14), (4, 14)])
+        explorer.navigator = nav
+        explorer.state = 'exploring'
+        explorer.last_refresh = 0.
+        explorer.update(None, pose, [], [], 0.)
+        self.assertEqual(explorer.state, 'exploring')
+        self.assertIsNotNone(explorer.target)
+        path = nav.plan(start, nav.cell(explorer.target), set())
+        self.assertEqual(path[:4], nav.escape_path(start, set()))
+        self.assertTrue(all(nav.is_free(cell) for cell in path[3:]))
+
+    def test_explorer_cannot_finish_from_an_unknown_pose_between_refreshes(self):
+        data = np.zeros((24, 24))
+        data[:, 14:] = -1
+        data[0, :] = 1
+        explorer = FrontierExplorer()
+        explorer.navigator = InspectionMission(GridMap(data, .2), (1., 2., 0.))
+        explorer.state = 'exploring'
+        explorer.last_refresh = 0.
+        self.assertEqual(explorer.update(None, (3.3, 2., 0.), [], [], 1.), (0., 0.))
+        self.assertEqual((explorer.state, explorer.reason), ('incomplete', 'no_clear_learned_start'))
+
+    def test_static_component_matches_planner_and_excludes_corner_cut(self):
+        data = np.zeros((18, 18))
+        data[:, 9] = 1
+        nav = InspectionMission(GridMap(data, .2), (1., 1., 0.))
+        # Separate two open regions that touch at one diagonal only.
+        nav.free[:] = False
+        nav.free[1:8, 1:8] = True
+        nav.free[8:16, 8:16] = True
+        start = (2, 2)
+        component = nav.reachable_from(start)
+        expected = {(x, y) for x in range(1, 8) for y in range(1, 8)}
+        self.assertEqual(component, expected)
+        self.assertTrue(nav.plan(start, (7, 7), set()))
+        self.assertFalse(nav.plan(start, (8, 8), set()))
+
     def test_window_recenter_keeps_global_pose_and_probability(self):
         data=np.zeros((280,560));data[[0,-1],:]=1;data[:,[0,-1]]=1
         grid=GridMap(data,.2,(-56,-28))
@@ -1035,6 +1081,14 @@ class AutonomyTests(unittest.TestCase):
         rows=[{'simulation_time_s':1,'pose_estimate':{'pose':{'x_m':1,'y_m':0}}}]
         truth=[{'simulation_time_s':t,'true_pose':{'x_m':5,'y_m':t+3}} for t in (0,2)]
         self.assertAlmostEqual(position_rmse(rows,truth,[5,3,math.pi/2]),0)
+
+    def test_mapping_rmse_ends_at_grid_markov_handoff(self):
+        truth = [{'simulation_time_s': t, 'true_pose': {'x_m': 0, 'y_m': 0}} for t in (1, 2)]
+        rows = [{'simulation_time_s': t, 'pose_estimate': {'mode': mode, 'pose': {'x_m': x, 'y_m': 0}}}
+                for t, mode, x in ((1, 'mapping', 0), (2, 'localising', 1))]
+        self.assertEqual(position_rmse(rows, truth, [0, 0, 0], mode='mapping'), 0)
+        self.assertEqual(position_rmse(rows, truth, [0, 0, 0], mode='localising'), 1)
+        self.assertIsNone(position_rmse(rows[:1], truth, [0, 0, 0], mode='localising'))
 
 
 if __name__=='__main__':

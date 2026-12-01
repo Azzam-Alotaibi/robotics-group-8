@@ -177,12 +177,51 @@ class FactoryAuditTests(unittest.TestCase):
         for name in ('inspection_factory.json', 'temperature_field.json', 'noise.json'):
             self.assertEqual((destination / 'config' / name).read_bytes(),
                              (ROOT / 'config' / name).read_bytes())
+        selected = json.loads((destination / 'config/inspection_factory.json').read_bytes())
+        self.assertEqual(json.loads((destination / 'config/observer.json').read_bytes())['limit_s'],
+                         selected['exploration']['timeout_s'] + selected['inspection']['timeout_s'] + 30)
         self.assertEqual((destination/'evaluation/plant_layout.json').read_bytes(),
                          (ROOT/'docs/factory_scene/plant_layout.json').read_bytes())
         self.assertIn('evaluation/plant_layout.json',
                       json.loads((destination/'source-manifest.json').read_text()))
         with self.assertRaises(FileExistsError):
             prepare(destination)
+
+    def test_runner_pins_overridden_budgets_and_extends_the_observer(self):
+        source = ROOT / 'config/inspection_factory.json'
+        original = source.read_bytes()
+        expected = json.loads(original)
+        expected['max_keyframes'] = 150000
+        expected['exploration']['timeout_s'] = 86400
+        expected['inspection']['timeout_s'] = 86400
+        destination = self.root / 'extended'
+        prepare(destination, max_keyframes=150000, exploration_timeout=86400, inspection_timeout=86400)
+        config = (destination / 'config/inspection_factory.json').read_bytes()
+        observer = (destination / 'config/observer.json').read_bytes()
+        self.assertEqual(json.loads(config), expected)
+        self.assertEqual(json.loads(observer)['limit_s'], 172830)
+        manifest = json.loads((destination / 'source-manifest.json').read_bytes())
+        for name, data in (('inspection_factory', config), ('observer', observer)):
+            self.assertEqual(manifest[f'config/{name}.json'], hashlib.sha256(data).hexdigest())
+        self.assertEqual(source.read_bytes(), original)
+
+    def test_runner_keeps_unselected_budgets_and_later_explicit_cutoff(self):
+        expected = json.loads((ROOT / 'config/inspection_factory.json').read_bytes())
+        expected['exploration']['timeout_s'] = 86400
+        cutoff = 86400 + expected['inspection']['timeout_s'] + 90
+        destination = self.root / 'exploration-only-override'
+        prepare(destination, cutoff, exploration_timeout=86400)
+        self.assertEqual(json.loads((destination / 'config/inspection_factory.json').read_bytes()), expected)
+        self.assertEqual(json.loads((destination / 'config/observer.json').read_bytes())['limit_s'], cutoff)
+
+    def test_runner_rejects_invalid_budgets_before_creating_the_project(self):
+        destination = self.root / 'invalid'
+        for options in ({'exploration_timeout': 86400, 'simulation_limit': 86430},
+                        {'simulation_limit': float('nan')}, {'inspection_timeout': float('inf')},
+                        {'exploration_timeout': 0}, {'max_keyframes': 1}, {'max_keyframes': 2.5}):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                prepare(destination, **options)
+        self.assertFalse(destination.exists())
 
     def test_observer_reads_only_complete_error_events(self):
         destination = self.root / 'observer-project'

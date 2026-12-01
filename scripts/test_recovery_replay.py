@@ -14,12 +14,13 @@ sys.path.insert(0,str(ROOT))
 from scripts.replay_recovery_checkpoint import prepare, audit_output
 
 EVIDENCE = ROOT / 'docs/validation/2026-11-26-encoder-refuge-recovery'
+MISSION_LOG = Path('logs/inspection_test_1000.json')
 
 
 class ReplayInputTests(unittest.TestCase):
     def check_prepared(self, phase):
         with tempfile.TemporaryDirectory(prefix='recovery replay ') as folder:
-            output = Path(folder) / 'output with spaces'
+            output = Path(folder).resolve() / 'output with spaces'
             prepare(phase,output)
             original = (phase/'experiment.wbt').read_text(encoding='utf-8')
             world = (output/'worlds/experiment.wbt').read_text(encoding='utf-8')
@@ -78,7 +79,7 @@ class ReplayInputTests(unittest.TestCase):
         prepare(phase,output)
         phase = recording_phase or phase
         (output/'logs').mkdir(exist_ok=True)
-        shutil.copyfile(phase/'mission.json',output/'logs/inspection_test.json')
+        shutil.copyfile(phase/'mission.json',output/MISSION_LOG)
         shutil.copyfile(phase/'launcher_outcome.json',output/'launcher_outcome.json')
         with gzip.open(phase/'truth.jsonl.gz','rb') as src,(output/'logs/ground_truth_test.jsonl').open('wb') as dest:
             shutil.copyfileobj(src,dest)
@@ -95,14 +96,14 @@ class ReplayInputTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder)/'run'
             self.recorded_run(output,phase)
-            path = output/'logs/inspection_test.json'
+            path = output/MISSION_LOG
             mission = json.loads(path.read_text(encoding='utf-8-sig'))
             mission.update(state='incomplete',reason='dynamic_obstacle_timeout')
             path.write_text(json.dumps(mission),encoding='utf-8')
             self.assertFalse(audit_output(output,phase)['accepted'])
 
     def missing_result_pair(self, folder):
-        pair = Path(folder)/'pair'
+        pair = Path(folder).resolve()/'pair'
         shutil.copytree(EVIDENCE/'layout_0_seed_1',pair)
         (pair/'adaptive/mission.json').unlink()
         return pair/'adaptive'
@@ -131,7 +132,7 @@ class ReplayInputTests(unittest.TestCase):
             phase = self.missing_result_pair(folder)
             output = Path(folder)/'run'
             self.recorded_run(output,phase,EVIDENCE/'layout_0_seed_1/adaptive')
-            (output/'logs/inspection_test.json').unlink()
+            (output/MISSION_LOG).unlink()
             result = audit_output(output,phase)
             self.assertFalse(result['accepted'])
             self.assertEqual(result['state'],'no_result')
@@ -160,7 +161,7 @@ class ReplayInputTests(unittest.TestCase):
             phase = self.missing_result_pair(folder)
             output = Path(folder)/'run'
             self.recorded_run(output,phase,EVIDENCE/'layout_0_seed_1/adaptive')
-            path = output/'logs/inspection_test.json'
+            path = output/MISSION_LOG
             mission = json.loads(path.read_text(encoding='utf-8'))
             mission['candidate_cells'].pop()
             path.write_text(json.dumps(mission),encoding='utf-8')

@@ -315,8 +315,8 @@ def run_pair(args, layout, seed):
                     [{'code':'W01','bounds':[-3,3,-.6,2.5]}])
         if args.dynamic:
             metrics['dynamic_actor']=actor_motion_metrics(truth)
-        metrics.update(mapping_position_rmse_m=position_rmse(map_robot,map_truth,spawn),
-                       inspection_position_rmse_m=position_rmse(robot,truth,spawn),
+        metrics.update(mapping_position_rmse_m=position_rmse(map_robot,map_truth,spawn,mode='mapping'),
+                       inspection_position_rmse_m=position_rmse(robot,truth,spawn,mode='localising'),
                        mapping_collisions=max((r['collision_events'] for r in map_truth),default=0),
                        inspection_collisions=max((r['collision_events'] for r in truth),default=0),
                        collisions=max((r['collision_events'] for r in map_truth),default=0)+

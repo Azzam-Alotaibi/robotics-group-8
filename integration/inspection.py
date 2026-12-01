@@ -9,7 +9,7 @@ from collections import deque
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt, label
-from integration.footprint_search import FootprintPassage
+from integration.footprint_search import FootprintPassage, known_command, map_escape_limits
 from integration.progress import MotionProgress
 from slam.geometry import between, compose
 
@@ -22,7 +22,7 @@ class InspectionMission:
                  allow_start_margin=False, settle_s=.6, dynamic_wait_s=60.,
                  max_dynamic_backoffs=3, snap_margin=False, refine_rounds=0,
                  reading_sd_c=.2, extra_point_budget_s=90., en_route_readings=False,
-                 en_route_spacing_m=.2):
+                 en_route_spacing_m=.2, prefer_static_clearance=False):
         if strategy not in ('uniform', 'adaptive'):
             raise ValueError('Unknown sampling strategy')
         if spacing_m <= 0 or radius_m <= 0 or repeats < 1 or timeout_s <= 0:
@@ -77,6 +77,7 @@ class InspectionMission:
         self.repeats = repeats
         self.period = sample_period_s
         self.timeout = timeout_s
+        self.prefer_static_clearance = prefer_static_clearance
         self.radius = radius_m
         self.dynamic_hits = {}
         self.free = self._inflate(~grid.free)
@@ -88,13 +89,7 @@ class InspectionMission:
         if not self.is_free(self.home) and not marginal:
             raise ValueError('Inspection start is not clear of occupied/unknown space')
         anchor=self.home if self.is_free(self.home) else escape[-1]
-        reachable = {anchor}
-        queue = deque([anchor])
-        while queue:
-            for cell, _ in self.neighbours(queue.popleft(), set()):
-                if cell not in reachable:
-                    reachable.add(cell)
-                    queue.append(cell)
+        reachable = self.reachable_from(anchor)
         if not isinstance(refine_rounds,int) or refine_rounds<0:
             raise ValueError('Refinement rounds must be a nonnegative integer')
         if not math.isfinite(reading_sd_c) or reading_sd_c<=0:
@@ -316,6 +311,16 @@ class InspectionMission:
                 continue
             yield dest, math.hypot(dx,dy)
 
+    def reachable_from(self, anchor):
+        # A legal diagonal always has a cardinal route through either side.
+        # Four-connected labels therefore match the static planner's component.
+        if not self.is_free(anchor):
+            return set()
+        regions, _ = label(self.free)
+        x, y = anchor
+        ys, xs = np.nonzero(regions == regions[y, x])
+        return set(zip(xs.tolist(), ys.tolist()))
+
     def escape_path(self,start,dynamic):
         """Exit a known-free inflation margin within 0.6 m, without relocation.
 
@@ -380,6 +385,8 @@ class InspectionMission:
                     path.append(current)
                 return escape[:-1]+path[::-1]
             for dest, step in self.neighbours(current,dynamic):
+                if self.prefer_static_clearance and self.clearance_map[dest[1],dest[0]] < self.radius + self.grid.resolution:
+                    step *= 2
                 new = costs[current]+step
                 if new < costs.get(dest,math.inf):
                     costs[dest],previous[dest] = new,current
@@ -632,8 +639,13 @@ class InspectionMission:
         point=self.waypoint(path,pose,set(self.dynamic))
         error=math.atan2(point[1]-pose[1],point[0]-pose[0])-pose[2]
         error=math.atan2(math.sin(error),math.cos(error))
-        return (min(self.linear_speed,math.dist(pose[:2],point)*.8) if abs(error)<.25 else 0.,
-                max(-self.angular_speed,min(self.angular_speed,error*1.5)))
+        speed = min(self.linear_speed, math.dist(pose[:2], point)*.8) if abs(error)<.25 else 0.
+        angular = max(-self.angular_speed, min(self.angular_speed, error*1.5))
+        # A clear grid route can still require an unsafe turn from its margin.
+        limits = map_escape_limits(self.grid, pose[:2], pose[2])
+        if not known_command(self.grid, pose, speed, angular, pose, limits):
+            return 0., 0.
+        return speed, angular
 
     def refuge_body_route(self,pose,ranges,angles,now,odometry,allow_reverse,allow_planned_turn=False):
         """Validate an executable full-body route before leaving a refuge.
@@ -769,14 +781,15 @@ class InspectionMission:
             else:
                 path=self.plan(self.cell(pose[:2]),self.holding_cell,set(self.dynamic))
                 if path and now-self.holding_started<self.holding_budget:
-                    if guard_blocked or self.passage.path:
+                    grid_command = self.drive_path(path, pose)
+                    if guard_blocked or self.passage.path or grid_command == (0., 0.):
                         self.passage_goal=self.xy(self.holding_cell)
                         command=self.passage.update(self.grid,pose,ranges,angles,self.passage_goal,
                             self.linear_speed,self.angular_speed,odometry,allow_reverse)
                         if command is not None:
                             self.footprint_passage_steps+=1
                             return command
-                    return self.drive_path(path,pose)
+                    return grid_command
                 self.holding_cell=None
                 self.reset_passage()
         if self.target is None:
@@ -878,10 +891,13 @@ class InspectionMission:
         # every individual turn remains guard-safe. Commit a body route after
         # sustained turning without translation instead of chasing new turns.
         if guard_blocked or turn_stalled:self.path=[]
+        grid_command = self.drive_path(self.path, pose) if self.path else None
+        if grid_command == (0., 0.):
+            self.path = []
         if not self.path:
             static_path=self.plan(current,self.target,set())
             guide_path=static_path or self.raw_guide(current,self.target)
-            if (static_path and not turn_stalled and self.state=='inspecting' and
+            if (static_path and not turn_stalled and grid_command != (0., 0.) and self.state=='inspecting' and
                     self.deferrals_since_sample<max(1,len(self.remaining)-1)):
                 # A transient obstacle may cover the next sampling point.
                 # Visit another reachable candidate, retaining every deferred
@@ -968,7 +984,6 @@ class InspectionMission:
             self.progress_time,self.best_distance=now,math.inf
         self.blocked_since = None
         self.reset_passage()
-        self.advance_path(self.path,pose)
         # A legitimate detour can initially move away from the destination.
         # Measure progress along the planned route rather than Euclidean goal
         # distance, which previously timed out a moving robot around partitions.
@@ -979,12 +994,7 @@ class InspectionMission:
         if now-self.progress_time > 30:
             self.state,self.reason = 'incomplete','no_navigation_progress'
             return 0.0,0.0
-        waypoint = self.waypoint(self.path,pose,set(self.dynamic))
-        error = math.atan2(waypoint[1]-pose[1],waypoint[0]-pose[0])-pose[2]
-        error = math.atan2(math.sin(error),math.cos(error))
-        angular = max(-self.angular_speed,min(self.angular_speed,error*1.5))
-        speed = min(self.linear_speed,math.dist(pose[:2],waypoint)*.8) if abs(error)<.25 else 0.0
-        return speed,angular
+        return grid_command
 
     def resume_after_localisation(self, now, pose):
         """Keep completed work, discard stale routes, and collect fresh readings."""
