@@ -56,3 +56,8 @@ class TemperatureExperimentTests(unittest.TestCase):
     def test_explicit_count_and_noise_are_independent(self):
         args = SimpleNamespace(proposal_sweep=False, hotspot_count=3, temperature_noise_c=.2)
         self.assertEqual(runner.thermal_condition(args, 1, 2), (3, .2))
+
+    def test_distance_comes_from_the_physical_trajectory(self):
+        truth = [{'true_pose': {'x_m': x, 'y_m': y}} for x, y in ((0, 0), (3, 4), (3, 4))]
+        self.assertEqual(runner.truth_distance(truth), 5.)
+        self.assertIsNone(runner.truth_distance([]))
