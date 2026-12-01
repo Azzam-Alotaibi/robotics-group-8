@@ -18,6 +18,7 @@ import hashlib
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.process_cleanup import isolated_process_options,stop_owned_process_tree
+from scripts.five_room_layouts import five_room_layout
 from integration.robot_geometry import PIONEER_DISCS
 from integration.mission_lifecycle import mission_checkpoint_key
 from simulated_sensors.hotspot_generator import generate_hotspots
@@ -45,7 +46,7 @@ def box(name, x,y,sx,sy,z=1.25,sz=2.5):
  appearance PBRAppearance {{ baseColor .65 .72 .78 roughness 1 metalness 0 }} }}\n'''
 
 
-def layout_world(layout, dynamic=False, cart_y=-1.5):
+def layout_world(layout, dynamic=False, cart_y=-1.5, five_rooms=None):
     if not math.isfinite(cart_y) or not -2.1<=cart_y<=-1.0:
         raise ValueError('Cart lane must remain within the corridor')
     source = (ROOT/'worlds/inspection_demo.wbt').read_text()
@@ -63,6 +64,18 @@ def layout_world(layout, dynamic=False, cart_y=-1.5):
     robot = re.sub(r'translation [^\n]*','translation SPAWN_POSITION',robot,count=1)
     robot = re.sub(r'rotation [^\n]*','rotation 0 0 1 SPAWN_YAW',robot,count=1)
     robot = re.sub(r'controllerArgs\s*\[[^\]]*\]','controllerArgs [ ROBOT_ARGUMENTS ]',robot,count=1)
+    if five_rooms is not None:
+        if dynamic:
+            raise ValueError('The five-room temperature experiment uses a static environment')
+        from tools.make_markers import marker_node
+        text = head + 'Floor { size 11 13 }\n'
+        for item in five_rooms['boxes']:
+            xa, xb, ya, yb = item['bounds']
+            height = item['height_m']
+            text += box(item['name'], (xa+xb)/2, (ya+yb)/2, xb-xa, yb-ya, height/2, height)
+        for marker in five_rooms['markers']:
+            text += marker_node(marker['id'], marker['x'], marker['y'], .3475, marker['yaw']) + '\n'
+        return text + simulation_robots(robot, False), [item['bounds'] for item in five_rooms['boxes']]
     obstacles = [(-3.1,-2.9,-2.6,2.6),(2.9,3.1,-2.6,2.6),
                  (-3.1,3.1,-2.6,-2.4),(-3.1,3.1,2.4,2.6)]
     # Two storage-room door segments and a corridor; vary shelving/partition.
@@ -96,9 +109,12 @@ def layout_world(layout, dynamic=False, cart_y=-1.5):
     text += marker_node(13,.95,-.705,.3475,-math.pi/2)+'\n'
     if dynamic:
         text += 'DEF DYNAMIC_OBSTACLE Solid { translation -1 '+str(cart_y)+' .4 contactMaterial "cart_rollers" children [ Shape { appearance PBRAppearance { baseColor .9 .4 .1 } geometry Box { size .45 .45 .8 } } ] boundingObject Box { size .45 .45 .8 } physics Physics { density -1 mass 20 centerOfMass [ 0 0 -.25 ] } }\n'
-    text += robot+'\nRobot { name "environment_supervisor" supervisor TRUE controller "environment_supervisor" controllerArgs [ "--field" "config/experiment_field.json" '+('"--dynamic"' if dynamic else '')+' ] children [ Emitter { name "temperature emitter" channel 7 } ] }\n'
-    text += '\nRobot { name "experiment_observer" supervisor TRUE controller "experiment_observer" }\n'
-    return text,obstacles
+    return text + simulation_robots(robot, dynamic), obstacles
+
+
+def simulation_robots(robot, dynamic):
+    return (robot+'\nRobot { name "environment_supervisor" supervisor TRUE controller "environment_supervisor" controllerArgs [ "--field" "config/experiment_field.json" '+('"--dynamic"' if dynamic else '')+' ] children [ Emitter { name "temperature emitter" channel 7 } ] }\n'
+            +'\nRobot { name "experiment_observer" supervisor TRUE controller "experiment_observer" }\n')
 
 
 OBSERVER = '''from controller import Supervisor
@@ -237,26 +253,48 @@ def launcher_outcome(project_dir):
     return json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
 
 
-def random_hotspots(obstacles, seed):
-    """Two hotspots placed for this seed, inside the room and clear of walls
-    and the shelf, instead of the fixed pair."""
-    settings={'rooms_in_use':['room'],'rooms':{'room':[(-2.9,2.9,-2.4,2.4)]},
-              'obstacles':obstacles,'margin_m':.4,'count_min':2,'count_max':2,
+def random_hotspots(obstacles, seed, count=2, rooms=None):
+    """Place heat sources reproducibly, clear of walls and the shelf."""
+    bounds = ({r['code']: [r['bounds']] for r in rooms} if rooms else {'room':[(-2.9,2.9,-2.4,2.4)]})
+    settings={'rooms_in_use':list(bounds),'rooms':bounds,
+              'obstacles':obstacles,'margin_m':.4,'count_min':count,'count_max':count,
               'min_separation_m':1.5,'peak_rise_c':8,'radius_m':.6}
     return [{k:v for k,v in h.items() if k!='room'} for h in generate_hotspots(settings,1000+seed)]
+
+
+def thermal_condition(args, layout, seed):
+    if args.proposal_sweep:
+        # Four combinations plus a middle condition. Rotate their seed
+        # assignments so a source count is not tied to one seed across layouts.
+        cases = ((1, .1), (3, .5), (2, .3), (1, .5), (3, .1))
+        return cases[(seed + 2 * layout) % len(cases)]
+    return args.hotspot_count, args.temperature_noise_c
+
+
+def truth_distance(rows):
+    points = [(row['true_pose']['x_m'], row['true_pose']['y_m']) for row in rows]
+    return sum(math.dist(a, b) for a, b in zip(points, points[1:])) if points else None
 
 
 def run_pair(args, layout, seed):
     from integration.metrics import accessible_regions,detection_metrics,position_rmse,room_metrics,actor_motion_metrics
     pair=args.output/f'layout_{layout}_seed_{seed}'
     pair.mkdir(parents=True,exist_ok=False)
-    world,obstacles=layout_world(layout,args.dynamic,args.cart_y)
+    geometry = five_room_layout(layout) if args.five_rooms else None
+    if geometry:
+        (pair/'geometry.json').write_text(json.dumps(geometry,indent=2),encoding='utf-8')
+    world,obstacles=layout_world(layout,args.dynamic,args.cart_y,geometry)
     spawn=[0,-1.5,math.pi/2]
-    field={'base_temperature_c':20,'threshold_c':25,'sensor_noise_c':.1,
+    bounds = geometry['bounds'] if geometry else [-3,3,-2.5,2.5]
+    rooms = geometry['rooms'] if geometry else [{'code':'W01','bounds':[-3,3,-.6,2.5]}]
+    count, temperature_noise = thermal_condition(args, layout, seed)
+    field={'base_temperature_c':20,'threshold_c':25,'sensor_noise_c':temperature_noise,
            'seed':seed,'hotspots':[{'x_m':1.6,'y_m':1.5,'peak_rise_c':9,'radius_m':.65},
                                   {'x_m':-1.7,'y_m':.6,'peak_rise_c':8,'radius_m':.55}]}
-    if args.random_hotspots:
-        field['hotspots']=random_hotspots(obstacles,seed)
+    if args.random_hotspots or count is not None or geometry:
+        field['hotspots']=random_hotspots(obstacles,seed,count if count is not None else 2,
+                                          rooms if geometry else None)
+    condition = {'hotspot_count': len(field['hotspots']), 'temperature_noise_c': temperature_noise}
     noise={'odometry_level':args.noise,'lidar_level':args.noise,'seed':seed}
     mapping=pair/'mapping'
     text=world.replace('SPAWN_POSITION','0 -1.5 .0975').replace('SPAWN_YAW',str(spawn[2]))
@@ -278,7 +316,7 @@ def run_pair(args, layout, seed):
         failures=[]
         for f in (mapping/'logs').glob('exploration_*.json'):
             failures.append(json.loads(f.read_text()))
-        return {'layout':layout,'seed':seed,'state':'mapping_failed','hotspots':field['hotspots'],
+        return {'layout':layout,'seed':seed,**condition,'state':'mapping_failed','hotspots':field['hotspots'],
                 'detail':str(mapping),'launcher_outcome':launcher_outcome(mapping),
                 'exploration_outcomes':failures,'policies':[]}
     map_directory=handoff.parent
@@ -288,7 +326,7 @@ def run_pair(args, layout, seed):
     physical=json.loads((mapping/'observer_result.json').read_text())['physical_checkpoint']
     # Static layouts have an identical origin: the mapping spawn. Truth is
     # used to restore physical experimental state, never passed to navigation.
-    regions=accessible_regions(field,[-3,3,-2.5,2.5],obstacles,spawn)
+    regions=accessible_regions(field,bounds,obstacles,spawn)
     for strategy in ('uniform','adaptive'):
         dest=pair/strategy
         text=world.replace('SPAWN_POSITION',' '.join(map(str,physical['translation'])))
@@ -311,12 +349,13 @@ def run_pair(args, layout, seed):
         actual_end=truth[-1]['true_pose'] if truth else None
         return_error=math.dist([actual_end['x_m'],actual_end['y_m']],spawn[:2]) if actual_end else None
         metrics=detection_metrics(result['samples'],regions,spawn)
-        metrics['room_identification']=room_metrics(result['samples'],truth,
-                    [{'code':'W01','bounds':[-3,3,-.6,2.5]}])
+        metrics['room_identification']=room_metrics(result['samples'],truth,rooms)
         if args.dynamic:
             metrics['dynamic_actor']=actor_motion_metrics(truth)
         metrics.update(mapping_position_rmse_m=position_rmse(map_robot,map_truth,spawn,mode='mapping'),
                        inspection_position_rmse_m=position_rmse(robot,truth,spawn,mode='localising'),
+                       inspection_ground_truth_distance_m=truth_distance(truth),
+                       mapping_ground_truth_distance_m=truth_distance(map_truth),
                        mapping_collisions=max((r['collision_events'] for r in map_truth),default=0),
                        inspection_collisions=max((r['collision_events'] for r in truth),default=0),
                        collisions=max((r['collision_events'] for r in map_truth),default=0)+
@@ -328,7 +367,10 @@ def run_pair(args, layout, seed):
                         'launcher_outcome':launcher_outcome(dest)})
     paired=(len(results)==2 and all('candidate_cells' in r for r in results) and
             results[0]['candidate_cells']==results[1]['candidate_cells'])
-    return {'layout':layout,'seed':seed,'state':'evaluated','identical_candidates':paired,
+    first = [r['samples'][0] for r in results if r.get('samples')]
+    initial_match = (first[0] == first[1]) if len(first) == 2 else None
+    return {'layout':layout,'seed':seed,**condition,'state':'evaluated','identical_candidates':paired,
+            'identical_first_sample':initial_match,
             'hotspots':field['hotspots'],
             'shared_map':str(map_directory),'shared_physical_checkpoint':checkpoint,
             'shared_physical_transform':physical,'mapping_launcher_outcome':launcher_outcome(mapping),
@@ -360,6 +402,13 @@ def main():
                         help='Keep temperature readings taken while driving, for the map and refinement')
     parser.add_argument('--random-hotspots',action='store_true',
                         help='Place the two hotspots at random for each seed instead of the fixed pair')
+    parser.add_argument('--hotspot-count', type=int, help='Number of randomly placed heat sources')
+    parser.add_argument('--temperature-noise-c', type=float, default=.1,
+                        help='Standard deviation of the thermometer noise in degrees Celsius')
+    parser.add_argument('--proposal-sweep', action='store_true',
+                        help='Vary thermometer noise, source count and source locations across five paired seeds')
+    parser.add_argument('--five-rooms', action='store_true',
+                        help='Use five marked storage rooms and sample heat sources inside those rooms')
     parser.add_argument('--exploration-radius',type=float,default=.32,
                         help='Inflation radius for frontier exploration only; inspection keeps its own')
     parser.add_argument('--map-resolution',type=float,choices=(.05,.1,.2),default=None,
@@ -375,6 +424,14 @@ def main():
         parser.error('Require 0 < speed <= .4 and positive spacing')
     if args.refine<0:
         parser.error('Require refine >= 0')
+    if args.hotspot_count is not None and args.hotspot_count < 1:
+        parser.error('Require at least one hotspot')
+    if not math.isfinite(args.temperature_noise_c) or args.temperature_noise_c <= 0:
+        parser.error('Require positive finite thermometer noise')
+    if args.proposal_sweep and (args.hotspot_count is not None or args.temperature_noise_c != .1):
+        parser.error('Choose either the proposal sweep or explicit thermal conditions')
+    if args.five_rooms and args.dynamic:
+        parser.error('The five-room temperature experiment uses a static environment')
     # the circle still has to cover the padded Pioneer body when it turns
     body_reach=max(math.hypot(x,y)+r for x,y,r in PIONEER_DISCS)
     if not body_reach<=args.exploration_radius<=.5:
@@ -408,7 +465,10 @@ def main():
             'cart_route_y_m':args.cart_y if args.dynamic else None,
             'spacing_m':args.spacing,'snap_margin':args.snap,'refine_rounds':args.refine,
             'en_route_readings':args.en_route,'exploration_radius_m':args.exploration_radius,
-            'random_hotspots':args.random_hotspots,
+            'random_hotspots':bool(args.random_hotspots or args.proposal_sweep
+                                   or args.hotspot_count is not None or args.five_rooms),
+            'proposal_sweep':args.proposal_sweep,
+            'room_count':5 if args.five_rooms else 1,
             'source_fingerprint':fingerprint,
             'map_resolution_m':args.map_resolution or json.loads((ROOT/'config/inspection.json').read_text())['map_resolution_m'],
             'runtime_implementation_fingerprint':runtime_fingerprint,
