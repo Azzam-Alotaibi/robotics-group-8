@@ -1,0 +1,37 @@
+from pathlib import Path
+import sys
+import unittest
+from types import SimpleNamespace
+import json
+import math
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts import run_inspection_experiments as runner
+from integration.metrics import accessible_regions
+
+
+class TemperatureExperimentTests(unittest.TestCase):
+
+    def test_all_five_interiors_reachable_from_the_corridor_and_marked(self):
+        marker_ids = json.loads((runner.ROOT/'perception/marker_ids.json').read_text())
+        for layout in range(3):
+            geometry = runner.five_room_layout(layout)
+            world, obstacles = runner.layout_world(layout, five_rooms=geometry)
+            self.assertEqual(len(geometry['rooms']), 5)
+            self.assertEqual(len(geometry['markers']), 10)
+            # A uniformly warm field exposes the evaluator's entire physical
+            # free component after wall, rack, and body-radius inflation.
+            field = {'base_temperature_c': 30., 'threshold_c': 25., 'hotspots': []}
+            free, = accessible_regions(field, geometry['bounds'], obstacles, geometry['spawn'])
+            for room in geometry['rooms']:
+                x0, x1, y0, y1 = room['bounds']
+                centre = np.array([(x0+x1)/2, (y0+y1)/2])
+                self.assertLess(np.linalg.norm(free-centre, axis=1).min(), .1)
+                for mid in room['marker_ids']:
+                    self.assertEqual(marker_ids[str(mid)], room['code'])
+                    self.assertEqual(world.count(f'name "aruco_{mid}"'), 1)
+                    marker = next(m for m in geometry['markers'] if m['id'] == mid)
+                    outward_y = -1 if room['door_side'] == 'south' else 1
+                    # marker_node's readable face is local -x.
+                    self.assertGreater(-math.sin(marker['yaw'])*outward_y, .99)
