@@ -52,6 +52,7 @@ class FrontierExplorer:
         self.invalidated_goals = 0
         self.disconnected_goals = []
         self.route_recovery_views = []
+        self.body_route_attempts = []
         self.motion_progress=MotionProgress()
         self.passage_goal=None
         self.passage_velocity=None
@@ -114,6 +115,19 @@ class FrontierExplorer:
             choices.append((math.dist(point, pose[:2]) / math.sqrt(gain), cell))
         return sorted(choices)
 
+    def unresolved(self, pose):
+        """Failed goals that still have unexplored space beside them.
+
+        A goal the robot could not reach is often seen from the next viewpoint.
+        In Webots one such goal ended a compact run as incomplete although the
+        finished map had no frontier left anywhere."""
+        failed, self.failed = self.failed, []
+        try:
+            goals = [self.navigator.xy(cell) for _, cell in self.frontiers(pose)]
+        finally:
+            self.failed = failed
+        return [point for point in failed if any(math.dist(point, goal) < .65 for goal in goals)]
+
     def update(self, slam, pose, ranges, angles, now, resolution=.2, scan_yaw=None,odometry=None,
                allow_reverse=False):
         if self.started is None:
@@ -166,8 +180,9 @@ class FrontierExplorer:
             self.disconnected_goals=[point for point in self.disconnected_goals
                 if not self.navigator.plan(self.navigator.cell(pose[:2]),
                                            self.navigator.cell(point),set())]
-            if self.target is not None and not self.navigator.plan(
-                    self.navigator.cell(pose[:2]),self.navigator.cell(self.target),set()):
+            if (self.target is not None and self.target.tolist() not in self.body_route_attempts
+                    and not self.navigator.plan(
+                    self.navigator.cell(pose[:2]),self.navigator.cell(self.target),set())):
                 # New observations/graph corrections can invalidate an old
                 # route even if its endpoint remains clear. Select a new
                 # reachable viewpoint instead of waiting,
@@ -203,15 +218,34 @@ class FrontierExplorer:
                     self.empty_checks = 0
                     break
             if self.target is None:
+                # The inflated planner can box the robot into a one-cell strip
+                # when a wall cell flips on a map refresh. Before giving up,
+                # try each cut-off goal once through known-free cells with the
+                # body planner, which checks the real footprint against the
+                # live scan instead of the circular margin.
+                start = nav.cell(pose[:2])
+                for point in self.disconnected_goals:
+                    if point in self.body_route_attempts or not nav.raw_guide(start, nav.cell(point)):
+                        continue
+                    self.body_route_attempts.append(point)
+                    nav.passage.reset()
+                    self.passage_velocity=None
+                    self.last_passage_plan=-math.inf
+                    self.target = np.array(point)
+                    self.path = []
+                    self.progress, self.best = now, math.inf
+                    self.motion_progress=MotionProgress()
+                    self.motion_progress.observe(observed)
+                    break
+            if self.target is None:
                 self.empty_checks += 1
                 if self.disconnected_goals:
                     self.state,self.reason='incomplete','disconnected_frontiers'
                     return 0.,0.
-                self.state = 'complete'
-                self.reason = ('no_reachable_frontiers' if not self.failed else
-                               'unresolved_frontiers')
-                if self.failed:
-                    self.state = 'incomplete'
+                if self.unresolved(pose):
+                    self.state,self.reason='incomplete','unresolved_frontiers'
+                else:
+                    self.state,self.reason='complete','no_reachable_frontiers'
                 return 0., 0.
         distance = math.dist(pose[:2], self.target)
         if distance < .18:
@@ -287,6 +321,7 @@ class FrontierExplorer:
                 'invalidated_goals':self.invalidated_goals,
                 'disconnected_goals':self.disconnected_goals,
                 'route_recovery_viewpoints':self.route_recovery_views,
+                'body_route_attempts':self.body_route_attempts,
                 'partial_scan_viewpoints':self.partial_views,
                 'partial_scans':self.partial_scans,
                 'footprint_passage_steps':self.footprint_passage_steps,
