@@ -190,7 +190,7 @@ class FrontierExplorer:
             target = (int(fx+xa), int(fy+ya))
             if all(nav.grid.free[cy,cx] for cx,cy in ray_cells((x, y), target)):
                 seen += 1
-        return seen >=2
+        return seen >= 5
 
     def update(self, slam, pose, ranges, angles, now, resolution=.2, scan_yaw=None,odometry=None,
                allow_reverse=False, prepare_handoff=False):

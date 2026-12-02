@@ -83,7 +83,7 @@ class CutOffGoalTests(unittest.TestCase):
 
     def test_cut_off_goal_beside_unknown_space_is_kept(self):
         grid = two_rooms(0)
-        grid.data[9:12, 31:33] = -1
+        grid.data[6:15, 31:39] = -1
         explorer, pose = explorer_in_left_room(grid)
         explorer.disconnected_goals = [[6.1, 2.1]]
         explorer.last_refresh = -1e9
@@ -92,5 +92,15 @@ class CutOffGoalTests(unittest.TestCase):
         self.assertEqual(explorer.disconnected_goals, [[6.1, 2.1]])
         self.assertEqual((explorer.state, explorer.reason), ('incomplete', 'disconnected_frontiers'))
 
+    def test_cut_off_goal_beside_a_small_sliver_is_dropped(self):
+        grid = two_rooms(0)
+        grid.data[10, 32] = -1
+        explorer, pose = explorer_in_left_room(grid)
+        explorer.disconnected_goals = [[6.1, 2.1]]
+        explorer.last_refresh = -1e9
+        explorer._refresh = lambda *args: setattr(explorer, 'last_refresh', 1.)
+        explorer.update(None, pose, [], [], 1., odometry=pose)
+        self.assertEqual(explorer.disconnected_goals, [])
+        
 if __name__ == '__main__':
     unittest.main()
