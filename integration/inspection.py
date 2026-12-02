@@ -48,6 +48,8 @@ class InspectionMission:
         self.target_deferrals=0
         self.deferrals_since_sample=0
         self.blocked_candidates={}
+        self.deferral_counts={}
+        self.max_point_deferrals=3
         if not isinstance(max_dynamic_backoffs,int) or max_dynamic_backoffs<0:
             raise ValueError('Dynamic backoff budget must be a nonnegative integer')
         self.max_backoffs=max_dynamic_backoffs
@@ -760,6 +762,7 @@ class InspectionMission:
                 # Retain the original target and every sampling requirement.
                 # The ordinary two-second refuge release gate will certify
                 # this new route on later observations before any movement.
+                self.count_deferral(self.target)
                 self.blocked_candidates[self.target]=now+30.
                 self.target,self.path=alternative,route
                 self.refuge_attempted_targets.add(alternative)
@@ -958,6 +961,7 @@ class InspectionMission:
                     alternative=self.choose_target(pose,choices)
                     candidate_path=self.plan(current,alternative,set(self.dynamic))
                     if candidate_path:
+                        self.count_deferral(self.target)
                         self.target,self.path=alternative,candidate_path
                         self.reset_passage()
                         self.path_anchor=current
@@ -1061,6 +1065,16 @@ class InspectionMission:
         self.reset_passage()
         self.arrived_since = None
         self.readings, self.reading_positions = [], []
+
+    def give_up_point(self, cell):
+        if cell in self.remaining:
+            self.remaining.remove(cell)
+        self.abandoned.append(cell)
+
+    def count_deferral(self, cell):
+        self.deferral_counts[cell] = self.deferral_counts.get(cell, 0) + 1
+        if self.deferral_counts[cell] >= self.max_point_deferrals:
+            self.give_up_point(cell)
 
     def no_progress(self, now):
         """True once the robot has gone 30 s without getting closer.

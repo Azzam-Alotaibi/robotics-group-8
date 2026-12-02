@@ -126,6 +126,19 @@ class BudgetTests(unittest.TestCase):
         self.assertFalse(overdue)
         self.assertEqual(self.m.extra_spent, {})
 
+class DeferralLimitTests(unittest.TestCase):
+    def test_two_blocked_points_stop_taking_turns(self):
+        m = mission()
+        a, b = m.remaining[0], m.remaining[1]
+        for step in range(8):
+            target = m.target if m.target is not None else m.remaining[0]
+            dx, dy = m.xy(target) - np.array(POSE[:2])
+            m.update(POSE, [math.hypot(dx, dy)], [math.atan2(dy, dx)], 20.0, 1.0 + 2.0 * step)
+        self.assertEqual(m.deferral_counts[a], 3)
+        self.assertEqual(m.deferral_counts[b], 3)
+        self.assertEqual(m.abandoned, [a, b])
+        self.assertNotIn(m.target, (a, b))
+
 
 if __name__ == '__main__':
     unittest.main()
