@@ -84,6 +84,43 @@ def known_command(grid,pose,v,w,anchor,limits):
     return True
 
 
+def escape_command(grid,pose,v,w):
+    """A command that only backs the body out of cells it already overlaps.
+
+    known_command gives no way out once the body overlaps an unknown or
+    uncertain cell, so every command fails and the robot sits still. Here any
+    cell the body overlaps now may be left or kept at the same depth, but not
+    entered further, and no new cell may be touched. Search planning still
+    uses the stricter known_footprint."""
+    start=blocked_clearances(grid,pose[:2],pose[2])
+    if not start:return False
+    x,y,yaw=pose
+    for _ in range(10):
+        x+=v*math.cos(yaw+w*.025)*.05
+        y+=v*math.sin(yaw+w*.025)*.05;yaw+=w*.05
+        blocked=blocked_clearances(grid,(x,y),yaw)
+        if blocked is None or math.dist((x,y),pose[:2])>.6:return False
+        if any(cell not in start or depth<start[cell]-1e-9 for cell,depth in blocked.items()):
+            return False
+    return True
+
+
+def escape_move(grid,pose,v,w,limits,turn=.3):
+    """The wanted command if it backs out of an existing overlap, otherwise
+    the gentlest move that does.
+
+    Only for an overlap the occupied-cell escape limits do not cover; with no
+    overlap, or one they already handle, this stays (0, 0) as before."""
+    start=blocked_clearances(grid,pose[:2],pose[2])
+    if not (v or w) or not start or all(cell in limits for cell in start):return 0.,0.
+    turn=abs(w) or turn
+    side=1. if w>=0 else -1.
+    for command in ((v,w),(0.,side*turn),(0.,-side*turn),(-.05,0.),(.05,0.)):
+        if (command[0] or command[1]) and escape_command(grid,pose,*command):
+            return command
+    return 0.,0.
+
+
 def passage_command(grid, pose, ranges, angles, target, speed, return_path=False, angular_speed=.5,
                     allow_reverse=False,search_budget=12000):
     points=np.array([(r*math.cos(a),r*math.sin(a)) for r,a in zip(ranges,angles)

@@ -2,7 +2,7 @@
 import math
 import numpy as np
 from scipy.ndimage import maximum_filter, label
-from integration.footprint_search import known_command, known_footprint, map_escape_limits
+from integration.footprint_search import escape_move, known_command, known_footprint, map_escape_limits
 from integration.inspection import InspectionMission
 from localisation import GridMap
 from slam.mapping import build_map, RasterCache
@@ -435,7 +435,7 @@ class FrontierExplorer:
             limits = map_escape_limits(nav.grid, pose[:2], pose[2])
             if known_command(nav.grid, pose, 0., angular, pose, limits):
                 return 0., angular
-            return 0., 0.
+            return escape_move(nav.grid, pose, 0., angular, limits)
         remaining = math.dist(pose[:2],nav.xy(self.path[0])) + sum(
             math.dist(a,b)*nav.grid.resolution for a,b in zip(self.path,self.path[1:]))
         if remaining < self.best-.05:

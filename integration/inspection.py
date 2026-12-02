@@ -10,7 +10,7 @@ from collections import deque
 import numpy as np
 from scipy.ndimage import center_of_mass, distance_transform_edt, label
 from scipy.spatial import cKDTree
-from integration.footprint_search import FootprintPassage, known_command, known_footprint, map_escape_limits
+from integration.footprint_search import FootprintPassage, escape_move, known_command, known_footprint, map_escape_limits
 from integration.progress import MotionProgress
 from integration.robot_geometry import pioneer_clearance
 from slam.geometry import between, compose
@@ -712,7 +712,10 @@ class InspectionMission:
         # A clear grid route can still require an unsafe turn from its margin.
         limits = map_escape_limits(self.grid, pose[:2], pose[2])
         if not known_command(self.grid, pose, speed, angular, pose, limits):
-            return 0., 0.
+            # Once the body overlaps a cell the map cannot vouch for, no
+            # command passes that check and the robot would wait forever.
+            # Back out of the overlap first; the live guard still checks it.
+            return escape_move(self.grid, pose, speed, angular, limits)
         return speed, angular
 
     def refuge_body_route(self,pose,ranges,angles,now,odometry,allow_reverse,allow_planned_turn=False):
