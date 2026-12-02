@@ -45,6 +45,39 @@ class FactoryReportTests(unittest.TestCase):
         self.assertEqual(result['state'], 'incomplete')
         self.assertFalse(result['physical_return_success'])
 
+    def test_failed_localisation_recovery_is_terminal_not_running(self):
+        self.save_mission(128, state='paused_localisation')
+        path = self.logs / 'inspection_run_128.json'
+        record = json.loads(path.read_text())
+        record.update(reason='localisation_recovery_timeout',
+                      localisation_recovery={'state': 'failed'})
+        path.write_text(json.dumps(record))
+        result = report(self.run_dir, self.output)
+        self.assertEqual(result['state'], 'incomplete')
+        self.assertFalse(result['physical_return_success'])
+        saved = json.loads(self.output.read_text())['inspection_outcomes'][-1]
+        self.assertEqual(saved['state'], 'paused_localisation')
+        self.assertEqual(saved['reason'], 'localisation_recovery_timeout')
+
+    def test_recoverable_localisation_pause_is_not_terminal(self):
+        self.save_mission(128, state='paused_localisation')
+        path = self.logs / 'inspection_run_128.json'
+        record = json.loads(path.read_text())
+        record['localisation_recovery'] = {'state': 'waiting_for_observations'}
+        path.write_text(json.dumps(record))
+        result = report(self.run_dir, self.output)
+        self.assertEqual(result['state'], 'not_finished')
+        self.assertIsNone(result['physical_return_success'])
+
+    def test_shared_report_does_not_label_every_scene_as_a_factory(self):
+        result = report(self.run_dir, self.output)
+        self.assertNotIn('factory', result['scope'])
+        self.assertIn('pinned scene', result['scope'])
+        (self.logs / 'ground_truth_second.jsonl').touch()
+        missing = report(self.run_dir, self.output)
+        self.assertNotIn('factory', missing['scope'])
+        self.assertEqual(missing['state'], 'no_result')
+
     def test_mapping_only_or_missing_finish_observation(self):
         for end_ms in (None, 2048):
             with self.subTest(end_ms=end_ms):

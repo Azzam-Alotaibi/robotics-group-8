@@ -10,13 +10,14 @@ from collections import deque
 import numpy as np
 from scipy.ndimage import center_of_mass, distance_transform_edt, label
 from scipy.spatial import cKDTree
-from integration.footprint_search import FootprintPassage, known_command, map_escape_limits
+from integration.footprint_search import FootprintPassage, known_command, known_footprint, map_escape_limits
 from integration.progress import MotionProgress
 from integration.robot_geometry import pioneer_clearance
 from slam.geometry import between, compose
 
 
 class InspectionMission:
+    temperature_timeout_s = 30.
     # Turn extent is the whole heading sweep since the last move (progress.py).
     # A logged left-right swing of about 0.5 rad either way reads about 1.0,
     # while small corrections of up to 0.3 rad stay below this.
@@ -29,7 +30,7 @@ class InspectionMission:
                  allow_start_margin=False, settle_s=.6, dynamic_wait_s=60.,
                  max_dynamic_backoffs=3, snap_margin=False, refine_rounds=0,
                  reading_sd_c=.2, extra_point_budget_s=90., en_route_readings=False,
-                 en_route_spacing_m=.2, prefer_static_clearance=False):
+                 en_route_spacing_m=.2, prefer_static_clearance=False, allow_body_start=False):
         if strategy not in ('uniform', 'adaptive', 'route'):
             raise ValueError('Unknown sampling strategy')
         if spacing_m <= 0 or radius_m <= 0 or repeats < 1 or timeout_s <= 0:
@@ -95,9 +96,15 @@ class InspectionMission:
         self.home_position=np.asarray(start_pose[:2],dtype=float).copy()
         escape=self.escape_path(self.home,set()) if allow_start_margin else []
         marginal=bool(escape)
-        if not self.is_free(self.home) and not marginal:
+        if not isinstance(allow_body_start, bool):
+            raise ValueError('Body-start permission must be boolean')
+        # Exploration may be in a body-safe passage whose circular margins
+        # overlap. This only permits constructing its navigation helper;
+        # executable commands still require the full-body and live guards.
+        body_start=allow_body_start and known_footprint(grid,start_pose[:2],start_pose[2])
+        if not self.is_free(self.home) and not marginal and not body_start:
             raise ValueError('Inspection start is not clear of occupied/unknown space')
-        anchor=self.home if self.is_free(self.home) else escape[-1]
+        anchor=escape[-1] if marginal else self.home
         reachable = self.reachable_from(anchor)
         if not isinstance(refine_rounds,int) or refine_rounds<0:
             raise ValueError('Refinement rounds must be a nonnegative integer')
@@ -891,6 +898,13 @@ class InspectionMission:
                 self.readings.append(float(temperature))
                 self.reading_positions.append(list(pose[:2]))
                 self.last_sample_time = now
+            # A stopped robot cannot make sampling progress without a live
+            # finite reading. Bound this wait separately from the hours-long
+            # factory mission, retaining all unfinished measurement targets.
+            last_reading = max(self.arrived_since + self.settle_s, self.last_sample_time)
+            if now-last_reading > max(self.temperature_timeout_s, 2*self.period):
+                self.state, self.reason = 'incomplete', 'temperature_unavailable'
+                return 0., 0.
             if len(self.readings) >= self.repeats:
                 confirmed = all(t >= self.threshold for t in self.readings)
                 measured_position = np.mean(self.reading_positions,axis=0).tolist()

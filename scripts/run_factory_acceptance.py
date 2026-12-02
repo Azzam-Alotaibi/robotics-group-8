@@ -10,10 +10,11 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.run_inspection_experiments import project, launch
+from integration.test_speed import fast_test_settings
 
 
 def prepare(destination, simulation_limit=None, *, max_keyframes=None,
-            exploration_timeout=None, inspection_timeout=None):
+            exploration_timeout=None, inspection_timeout=None, fast_test=False):
     config_bytes = (ROOT / 'config/inspection_factory.json').read_bytes()
     config = json.loads(config_bytes)
     if max_keyframes is not None:
@@ -26,6 +27,8 @@ def prepare(destination, simulation_limit=None, *, max_keyframes=None,
                 or not math.isfinite(timeout) or timeout <= 0):
             raise ValueError(f'{phase} timeout must be finite and positive')
         config[phase]['timeout_s'] = timeout
+    if fast_test:
+        config = fast_test_settings(config, factory=True)
 
     # Allow the existing 30 simulated seconds for startup, handoff and shutdown.
     minimum_limit = config['exploration']['timeout_s'] + config['inspection']['timeout_s'] + 30
@@ -42,7 +45,7 @@ def prepare(destination, simulation_limit=None, *, max_keyframes=None,
     noise = json.loads((ROOT / 'config/noise.json').read_text())
     project(destination, world, field, noise, False, simulation_limit)
     shutil.copytree(ROOT / 'worlds/factory_textures', destination / 'worlds/factory_textures')
-    if any(value is not None for value in (max_keyframes, exploration_timeout, inspection_timeout)):
+    if fast_test or any(value is not None for value in (max_keyframes, exploration_timeout, inspection_timeout)):
         config_bytes = (json.dumps(config, indent=2) + '\n').encode('utf-8')
     (destination / 'config/inspection_factory.json').write_bytes(config_bytes)
     for name in ('temperature_field.json', 'noise.json'):
@@ -70,8 +73,10 @@ def controller_fault():
         line=recording.readline()
         if not line.endswith('\\n'):
             recording.seek(position)
-            return False
+            # Keep a terminal controller fault asserted through the shutdown grace.
+            return (root/'observer_failure.json').exists()
         if ('"type": "integration_error"' in line or
+                '"type": "estimation_error"' in line or
                 '"type": "inspection_refused"' in line):
             event=json.loads(line)
             (root/'observer_failure.json').write_text(json.dumps(event))
@@ -108,9 +113,11 @@ if __name__ == '__main__':
     parser.add_argument('--max-keyframes', type=int, help='Maximum SLAM keyframes for this factory run')
     parser.add_argument('--exploration-timeout', type=float, help='Exploration budget in simulated seconds')
     parser.add_argument('--inspection-timeout', type=float, help='Inspection budget in simulated seconds')
+    parser.add_argument('--fast-test', action='store_true', help='Use 0.35 m/s travel and 0.7 rad/s turns; retain safety and sampling settings')
     args = parser.parse_args()
     destination = prepare(args.output.resolve(), args.simulation_limit, max_keyframes=args.max_keyframes,
-                          exploration_timeout=args.exploration_timeout, inspection_timeout=args.inspection_timeout)
+                          exploration_timeout=args.exploration_timeout, inspection_timeout=args.inspection_timeout,
+                          fast_test=args.fast_test)
     print('Full factory project:', destination, flush=True)
     finished = launch(destination, args.webots, args.port, args.wall_timeout)
     print('Launcher finished:', finished, '(not an acceptance verdict)', flush=True)

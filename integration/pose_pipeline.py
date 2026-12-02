@@ -29,6 +29,10 @@ class PosePipeline:
         safety=metadata.get('safety_lidar')
         safety_model=LidarModel.from_metadata({**metadata,'lidar':safety}) if safety else None
         self.config = config
+        self.condition_body_prior = config.get('condition_body_prior', False)
+        if not isinstance(self.condition_body_prior, bool):
+            raise ValueError('condition_body_prior must be boolean')
+        self.body_support = None
         self.slam = Slam(self.model, max_keyframes=config.get('max_keyframes', 600),
                          safety_lidar=safety_model,
                          **config.get('slam', {}))
@@ -88,8 +92,18 @@ class PosePipeline:
                 # pending motion in the sensor extrinsic during this update,
                 # then propagate it once in the reported robot pose below.
                 sensor_pose=compose(motion,self.model.sensor_pose)
-                correction = self.filter.correct(ranges,self.model.angles,self.model.min_range,
-                                    self.model.max_range,sensor_pose)
+                if self.condition_body_prior:
+                    from integration.pose_support import condition_configuration
+                    self.body_support = condition_configuration(
+                        self.filter, self.navigation_map, motion)
+                if self.condition_body_prior and self.body_support['status'] != 'conditioned':
+                    # A tiny feasible remote mode must not be promoted into
+                    # confidence. Preserve the belief and report no correction.
+                    correction = {'status': 'configuration_support_conflict', 'used_beams': 0}
+                    getattr(self.filter, 'local', self.filter).last_update = correction
+                else:
+                    correction = self.filter.correct(ranges,self.model.angles,self.model.min_range,
+                                        self.model.max_range,sensor_pose)
                 self.localisation_health.observe(correction)
                 self.last_scan_time = now
                 self.filter_estimate = self.filter.estimate()
@@ -146,6 +160,8 @@ class PosePipeline:
             result['entropy_nats']=self.filter_estimate.get('entropy_nats')
             result['localisation_uncertainty']=self.filter_estimate.get('uncertainty')
         result['correction_guard'] = {'status':self.correction_status, 'held_steps':self.correction_holds}
+        if self.body_support is not None:
+            result['body_support'] = dict(self.body_support)
         return result
 
     def snapshot(self, destination, source=None):

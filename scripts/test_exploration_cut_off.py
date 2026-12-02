@@ -1,6 +1,7 @@
 """Exploration must not give up while a cut-off goal still has a known-free way out."""
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +32,75 @@ def explorer_in_left_room(grid, pose=(2., 2., 0.)):
 
 
 class CutOffGoalTests(unittest.TestCase):
+    def test_explicit_cache_budget_is_bounded_and_validated(self):
+        explorer=FrontierExplorer(cache_map_rays=True,map_cache_bytes=1024)
+        self.assertEqual(explorer.map_cache.max_bytes,1024)
+        for value in (-1,True,1.5):
+            with self.subTest(value=value),self.assertRaises(ValueError):
+                FrontierExplorer(map_cache_bytes=value)
+
+    def test_body_safe_start_in_long_narrow_corridor_reaches_the_body_planner(self):
+        data = np.ones((20, 50))
+        data[1:19, 1:12] = 0
+        data[1:19, 35:49] = 0
+        data[10:13, 12:35] = 0
+        data[9:12, 43:45] = -1
+        pose = (4.5, 2.3, 0.)
+        grid = GridMap(data, .2)
+        with self.assertRaises(ValueError):
+            InspectionMission(grid, pose, allow_start_margin=True)
+        explorer = FrontierExplorer()
+        explorer.state = 'exploring'
+        with patch('integration.exploration.build_map', return_value={
+                'data': data, 'origin_xy_m': [0., 0.]}):
+            explorer.update(None, pose, [], [], 0., odometry=pose)
+        self.assertEqual(explorer.state, 'exploring')
+        self.assertIsNotNone(explorer.target)
+        self.assertTrue(explorer.body_route_attempts)
+        self.assertFalse(explorer.navigator.escape_path(explorer.navigator.cell(pose[:2]), set()))
+
+    def test_body_start_permission_never_admits_unknown_or_occupied_footprints(self):
+        for blocked in (-1., 1.):
+            data = np.zeros((20, 50))
+            data[9:14, 20:25] = blocked
+            with self.subTest(blocked=blocked), self.assertRaises(ValueError):
+                InspectionMission(GridMap(data,.2,require_occupied=False), (4.5,2.3,0.),
+                                  allow_start_margin=True, allow_body_start=True)
+
+    def test_failed_raw_connected_viewpoints_do_not_become_false_completion(self):
+        grid = two_rooms(3)
+        grid.data[9:12, 31:33] = -1
+        explorer, pose = explorer_in_left_room(grid)
+        blocked = [explorer.navigator.xy(cell).tolist()
+                   for _, cell in explorer.frontiers(pose, raw_connected=True)]
+        self.assertTrue(blocked)
+        explorer.failed = blocked
+        explorer.update(None, pose, [], [], 1., odometry=pose)
+        self.assertEqual((explorer.state, explorer.reason), ('incomplete', 'unresolved_frontiers'))
+
+    def test_unseen_component_is_found_without_a_previous_cut_off_goal(self):
+        grid = two_rooms(3)
+        grid.data[9:12, 31:33] = -1
+        explorer, pose = explorer_in_left_room(grid)
+        self.assertFalse(explorer.frontiers(pose))
+        self.assertTrue(explorer.frontiers(pose, raw_connected=True))
+        before = grid.data.copy()
+        explorer.update(None, pose, [], [], 1., odometry=pose)
+        self.assertEqual(explorer.state, 'exploring')
+        self.assertIsNotNone(explorer.target)
+        self.assertGreater(explorer.target[0], 4.)
+        self.assertEqual(len(explorer.body_route_attempts), 1)
+        np.testing.assert_array_equal(grid.data, before)
+
+    def test_unseen_component_behind_a_solid_wall_is_not_a_recovery_goal(self):
+        grid = two_rooms(0)
+        grid.data[9:12, 31:33] = -1
+        explorer, pose = explorer_in_left_room(grid)
+        self.assertFalse(explorer.frontiers(pose, raw_connected=True))
+        explorer.update(None, pose, [], [], 1., odometry=pose)
+        self.assertEqual(explorer.state, 'complete')
+        self.assertEqual(explorer.body_route_attempts, [])
+
     def test_gap_is_too_narrow_for_the_inflated_planner_but_known_free(self):
         explorer, pose = explorer_in_left_room(two_rooms(3))
         nav = explorer.navigator

@@ -267,13 +267,16 @@ class RoomLocator:
     as the marker map. None means not inside any marked room.
     """
 
-    def __init__(self, max_span=3.0, band=0.3, max_facing_err=60.0):
+    def __init__(self, max_span=3.0, band=0.3, max_facing_err=60.0, exit_band=None):
         self.max_span = max_span   # widest marker pair counted as one door, m
         # mapped facings can be off by tens of degrees with a noisy camera, so
         # the doorway direction comes from the positions and facing only has
         # to agree roughly with it
         self.max_facing_err = max_facing_err
         self.band = band           # how far past the door line counts as through it, m
+        self.exit_band = band if exit_band is None else exit_band
+        if not math.isfinite(self.exit_band) or not 0 <= self.exit_band <= band:
+            raise ValueError('exit_band must be finite and between zero and band')
         self._sides = {}           # (id, id) -> [side, crossed since then]
         self._last = None
         self.current = None
@@ -336,7 +339,11 @@ class RoomLocator:
                     t = (px - cx) * ux + (py - cy) * uy
                     if abs(t) <= span / 2:
                         state[1] = True
-            if abs(s) <= self.band:
+            # Entry needs the full hysteresis band. Once a room is occupied,
+            # clear its label promptly after a witnessed outward crossing;
+            # retaining it for the entry band mislabels corridor readings.
+            threshold = self.exit_band if self.current == room and s > 0 else self.band
+            if abs(s) <= threshold:
                 continue
             side = 1 if s > 0 else -1
             if side != state[0] and state[0] != 0 and state[1]:

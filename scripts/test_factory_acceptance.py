@@ -240,10 +240,19 @@ class FactoryAuditTests(unittest.TestCase):
             with path.open('a', encoding='utf-8') as handle: handle.write('\n')
             self.assertTrue(fault())
             self.assertEqual(json.loads((destination / 'observer_failure.json').read_text())['action'], 'freeze')
+            # The observer polls again during its shutdown grace. EOF must not
+            # turn a terminal failure into an indefinitely idle simulation.
+            self.assertTrue(fault())
+            self.assertTrue(fault())
             with path.open('a',encoding='utf-8') as handle:
                 handle.write(json.dumps({'type':'inspection_refused','reason':'Entrance is not reachable'})+'\n')
             self.assertTrue(fault())
             self.assertEqual(json.loads((destination/'observer_failure.json').read_text())['type'],'inspection_refused')
+            with path.open('a',encoding='utf-8') as handle:
+                handle.write(json.dumps({'type':'estimation_error','error':'invalid scan'})+'\n')
+            self.assertTrue(fault())
+            self.assertEqual(json.loads((destination/'observer_failure.json').read_text())['type'],'estimation_error')
+            self.assertTrue(fault())
         finally:
             if namespace['recording'] is not None: namespace['recording'].close()
 

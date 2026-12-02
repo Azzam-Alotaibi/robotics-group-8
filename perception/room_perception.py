@@ -86,7 +86,7 @@ class RoomPerception:
         """Forget door signs, the marker map and the room, e.g. between test runs."""
         self.tracker = RoomTracker()
         self.map = MarkerMap(min_hits=self.min_hits)
-        self.locator = RoomLocator()
+        self.locator = RoomLocator(exit_band=0.05)
 
     def describe(self):
         return (f"{self.robot}: camera {self.camera.getWidth()}x{self.camera.getHeight()} px, "

@@ -22,7 +22,7 @@ def rows(path):
 def unavailable(run,output,reason):
     termination={name:json.loads((run/name).read_text()) for name in
                  ('observer_result.json','launcher_outcome.json') if (run/name).exists()}
-    result={'scope':'Single attempted factory run','state':'no_result','reason':reason,
+    result={'scope':'Single attempted Webots run; scene defined by the pinned inputs','state':'no_result','reason':reason,
             'true_return_error_m':None,'physical_return_success':None,
             'termination':termination,'collisions':None,'mapping_position_rmse_m':None,
             'inspection_position_rmse_m':None,'true_distance_travelled_m':None,
@@ -85,8 +85,11 @@ def report(run,output):
     exploration=[json.loads(p.read_text()) for p in logs.glob(f'exploration_{run_id}.json')]
     true_xy=np.array([[r['true_pose']['x_m'],r['true_pose']['y_m']] for r in truth])
     state = 'not_finished'
-    if missions and missions[-1]['state'] in ('complete', 'incomplete', 'cancelled'):
-        state = missions[-1]['state']
+    if missions and terminal_mission(missions[-1]):
+        # A failed recovery is terminal even though the saved mission remains
+        # paused_localisation. A recoverable pause remains not_finished.
+        state = ('incomplete' if missions[-1]['state'] == 'paused_localisation'
+                 else missions[-1]['state'])
     elif exploration and exploration[-1]['state'] == 'incomplete':
         state = 'incomplete'
     fingerprint={p.relative_to(run).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
@@ -98,7 +101,7 @@ def report(run,output):
     termination={}
     for filename in ('observer_result.json','launcher_outcome.json'):
         if (run/filename).exists():termination[filename]=json.loads((run/filename).read_text())
-    result={'scope':'Single real Webots factory run, not compact-layout evidence',
+    result={'scope':'Single observed Webots run; coverage is limited to the pinned scene and recorded trajectory',
             'state':state,'termination':termination,'last_simulation_time_s':samples[-1]['simulation_time_s'],
             'exploration':exploration,'inspection_outcomes':missions,
             'true_return_error_m':missions[-1]['true_return_error_m'] if missions else None,

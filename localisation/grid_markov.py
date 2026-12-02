@@ -146,7 +146,7 @@ class GridMarkov:
                  max_beams=24, translation_noise=0.10, rotation_noise=0.10,
                  robot_radius_m=0.0, max_states=2_000_000, beam_skip=False,
                  surface_depth_m=0.0, evidence_weight=1.0, local_mean_m=0.0,
-                 replace_still_scans=False):
+                 replace_still_scans=False, beam_support_rescue=False):
         if not isinstance(heading_bins, int) or heading_bins < 4:
             raise ValueError("heading_bins must be an integer >= 4")
         if not isinstance(max_beams, int) or max_beams < 1:
@@ -163,6 +163,9 @@ class GridMarkov:
         self.max_beams = max_beams
         if not isinstance(beam_skip,bool):raise ValueError('beam_skip must be boolean')
         self.beam_skip=beam_skip
+        if not isinstance(beam_support_rescue,bool):
+            raise ValueError('beam_support_rescue must be boolean')
+        self.beam_support_rescue=beam_support_rescue
         if not isinstance(replace_still_scans, bool):
             raise ValueError('replace_still_scans must be boolean')
         # A robot that has not moved is looking at the same walls again. Each
@@ -279,7 +282,31 @@ class GridMarkov:
         reliable=self.beam_skip and float(self.belief[local].sum())>=.8
         used=skipped=0
         sx, sy, sa = sensor_pose
+        if reliable and self.beam_support_rescue:
+            # Uniform subsampling can miss a small visible piece of mapped
+            # wall. Screen remaining observed hits at the prior peak, then
+            # subject extra candidates to the SAME belief-agreement gate below.
+            # No new pose mass, weaker threshold, or synthetic hit is added.
+            heading=self.headings[kk]
+            bx=sx+ranges[valid]*np.cos(angles[valid]+sa)
+            by=sy+ranges[valid]*np.sin(angles[valid]+sa)
+            ex=self.x[0,xx,0]+bx*math.cos(heading)-by*math.sin(heading)
+            ey=self.y[yy,0,0]+bx*math.sin(heading)+by*math.cos(heading)
+            ix=np.floor((ex-self.map.origin[0])/self.map.resolution).astype(int)
+            iy=np.floor((ey-self.map.origin[1])/self.map.resolution).astype(int)
+            inside=(ix>=0)&(ix<self.map.width)&(iy>=0)&(iy<self.map.height)
+            ix=np.clip(ix,0,self.map.width-1);iy=np.clip(iy,0,self.map.height-1)
+            known=self.map.data[iy,ix]>=0
+            if self.near_surface is not None:known |= self.near_surface[iy,ix]
+            supported=inside&known&(self.map.distance[iy,ix]<=max(.3,1.5*self.sensor_sigma))
+            selected=np.isin(valid,indices)
+            if np.count_nonzero(supported&selected)<min(6,len(indices)):
+                extra=valid[supported&~selected]
+                if len(extra):
+                    extra=extra[np.linspace(0,len(extra)-1,min(self.max_beams,len(extra)),dtype=int)]
+                    indices=np.r_[indices,extra]
         for i in indices:
+            if used>=self.max_beams:break
             bx = sx + ranges[i] * math.cos(angles[i] + sa)
             by = sy + ranges[i] * math.sin(angles[i] + sa)
             ex = self.x + bx * self.cos - by * self.sin

@@ -131,8 +131,11 @@ class LauncherTests(unittest.TestCase):
             root=Path(temporary);(root/'observer_result.json').write_text('{}')
             for code in (0,1):
                 process=Mock(pid=32123);process.wait.return_value=code
-                with patch.object(runner.subprocess,'Popen',return_value=process):
+                with patch.object(runner.subprocess,'Popen',return_value=process) as start:
                     self.assertEqual(runner.launch(root,Path('webots'),1400,2.),code==0)
+                command = start.call_args.args[0]
+                self.assertIn('--no-rendering', command)
+                self.assertIn('--mode=fast', command)
                 self.assertEqual(runner.launcher_outcome(root)['returncode'],code)
 
     def test_timeout_is_not_success_even_with_an_observer_file(self):

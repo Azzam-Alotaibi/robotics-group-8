@@ -1,11 +1,11 @@
 """Reachable frontier exploration using only the current learned occupancy map."""
 import math
 import numpy as np
-from scipy.ndimage import maximum_filter
+from scipy.ndimage import maximum_filter, label
 from integration.footprint_search import known_command, known_footprint, map_escape_limits
 from integration.inspection import InspectionMission
 from localisation import GridMap
-from slam.mapping import build_map
+from slam.mapping import build_map, RasterCache
 from slam.mapping import ray_cells
 from integration.progress import MotionProgress
 from integration.robot_geometry import PIONEER_DISCS
@@ -18,7 +18,12 @@ class FrontierExplorer:
     def __init__(self, timeout_s=3600, refresh_s=4, radius_m=.32,
                  linear_speed_m_s=.12, angular_speed_rad_s=.5,
                  scan_sweep_rad=2*math.pi+.1, viewpoint_separation_m=.4,
-                 max_scan_s=30.):
+                 max_scan_s=30., cache_map_rays=False, map_cache_bytes=256*1024*1024):
+        if not isinstance(cache_map_rays, bool):
+            raise ValueError('Map ray cache flag must be boolean')
+        if type(map_cache_bytes) is not int or map_cache_bytes < 0:
+            raise ValueError('Map cache byte budget must be a nonnegative integer')
+        self.map_cache = RasterCache(map_cache_bytes) if cache_map_rays else None
         if not 0 < linear_speed_m_s <= .4 or not 0 < angular_speed_rad_s <= .8:
             raise ValueError('Exploration speed exceeds supported limits')
         self.linear_speed = linear_speed_m_s
@@ -72,11 +77,11 @@ class FrontierExplorer:
         self.state, self.reason = 'cancelled', 'manual_override'
 
     def _refresh(self, slam, pose, now, resolution):
-        value = build_map(slam, resolution)
+        value = build_map(slam, resolution, cache=self.map_cache)
         grid = GridMap(value['data'], resolution, value['origin_xy_m'],require_occupied=False)
         # Use the same inflated map and no-corner-cut planner as inspection.
         nav = InspectionMission(grid, pose, spacing_m=2, radius_m=self.radius,
-                                allow_start_margin=True, linear_speed_m_s=self.linear_speed,
+                                allow_start_margin=True, allow_body_start=True, linear_speed_m_s=self.linear_speed,
                                 angular_speed_rad_s=self.angular_speed)
         if self.navigator is not None:
             # A map refresh must not cancel a committed odometry-tracked turn.
@@ -84,14 +89,21 @@ class FrontierExplorer:
         self.navigator = nav
         self.last_refresh = now
 
-    def frontiers(self, pose):
+    def frontiers(self, pose, *, raw_connected=False):
         nav = self.navigator
         start = nav.cell(pose[:2])
         escape = nav.escape_path(start, set())
-        if not escape:
+        if not escape and not (raw_connected and known_footprint(nav.grid, pose[:2], pose[2])):
             return []
-        anchor = escape[-1]
+        anchor = escape[-1] if escape else start
         reachable = nav.reachable if anchor in nav.reachable else nav.reachable_from(anchor)
+        if raw_connected:
+            # This identifies goals only. Actual movement still needs the
+            # full-body passage planner and live braking guard to approve it.
+            regions, _ = label(nav.grid.free)
+            x, y = start
+            ys, xs = np.nonzero(regions == regions[y, x])
+            reachable = set(zip(xs.tolist(), ys.tolist()))
         frontier = self.frontier_cells()
         # Goals stay in inflated known-free space, within sensor sight of
         # unknown space. Never drive onto an unknown frontier cell itself.
@@ -164,7 +176,9 @@ class FrontierExplorer:
         finished map had no frontier left anywhere."""
         failed, self.failed = self.failed, []
         try:
-            goals = [self.navigator.xy(cell) for _, cell in self.frontiers(pose)]
+            # Failed viewpoints across a narrow known-free passage still
+            # count as unfinished work, even outside the inflated component.
+            goals = [self.navigator.xy(cell) for _, cell in self.frontiers(pose, raw_connected=True)]
         finally:
             self.failed = failed
         return [point for point in failed if any(math.dist(point, goal) < .65 for goal in goals)]
@@ -276,6 +290,17 @@ class FrontierExplorer:
         if self.target is None:
             choices = self.frontiers(pose)
             self.staging_handoff = False
+            if not choices and not self.disconnected_goals:
+                # A cleared current component does not finish exploration if
+                # a known-free narrow passage leads to unobserved space.
+                # Try the nearest such viewpoint once using the existing body
+                # planner, without removing inflation or changing map cells.
+                for _, cell in self.frontiers(pose, raw_connected=True):
+                    point = nav.xy(cell).tolist()
+                    if any(math.dist(point, tried) < .65 for tried in self.body_route_attempts):
+                        continue
+                    self.disconnected_goals.append(point)
+                    break
             # A failed goal that has since been seen from elsewhere does not
             # hold mapping open, so it should not skip the staging either.
             if (prepare_handoff and not choices and not self.disconnected_goals
@@ -429,4 +454,8 @@ class FrontierExplorer:
                 'partial_scans':self.partial_scans,
                 'handoff_staging_position_m':self.handoff_position,
                 'footprint_passage_steps':self.footprint_passage_steps,
+                'map_ray_cache':None if self.map_cache is None else {
+                    'hits':self.map_cache.hits,'misses':self.map_cache.misses,
+                    'coordinate_bytes':self.map_cache.bytes,
+                    'coordinate_byte_budget':self.map_cache.max_bytes},
                 'scope':'reachable observed component; closed or unreachable rooms are not certified explored'}

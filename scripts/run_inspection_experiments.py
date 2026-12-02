@@ -189,7 +189,8 @@ except BaseException:
     if five_rooms:
         settings['max_keyframes'] = 5000
     if map_resolution is not None:settings['map_resolution_m']=map_resolution
-    settings['exploration']={'timeout_s':limit-10,'refresh_s':4,'radius_m':exploration_radius,
+    settings['exploration']={**settings.get('exploration', {}),
+                             'timeout_s':limit-10,'refresh_s':4,'radius_m':exploration_radius,
                              'linear_speed_m_s':speed}
     settings['inspection']['timeout_s']=limit-10
     settings['inspection']['linear_speed_m_s']=speed
@@ -212,7 +213,7 @@ def launch(project_dir, webots, port, timeout):
     if not math.isfinite(timeout) or timeout<=0:
         raise ValueError('Wall timeout must be finite and positive')
     started=time.monotonic()
-    command=[str(webots),'--batch','--minimize','--mode=fast','--stdout','--stderr',
+    command=[str(webots),'--batch','--minimize','--mode=fast','--no-rendering','--stdout','--stderr',
              f'--port={port}',str(project_dir/'worlds/experiment.wbt')]
     outcome={'status':'starting','command':command,'wall_timeout_s':timeout}
     def save():

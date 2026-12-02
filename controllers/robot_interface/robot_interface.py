@@ -249,6 +249,15 @@ def save_mission(now):
         print(f'INSPECTION {mission.state}: {path}', flush=True)
 
 
+def save_exploration(now):
+    if explorer.navigator is not None:
+        explorer.navigator.grid.save(log_dir/f'mapping_view_{run_id}.json')
+    record = explorer.summary(now)
+    (log_dir/f'exploration_{run_id}.json').write_text(
+        json.dumps(record, indent=2), encoding='utf-8')
+    write_json(log_file, {'type':'exploration_finished', 'simulation_time_s':now, **record})
+
+
 def save_slam():
     global slam_save_count
     if slam is not None and pose_pipeline.mode == 'mapping' and any(frame.mapped for frame in slam.keyframes):
@@ -261,7 +270,7 @@ print(f"Log file: {log_path}", flush=True)
 print("Click the 3D view to enable keyboard control.", flush=True)
 print("W/S: forward/backward | A/D: turn | SPACE: stop", flush=True)
 print("Release all movement keys to stop.", flush=True)
-print("After H handoff: N starts uniform inspection; B starts adaptive inspection. Movement keys or Space cancel.", flush=True)
+print("After H handoff: N starts uniform inspection; B starts adaptive; R starts route order. Movement keys or Space cancel.", flush=True)
 print('E: autonomous frontier exploration. --auto also freezes and inspects on successful exploration.', flush=True)
 print(f"Odometry noise level: {odometry_noise.level}", flush=True)
 print(f"LiDAR noise level: {lidar_noise.level}", flush=True)
@@ -355,8 +364,9 @@ try:
                     if mission is not None and mission.state in ('inspecting','returning'):
                         mission.state,mission.reason = 'incomplete','estimation_error'
                         save_mission(now)
-                    if explorer is not None:
+                    if explorer is not None and explorer.state in ('exploring', 'scanning'):
                         explorer.state,explorer.reason = 'incomplete','estimation_error'
+                        save_exploration(now)
 
             # Call every simulation step; the module gates camera frames itself.
             # Mapping poses can change at loop closure, so do not accumulate a
@@ -384,7 +394,7 @@ try:
             v = LINEAR_SPEED * forward
             omega = ANGULAR_SPEED * turn
 
-            mission_keys = pressed & {ord('N'), ord('B')}
+            mission_keys = pressed & {ord('N'), ord('B'), ord('R')}
             if auto_inspection_pending and pressed & {ord('W'),ord('S'),ord('A'),ord('D'),ord(' '),ord('M'),ord('H')}:
                 auto_inspection_pending,auto_startup=False,None
             if auto_inspection_pending:
@@ -421,12 +431,7 @@ try:
                                          settings.get('map_resolution_m',.2),scan_yaw=theta,
                                          odometry=(x,y,theta),allow_reverse=reverse_permitted,prepare_handoff=args.auto)
                 if explorer.state in ('complete','incomplete'):
-                    if explorer.navigator is not None:
-                        explorer.navigator.grid.save(log_dir/f'mapping_view_{run_id}.json')
-                    (log_dir/f'exploration_{run_id}.json').write_text(
-                        json.dumps(explorer.summary(now),indent=2),encoding='utf-8')
-                    write_json(log_file, {'type':'exploration_finished', 'simulation_time_s':now,
-                                         **explorer.summary(now)})
+                    save_exploration(now)
                     if args.auto and explorer.state == 'complete':
                         pending_action = ('freeze',now)
             if mission_keys - mission_key_down and (mission is None or mission.state in ('complete','cancelled','incomplete','paused_localisation')):
@@ -492,6 +497,11 @@ try:
                                          'phase':mission.state, 'recovery':recovery_status})
                 if len(mission.samples) > samples_before:
                     mission.samples[-1]['room'] = perception.room if perception is not None else None
+                    # Preserve each confirmed stop immediately, including its
+                    # actual readings, rather than waiting for the final file.
+                    write_json(log_file, {'type':'inspection_sample', 'simulation_time_s':now,
+                                         'sample':dict(mission.samples[-1]),
+                                         'completed':len(mission.samples), 'remaining':len(mission.remaining)})
                 if mission.state in ('complete','incomplete'):
                     save_mission(now)
 
