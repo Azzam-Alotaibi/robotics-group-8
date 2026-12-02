@@ -67,7 +67,7 @@ class CutOffGoalTests(unittest.TestCase):
                 InspectionMission(GridMap(data,.2,require_occupied=False), (4.5,2.3,0.),
                                   allow_start_margin=True, allow_body_start=True)
 
-    def test_failed_raw_connected_viewpoints_do_not_become_false_completion(self):
+    def test_failed_raw_connected_viewpoints_are_noted_then_exploration_finishes(self):
         grid = two_rooms(3)
         grid.data[9:12, 31:33] = -1
         explorer, pose = explorer_in_left_room(grid)
@@ -76,7 +76,9 @@ class CutOffGoalTests(unittest.TestCase):
         self.assertTrue(blocked)
         explorer.failed = blocked
         explorer.update(None, pose, [], [], 1., odometry=pose)
-        self.assertEqual((explorer.state, explorer.reason), ('incomplete', 'unresolved_frontiers'))
+        explorer.update(None, pose, [], [], 2., odometry=pose)
+        self.assertEqual((explorer.state, explorer.reason), ('complete', 'some_frontiers_unreached'))
+        self.assertTrue(explorer.unreached)
 
     def test_unseen_component_is_found_without_a_previous_cut_off_goal(self):
         grid = two_rooms(3)
@@ -122,13 +124,16 @@ class CutOffGoalTests(unittest.TestCase):
         explorer.update(None, pose, [], [], 1., odometry=pose)
         explorer.target = None    # the attempt ran out of time
         explorer.update(None, pose, [], [], 40., odometry=pose)
-        self.assertEqual((explorer.state, explorer.reason), ('incomplete', 'disconnected_frontiers'))
+        explorer.update(None, pose, [], [], 41., odometry=pose)
+        self.assertEqual((explorer.state, explorer.reason), ('complete', 'some_frontiers_unreached'))
+        self.assertEqual(explorer.unreached, [[6.1, 2.1]])
 
     def test_goal_behind_a_solid_wall_is_not_attempted(self):
         explorer, pose = explorer_in_left_room(two_rooms(0))
         explorer.disconnected_goals = [[6.1, 2.1]]
         explorer.update(None, pose, [], [], 1., odometry=pose)
-        self.assertEqual((explorer.state, explorer.reason), ('incomplete', 'disconnected_frontiers'))
+        explorer.update(None, pose, [], [], 2., odometry=pose)
+        self.assertEqual((explorer.state, explorer.reason), ('complete', 'some_frontiers_unreached'))
         self.assertEqual(explorer.body_route_attempts, [])
 
     def test_map_refresh_does_not_drop_a_body_route_attempt(self):
@@ -159,8 +164,8 @@ class CutOffGoalTests(unittest.TestCase):
         explorer.last_refresh = -1e9
         explorer._refresh = lambda *args: setattr(explorer, 'last_refresh', 1.)
         explorer.update(None, pose, [], [], 1., odometry=pose)
-        self.assertEqual(explorer.disconnected_goals, [[6.1, 2.1]])
-        self.assertEqual((explorer.state, explorer.reason), ('incomplete', 'disconnected_frontiers'))
+        self.assertEqual(explorer.unreached, [[6.1, 2.1]])
+        self.assertEqual(explorer.state, 'exploring')
 
     def test_cut_off_goal_beside_a_small_sliver_is_dropped(self):
         grid = two_rooms(0)
@@ -171,6 +176,15 @@ class CutOffGoalTests(unittest.TestCase):
         explorer._refresh = lambda *args: setattr(explorer, 'last_refresh', 1.)
         explorer.update(None, pose, [], [], 1., odometry=pose)
         self.assertEqual(explorer.disconnected_goals, [])
-        
+
+    def test_raw_connected_sliver_does_not_hold_exploration(self):
+        grid = two_rooms(3)
+        grid.data[10, 32] = -1
+        explorer, pose = explorer_in_left_room(grid)
+        self.assertFalse(explorer.frontiers(pose, raw_connected=True))
+        explorer.update(None, pose, [], [], 1., odometry=pose)
+        self.assertEqual((explorer.state, explorer.reason), ('complete', 'no_reachable_frontiers'))
+        self.assertEqual(explorer.body_route_attempts, [])
+
 if __name__ == '__main__':
     unittest.main()

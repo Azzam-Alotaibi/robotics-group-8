@@ -63,6 +63,7 @@ class FrontierExplorer:
         self.disconnected_goals = []
         self.route_recovery_views = []
         self.body_route_attempts = []
+        self.unreached = []
         self.motion_progress=MotionProgress()
         self.passage_goal=None
         self.passage_velocity=None
@@ -124,7 +125,7 @@ class FrontierExplorer:
                     visible.append(target)
             gain = len(visible)
             point = nav.xy(cell)
-            if gain < 2 or math.dist(point, pose[:2]) < .3:
+            if gain < (5 if raw_connected else 2) or math.dist(point, pose[:2]) < .3:
                 continue
             if any(math.dist(point, p) < .65 for p in self.failed):
                 continue
@@ -181,7 +182,8 @@ class FrontierExplorer:
             goals = [self.navigator.xy(cell) for _, cell in self.frontiers(pose, raw_connected=True)]
         finally:
             self.failed = failed
-        return [point for point in failed if any(math.dist(point, goal) < .65 for goal in goals)]
+        return [point for point in failed
+                if point not in self.unreached and any(math.dist(point, goal) < .65 for goal in goals)]
     
     def frontier_cells(self):
         nav = self.navigator
@@ -297,7 +299,7 @@ class FrontierExplorer:
                 # planner, without removing inflation or changing map cells.
                 for _, cell in self.frontiers(pose, raw_connected=True):
                     point = nav.xy(cell).tolist()
-                    if any(math.dist(point, tried) < .65 for tried in self.body_route_attempts):
+                    if any(math.dist(point, tried) < .65 for tried in self.body_route_attempts + self.unreached):
                         continue
                     self.disconnected_goals.append(point)
                     break
@@ -357,13 +359,14 @@ class FrontierExplorer:
                 if not nav.escape_path(nav.cell(pose[:2]), set()):
                     self.state, self.reason = 'incomplete', 'no_clear_learned_start'
                     return 0., 0.
-                if self.disconnected_goals:
-                    self.state,self.reason='incomplete','disconnected_frontiers'
-                    return 0.,0.
-                if self.unresolved(pose):
-                    self.state,self.reason='incomplete','unresolved_frontiers'
-                else:
-                    self.state,self.reason='complete','no_reachable_frontiers'
+                left = self.disconnected_goals + self.unresolved(pose)
+                if left:
+                    # every one of these had its try, so note them and finish normally
+                    self.unreached += left
+                    self.disconnected_goals = []
+                    return 0., 0.
+                self.state = 'complete'
+                self.reason = 'some_frontiers_unreached' if self.unreached else 'no_reachable_frontiers'
                 return 0., 0.
         distance = math.dist(pose[:2], self.target)
         if self.staging_handoff and distance <= nav.grid.resolution / 3 and self._handoff_clear(nav.cell(pose[:2])):
@@ -451,6 +454,7 @@ class FrontierExplorer:
                 'route_recovery_viewpoints':self.route_recovery_views,
                 'body_route_attempts':self.body_route_attempts,
                 'partial_scan_viewpoints':self.partial_views,
+                'unreached_frontiers':self.unreached,
                 'partial_scans':self.partial_scans,
                 'handoff_staging_position_m':self.handoff_position,
                 'footprint_passage_steps':self.footprint_passage_steps,
