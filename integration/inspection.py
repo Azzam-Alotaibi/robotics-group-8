@@ -22,6 +22,10 @@ class InspectionMission:
     # A logged left-right swing of about 0.5 rad either way reads about 1.0,
     # while small corrections of up to 0.3 rad stay below this.
     turn_stall_extent = .6
+    # The guard can also veto a turn before it sweeps much heading: the robot
+    # then swaps between the vetoed grid turn and a small clearance turn while
+    # the heading hardly changes. A few vetoes with no translation is a stall.
+    veto_stall_count = 3
 
     def __init__(self, grid, start_pose, strategy='uniform', spacing_m=.8,
                  radius_m=.32, threshold_c=25.0, repeats=3,
@@ -77,6 +81,7 @@ class InspectionMission:
         self.passage=FootprintPassage()
         self.passage_goal=None
         self.guard_blocked=False
+        self.guard_veto_times=[]
         self.passage_progress_anchor=None
         self.motion_progress=MotionProgress()
         self.translation_progress_time=None
@@ -814,8 +819,7 @@ class InspectionMission:
         if self.state in ('complete','incomplete','cancelled'):
             return 0.0,0.0
         self.observe_navigation_motion(odometry if odometry is not None else pose,now)
-        turn_stalled=(now-self.translation_progress_time>8.
-                      and self.motion_progress.turn_extent>self.turn_stall_extent)
+        turn_stalled=self.turn_stalled(now,guard_blocked)
         if now-self.started > self.timeout:
             self.state,self.reason = 'incomplete','mission_timeout'
             return 0.0,0.0
@@ -1030,6 +1034,11 @@ class InspectionMission:
                 retreat=self.holding_path(current,set(self.dynamic))
                 if retreat and (self.lateral_refuge(current,retreat[-1]) or now-self.blocked_since>3.):
                     return self.begin_holding(retreat,pose,now)
+            # Repeated guard vetoes already ran against the 30 s progress
+            # deadline before the stall was seen; waiting here must not
+            # stretch that to the longer obstacle wait.
+            if (turn_stalled and len(self.guard_veto_times)>=self.veto_stall_count
+                    and self.no_progress(now)):return 0.,0.
             if static_path:
                 # A blocked destination must not stop us far from a doorway.
                 # Follow only the contiguous live-clear prefix, retaining the
@@ -1148,6 +1157,20 @@ class InspectionMission:
         self.passage_goal=None
         self.passage_progress_anchor=None
         if retry:self.last_passage_plan=-math.inf
+
+    def turn_stalled(self,now,guard_blocked):
+        """True once the robot has turned in place for 8 s without moving off.
+
+        Either it has swung through a wide arc, or the guard keeps vetoing its
+        turns. Only vetoes since the last translation count."""
+        since=self.translation_progress_time
+        self.guard_veto_times=[t for t in self.guard_veto_times if t>=since]
+        if guard_blocked:
+            self.guard_veto_times.append(now)
+        if now-since<=8.:
+            return False
+        return (self.motion_progress.turn_extent>self.turn_stall_extent
+                or len(self.guard_veto_times)>=self.veto_stall_count)
 
     def record_passage_progress(self,pose,odometry,now):
         observed=tuple(odometry if odometry is not None else pose)
