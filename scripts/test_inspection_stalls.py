@@ -136,8 +136,34 @@ class DeferralLimitTests(unittest.TestCase):
             m.update(POSE, [math.hypot(dx, dy)], [math.atan2(dy, dx)], 20.0, 1.0 + 2.0 * step)
         self.assertEqual(m.deferral_counts[a], 3)
         self.assertEqual(m.deferral_counts[b], 3)
-        self.assertEqual(m.abandoned, [a, b])
+        # Both wait at the back of the queue; neither is dropped yet.
+        self.assertEqual(m.parked, [a, b])
+        self.assertEqual(m.abandoned, [])
+        self.assertIn(a, m.remaining)
+        self.assertIn(b, m.remaining)
         self.assertNotIn(m.target, (a, b))
+
+    def test_parked_points_wait_until_the_rest_are_done(self):
+        m = mission()
+        a, b = m.remaining[0], m.remaining[1]
+        m.parked = [a]
+        m.remaining = [a, b]
+        self.assertEqual(m.choose_target(POSE), b)
+        m.remaining = [a]
+        self.assertEqual(m.choose_target(POSE), a)
+
+    def test_point_is_given_up_only_after_a_second_round(self):
+        m = mission()
+        a = m.remaining[0]
+        for _ in range(m.max_point_deferrals):
+            m.count_deferral(a)
+        self.assertEqual(m.parked, [a])
+        self.assertIn(a, m.remaining)
+        for _ in range(m.max_point_deferrals):
+            m.count_deferral(a)
+        self.assertEqual(m.abandoned, [a])
+        self.assertNotIn(a, m.remaining)
+        self.assertEqual(m.parked, [])
 
 
 if __name__ == '__main__':

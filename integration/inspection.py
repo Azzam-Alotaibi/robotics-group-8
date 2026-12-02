@@ -55,6 +55,10 @@ class InspectionMission:
         self.blocked_candidates={}
         self.deferral_counts={}
         self.max_point_deferrals=3
+        # Points deferred max_point_deferrals times wait at the back of the
+        # queue instead of being dropped; only a second round of deferrals
+        # at the end gives them up.
+        self.parked=[]
         if not isinstance(max_dynamic_backoffs,int) or max_dynamic_backoffs<0:
             raise ValueError('Dynamic backoff budget must be a nonnegative integer')
         self.max_backoffs=max_dynamic_backoffs
@@ -514,6 +518,7 @@ class InspectionMission:
 
     def choose_target(self, pose, candidates=None):
         candidates=self.remaining if candidates is None else candidates
+        candidates=self.queue_order(candidates)
         if self.strategy == 'route':
             return self.nearest_by_route(pose, candidates)
         if self.strategy == 'uniform' or not self.samples:
@@ -1095,12 +1100,27 @@ class InspectionMission:
     def give_up_point(self, cell):
         if cell in self.remaining:
             self.remaining.remove(cell)
+        if cell in self.parked:
+            self.parked.remove(cell)
         self.abandoned.append(cell)
 
+    def queue_order(self, cells):
+        """Leave parked points until nothing else is left to try."""
+        fresh=[c for c in cells if c not in self.parked]
+        return fresh or list(cells)
+
     def count_deferral(self, cell):
+        """Park a point after a few deferrals and only give it up after a
+        few more once it is all that is left.
+
+        Every grid point is needed for acceptance, so a point that is blocked
+        for now goes to the back of the queue rather than being dropped."""
         self.deferral_counts[cell] = self.deferral_counts.get(cell, 0) + 1
-        if self.deferral_counts[cell] >= self.max_point_deferrals:
+        count = self.deferral_counts[cell]
+        if count >= 2 * self.max_point_deferrals:
             self.give_up_point(cell)
+        elif count >= self.max_point_deferrals and cell not in self.parked:
+            self.parked.append(cell)
 
     def no_progress(self, now):
         """True once the robot has gone 30 s without getting closer.
@@ -1230,6 +1250,7 @@ class InspectionMission:
                 'refinement_cells':[list(c) for c in self.refinement_cells],
                 'refine_rounds_used':self.refine_round,
                 'abandoned_cells':[list(c) for c in self.abandoned],
+                'parked_cells':[list(c) for c in self.parked],
                 'en_route_readings':self.en_route,
                 **self.map_summary(),
                 'distance_estimated_m':self.distance,
