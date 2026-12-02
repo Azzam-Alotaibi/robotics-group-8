@@ -175,6 +175,7 @@ class GridMarkov:
         # a scan taken without motion since the last one replaces it.
         self.replace_still_scans = replace_still_scans
         self.still_prior = None
+        self.mismatch_travel = 0.
         if (not all(math.isfinite(v) for v in (surface_depth_m, evidence_weight, local_mean_m))
                 or surface_depth_m < 0 or not 0 < evidence_weight <= 1 or local_mean_m < 0):
             raise ValueError('Invalid surface depth, evidence weight or local mean radius')
@@ -227,6 +228,7 @@ class GridMarkov:
             raise ValueError("Motion must be finite")
         yaw_rad = float(wrap_angle(yaw_rad))
         travel = math.hypot(forward_m, left_m)
+        self.mismatch_travel += travel
         if travel == 0 and yaw_rad == 0:
             return
         proposed = np.zeros_like(self.belief)
@@ -329,6 +331,14 @@ class GridMarkov:
             # Unknown/out-of-map endpoints supply no matching evidence.
             likelihood = 0.9 * hit * known + 0.1 / max_range_m
             log_likelihood += np.log(likelihood)
+        if skipped <= used:
+            self.mismatch_travel = 0.
+        if reliable and skipped > used and self.mismatch_travel >= .5:
+            self.beam_skip = False
+            try:
+                return self.correct(ranges_m, angles_rad, min_range_m, max_range_m, sensor_pose)
+            finally:
+                self.beam_skip = True
         if reliable and used<min(6,len(indices)):
             self.last_update={'status':'sensor_mismatch','used_beams':0,'skipped_beams':skipped}
             return self.last_update
