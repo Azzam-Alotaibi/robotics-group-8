@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 import unittest
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import json
 import math
@@ -12,6 +13,18 @@ from integration.metrics import accessible_regions
 
 
 class TemperatureExperimentTests(unittest.TestCase):
+
+    def test_five_room_keyframe_limit(self):
+        defaults = json.loads((runner.ROOT / 'config/inspection.json').read_text())
+        with TemporaryDirectory() as directory:
+            for five_rooms, limit in [(True, 5000), (False, defaults['max_keyframes'])]:
+                with self.subTest(five_rooms=five_rooms):
+                    dest = Path(directory) / str(five_rooms)
+                    runner.project(dest, 'WorldInfo {}', {'sensor_noise_c': .1}, {},
+                                   mapping=True, limit=3600, five_rooms=five_rooms)
+                    settings = json.loads((dest / 'config/inspection.json').read_text())
+                    self.assertEqual(settings['max_keyframes'], limit)
+                    self.assertEqual(settings['slam'], defaults['slam'])
 
     def test_all_five_interiors_reachable_from_the_corridor_and_marked(self):
         marker_ids = json.loads((runner.ROOT/'perception/marker_ids.json').read_text())
