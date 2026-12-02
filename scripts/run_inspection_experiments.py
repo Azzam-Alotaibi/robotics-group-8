@@ -161,7 +161,7 @@ while r.step(ts)!=-1:
 
 
 def project(destination, world, field, noise, mapping, limit, speed=.12, spacing=.8,map_resolution=None,
-            snap=False, refine=0, en_route=False, exploration_radius=.32):
+            snap=False, refine=0, en_route=False, exploration_radius=.32, *, five_rooms=False):
     destination.mkdir(parents=True,exist_ok=False)
     for sub in ('integration','slam','localisation','perception','simulated_sensors','temperature_mapping','config'):
         shutil.copytree(ROOT/sub,destination/sub,ignore=shutil.ignore_patterns('__pycache__'))
@@ -186,6 +186,8 @@ except BaseException:
     (destination/'config/experiment_field.json').write_text(json.dumps(field))
     (destination/'config/noise.json').write_text(json.dumps(noise))
     settings=json.loads((destination/'config/inspection.json').read_text())
+    if five_rooms:
+        settings['max_keyframes'] = 5000
     if map_resolution is not None:settings['map_resolution_m']=map_resolution
     settings['exploration']={'timeout_s':limit-10,'refresh_s':4,'radius_m':exploration_radius,
                              'linear_speed_m_s':speed}
@@ -308,7 +310,7 @@ def run_pair(args, layout, seed):
         text='\n'.join(line for line in text.split('\n')
                        if not line.startswith('DEF DYNAMIC_OBSTACLE '))
     project(mapping,text,field,noise,True,args.limit,args.speed,args.spacing,args.map_resolution,
-            args.snap,args.refine,args.en_route,args.exploration_radius)
+            args.snap,args.refine,args.en_route,args.exploration_radius,five_rooms=args.five_rooms)
     mapping_ok=launch(mapping,args.webots,args.port,args.wall_timeout)
     handoff=latest(mapping/'logs','slam_*/handoff.json')
     results=[]
@@ -334,7 +336,7 @@ def run_pair(args, layout, seed):
                           'rotation '+' '.join(map(str,physical['rotation'])))
         text=text.replace('ROBOT_ARGUMENTS',f'"--rooms" "--auto" "--strategy" "{strategy}" "--load-map" "{map_directory.as_posix()}"')
         project(dest,text,field,noise,False,args.limit,args.speed,args.spacing,args.map_resolution,
-                args.snap,args.refine,args.en_route,args.exploration_radius)
+                args.snap,args.refine,args.en_route,args.exploration_radius,five_rooms=args.five_rooms)
         launch(dest,args.webots,args.port,args.wall_timeout)
         path=latest(dest/'logs','inspection_*.json')
         if path is None:
