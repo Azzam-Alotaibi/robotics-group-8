@@ -4,6 +4,7 @@ import numpy as np
 
 from .geometry import between, compose, downsample, scan_to_points, transform
 from .graph import PoseGraph
+from .loop_search import LoopSearch
 from .manhattan import HeadingPrior
 from .matching import icp
 
@@ -94,7 +95,8 @@ class Slam:
     def __init__(self, lidar, loop_closure=True, translation_step=0.08,
                  rotation_step=0.08, max_keyframes=600, allow_degenerate=False,
                  allow_odometry_mapping=False, reanchor_after_keyframes=None,
-                 observability_ratio=.01,safety_lidar=None, manhattan_heading=None):
+                 observability_ratio=.01,safety_lidar=None, manhattan_heading=None,
+                 loop_search=None):
         if (not np.isfinite([translation_step, rotation_step]).all()
                 or min(translation_step, rotation_step) <= 0
                 or not isinstance(max_keyframes, int) or max_keyframes < 2):
@@ -118,6 +120,13 @@ class Slam:
         # Off unless asked for: True for the default settings, or a dict of them.
         self.heading_prior = (None if not manhattan_heading else
                               HeadingPrior(**({} if manhattan_heading is True else manhattan_heading)))
+        # Off unless asked for. Without it a loop is only looked for within 0.8 m
+        # of the estimate, so drift beyond that can never be pulled back.
+        self.loop_search = (None if not loop_search else
+                            LoopSearch(**({} if loop_search is True else loop_search)))
+        self.last_loop_travel = 0.0
+        self.wide_loops = 0
+        self.ambiguous_loops = 0
         self.graph = PoseGraph()
         self.keyframes = []
         self.reference = None
@@ -202,31 +211,61 @@ class Slam:
 
     def _close_loop(self, index):
         current = self.keyframes[index]
+        search = self.loop_search
+        radius = 0.8 if search is None else search.radius(current.travel - self.last_loop_travel)
         candidates = []
         for old in range(max(0, index - 25)):
             reference = self.keyframes[old]
             if not reference.mapped or current.travel - reference.travel < 3.0:
                 continue
             initial = between(self.graph.poses[old], self.graph.poses[index])
-            if np.linalg.norm(initial[:2]) < 0.8 and abs(initial[2]) < 0.8:
+            if np.linalg.norm(initial[:2]) < radius and abs(initial[2]) < 0.8:
                 candidates.append((float(np.linalg.norm(initial[:2])), old, initial))
-        for _, old, initial in sorted(candidates, key=lambda item: item[0])[:4]:
+        candidates.sort(key=lambda item: item[0])
+        for _, old, initial in [c for c in candidates if c[0] < 0.8][:4]:
             self.loop_candidates += 1
             match = icp(current.points, self.keyframes[old].points, initial,
                         max_distance=0.5, min_overlap=0.8, max_rmse=0.025)
-            if not match.accepted:
-                continue
-            inverse = between(match.pose, np.zeros(3))
-            reverse = icp(self.keyframes[old].points, current.points, inverse,
-                          max_distance=0.5, min_overlap=0.8, max_rmse=0.025)
-            cycle = compose(match.pose, reverse.pose)
-            if not reverse.accepted or np.linalg.norm(cycle[:2]) > 0.04 or abs(cycle[2]) > 0.04:
-                continue
+            if match.accepted and self._loop_checks_out(old, current, match):
+                self._add_loops(index, [(old, match)])
+                return
+        if search is None or radius <= 0.8:
+            return
+        # Nothing within the usual window. Look further out, but only accept a
+        # correction that two different old scans agree on: one good-looking
+        # match can still be a similar corridor somewhere else.
+        found = []
+        for _, old, initial in candidates[:search.max_candidates]:
+            self.loop_candidates += 1
+            match = search.match(current.points, self.keyframes[old].points, initial, radius,
+                                 max_distance=0.5, min_overlap=0.8, max_rmse=0.025)
+            if match.reason == 'ambiguous':
+                self.ambiguous_loops += 1
+            if match.accepted and self._loop_checks_out(old, current, match):
+                found.append((old, match, compose(self.graph.poses[old], match.pose)))
+        for _, _, pose in found:
+            agreeing = [(o, m) for o, m, p in found
+                        if np.linalg.norm(p[:2] - pose[:2]) <= search.agreement_m]
+            if len({o for o, _ in agreeing}) >= 2:
+                self._add_loops(index, agreeing)
+                self.wide_loops += 1
+                return
+
+    def _loop_checks_out(self, old, current, match):
+        """Match back the other way; a real overlap gives the same pose both ways."""
+        inverse = between(match.pose, np.zeros(3))
+        reverse = icp(self.keyframes[old].points, current.points, inverse,
+                      max_distance=0.5, min_overlap=0.8, max_rmse=0.025)
+        cycle = compose(match.pose, reverse.pose)
+        return reverse.accepted and np.linalg.norm(cycle[:2]) <= 0.04 and abs(cycle[2]) <= 0.04
+
+    def _add_loops(self, index, matches):
+        for old, match in matches:
             sigma = max(0.01, match.rmse)
             self.graph.add_edge(old, index, match.pose, (sigma, sigma, max(0.006, sigma / 2)), 'loop')
-            self.graph.optimise()
-            self.last_loop = index
-            break
+        self.graph.optimise()
+        self.last_loop = index
+        self.last_loop_travel = self.keyframes[index].travel
 
     def finish(self):
         if not any(frame.mapped for frame in self.keyframes):

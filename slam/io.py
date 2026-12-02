@@ -76,6 +76,8 @@ def save_run(slam, directory, resolution=0.1, source=None):
         'partial_scan_matches': sum(frame.status=='matched_partial' for frame in slam.keyframes),
         'manhattan_heading': (slam.heading_prior.summary()
                               if getattr(slam, 'heading_prior', None) is not None else None),
+        'wide_loop_search': ({'wide_loops': slam.wide_loops, 'ambiguous_matches': slam.ambiguous_loops}
+                             if getattr(slam, 'loop_search', None) is not None else None),
         'lidar': {'ray_angles_rad': slam.lidar.angles.tolist(),
                   'sensor_pose_robot': slam.lidar.sensor_pose.tolist(),
                   'min_range_m': slam.lidar.min_range, 'max_range_m': slam.lidar.max_range},
