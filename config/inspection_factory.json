@@ -20,6 +20,7 @@
   "filter": {"beam_skip": true, "beam_support_rescue": true, "heading_bins": 36, "sensor_sigma_m": 0.2, "max_beams": 24,
              "robot_radius_m": 0.25, "max_states": 2000000,
              "surface_depth_m": 0.3, "evidence_weight": 0.1, "local_mean_m": 1.0,
-             "replace_still_scans": true},
+             "replace_still_scans": true,
+             "hold_weak_axis_m": 0.3, "hold_spread_cap_m": 1.0},
   "localisation_guard": {"max_position_std_m": 1.6}
 }

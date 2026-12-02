@@ -146,7 +146,8 @@ class GridMarkov:
                  max_beams=24, translation_noise=0.10, rotation_noise=0.10,
                  robot_radius_m=0.0, max_states=2_000_000, beam_skip=False,
                  surface_depth_m=0.0, evidence_weight=1.0, local_mean_m=0.0,
-                 replace_still_scans=False, beam_support_rescue=False):
+                 replace_still_scans=False, beam_support_rescue=False,
+                 hold_weak_axis_m=0.0, hold_spread_cap_m=0.0):
         if not isinstance(heading_bins, int) or heading_bins < 4:
             raise ValueError("heading_bins must be an integer >= 4")
         if not isinstance(max_beams, int) or max_beams < 1:
@@ -176,6 +177,21 @@ class GridMarkov:
         self.replace_still_scans = replace_still_scans
         self.still_prior = None
         self.mismatch_travel = 0.
+        # In a long featureless corridor a scan says nothing about how far
+        # along it the robot is, yet small fits to the walls kept sliding the
+        # belief backwards. Once the belief is this wide along one axis and a
+        # scan barely narrows it there, the scan may not move it along that
+        # axis; odometry alone carries it. Zero turns this off.
+        if not math.isfinite(hold_weak_axis_m) or hold_weak_axis_m < 0:
+            raise ValueError('hold_weak_axis_m must be finite and non-negative')
+        self.hold_weak_axis = hold_weak_axis_m
+        # Every fractional shift in predict smears the belief a little, so
+        # with nothing to narrow it the held spread keeps growing. Along the
+        # held axis it is kept at or below this width; odometry is good to
+        # well under that over a corridor. Zero means no cap.
+        if not math.isfinite(hold_spread_cap_m) or hold_spread_cap_m < 0:
+            raise ValueError('hold_spread_cap_m must be finite and non-negative')
+        self.hold_cap = float(hold_spread_cap_m)
         if (not all(math.isfinite(v) for v in (surface_depth_m, evidence_weight, local_mean_m))
                 or surface_depth_m < 0 or not 0 < evidence_weight <= 1 or local_mean_m < 0):
             raise ValueError('Invalid surface depth, evidence weight or local mean radius')
@@ -353,9 +369,60 @@ class GridMarkov:
         if not np.isfinite(peak):
             raise RuntimeError("Invalid posterior")
         posterior = np.exp(log_posterior - peak)
+        before = self.belief
         self.belief = posterior / posterior.sum()
+        if self.hold_weak_axis > 0:
+            self._hold_weak_axis(before, prior, log_likelihood)
         self.last_update = {"status": "corrected", "used_beams": used,"skipped_beams":skipped}
         return self.last_update
+
+    def _moments(self, belief):
+        spatial = belief.sum(axis=2)
+        xs, ys = self.x[0, :, 0], self.y[:, 0, 0]
+        px, py = spatial.sum(axis=0), spatial.sum(axis=1)
+        mx, my = float(np.dot(px, xs)), float(np.dot(py, ys))
+        xx = float(np.dot(px, (xs - mx) ** 2))
+        yy = float(np.dot(py, (ys - my) ** 2))
+        xy = float(np.sum(spatial * (ys - my)[:, None] * (xs - mx)[None, :]))
+        return np.array([mx, my]), np.array([[xx, xy], [xy, yy]])
+
+    def _hold_weak_axis(self, before, prior, log_likelihood):
+        """Keep a scan from moving the belief along a grid axis it cannot see.
+
+        Only for a belief spread mostly along x or y, as in a straight
+        corridor. If the scan leaves that spread wide, the evidence is
+        averaged along the axis, so it still fixes the cross position and
+        heading but no longer shifts the belief along the corridor.
+        """
+        mean0, cov0 = self._moments(before)
+        values, vectors = np.linalg.eigh(cov0)
+        spread0, axis = math.sqrt(max(values[-1], 0.)), vectors[:, -1]
+        if spread0 < self.hold_weak_axis or max(abs(axis)) < math.cos(math.radians(15)):
+            return
+        grid_axis = 1 if abs(axis[0]) >= abs(axis[1]) else 0
+        _, cov1 = self._moments(self.belief)
+        # In the logged corridor one scan left the spread at 0.98-1.01 of
+        # what it was; a real feature along the corridor narrows it clearly.
+        if math.sqrt(max(cov1[1 - grid_axis, 1 - grid_axis], 0.)) < .9 * spread0:
+            return
+        weights = prior.sum(axis=grid_axis, keepdims=True)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            flat = np.where(weights > 0, (prior * log_likelihood).sum(axis=grid_axis, keepdims=True) / weights, 0.)
+        with np.errstate(divide="ignore"):
+            log_posterior = np.log(prior) + self.evidence_weight * np.broadcast_to(flat, prior.shape)
+        peak = np.max(log_posterior)
+        if not np.isfinite(peak):
+            return
+        posterior = np.exp(log_posterior - peak)
+        if 0 < self.hold_cap < spread0:
+            # Keep the spread along the corridor from growing past the cap:
+            # a Gaussian of this width brings a spread of spread0 down to it.
+            width = 1. / math.sqrt(1. / self.hold_cap ** 2 - 1. / spread0 ** 2)
+            centre = float(mean0[1 - grid_axis])
+            coords = self.x[0, :, 0] if grid_axis == 1 else self.y[:, 0, 0]
+            weight = np.exp(-0.5 * ((coords - centre) / width) ** 2)
+            posterior = posterior * (weight[None, :, None] if grid_axis == 1 else weight[:, None, None])
+        self.belief = posterior / posterior.sum()
 
     def uncertainty(self):
         """Spread of discrete hypotheses, not a calibrated pose-error bound.
