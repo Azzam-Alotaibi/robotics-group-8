@@ -152,6 +152,44 @@ class DeferralLimitTests(unittest.TestCase):
         m.remaining = [a]
         self.assertEqual(m.choose_target(POSE), a)
 
+    def test_stuck_parked_point_is_dropped_not_the_mission(self):
+        m = mission()
+        a = m.remaining[0]
+        m.parked = [a]
+        m.remaining = [a]
+        m.target = a
+        m.progress_time = 0.0
+        self.assertTrue(m.no_progress(31.0))
+        self.assertEqual(m.state, 'inspecting')
+        self.assertEqual(m.abandoned, [a])
+        self.assertEqual(m.remaining, [])
+        self.assertIsNone(m.target)
+
+    def test_stuck_ordinary_point_still_ends_the_mission(self):
+        m = mission()
+        m.target = m.remaining[0]
+        m.progress_time = 0.0
+        self.assertTrue(m.no_progress(31.0))
+        self.assertEqual((m.state, m.reason), ('incomplete', 'no_navigation_progress'))
+
+    def test_blocked_last_parked_point_is_dropped_after_a_wait(self):
+        m = mission()
+        a = m.remaining[0]
+        m.parked = [a]
+        m.remaining = [a]
+        m.target = a
+        dx, dy = m.xy(a) - np.array(POSE[:2])
+        ranges, angles = [math.hypot(dx, dy)], [math.atan2(dy, dx)]
+        with patch.object(m, 'passage_candidates', return_value=[]), \
+             patch.object(m.passage, 'clearance_turn', return_value=None), \
+             patch.object(m, 'holding_path', return_value=[]):
+            for step in range(30):
+                m.update(POSE, ranges, angles, 20.0, 1.0 + step)
+                if a not in m.remaining:
+                    break
+        self.assertEqual(m.abandoned, [a])
+        self.assertNotEqual(m.state, 'incomplete')
+
     def test_point_is_given_up_only_after_a_second_round(self):
         m = mission()
         a = m.remaining[0]

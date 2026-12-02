@@ -1044,6 +1044,13 @@ class InspectionMission:
             # stretch that to the longer obstacle wait.
             if (turn_stalled and len(self.guard_veto_times)>=self.veto_stall_count
                     and self.no_progress(now)):return 0.,0.
+            if (static_path and self.state=='inspecting' and self.target in self.parked
+                    and now-self.blocked_since>20.):
+                # Already put off again and again and still blocked once
+                # nothing else is left: record it as missed and go home
+                # instead of ending the whole mission here.
+                self.drop_parked_target()
+                return 0.,0.
             if static_path:
                 # A blocked destination must not stop us far from a doorway.
                 # Follow only the contiguous live-clear prefix, retaining the
@@ -1104,6 +1111,15 @@ class InspectionMission:
             self.parked.remove(cell)
         self.abandoned.append(cell)
 
+    def drop_parked_target(self):
+        """Give up the parked point being tried and pick the next target."""
+        self.give_up_point(self.target)
+        self.target, self.path = None, []
+        self.reset_passage()
+        self.blocked_since = None
+        self.arrived_since = None
+        self.readings, self.reading_positions = [], []
+
     def queue_order(self, cells):
         """Leave parked points until nothing else is left to try."""
         fresh=[c for c in cells if c not in self.parked]
@@ -1126,11 +1142,15 @@ class InspectionMission:
         """True once the robot has gone 30 s without getting closer.
 
         For a grid point or the way home that ends the mission. A best-effort
-        point is dropped instead and the mission carries on with the rest."""
+        point, or a grid point already parked after repeated deferrals, is
+        dropped instead and the mission carries on with the rest."""
         if now - self.progress_time <= 30:
             return False
         if self.state == 'inspecting' and self.target in self.extra_points:
             self.abandon_extra_point()
+        elif self.state == 'inspecting' and self.target in self.parked:
+            self.drop_parked_target()
+            self.progress_time = now
         else:
             self.state, self.reason = 'incomplete', 'no_navigation_progress'
         return True
