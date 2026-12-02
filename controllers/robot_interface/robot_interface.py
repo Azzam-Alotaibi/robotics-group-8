@@ -191,6 +191,7 @@ perception_update = None
 perception_history = []
 slam_save_count = 0
 pending_action = None
+settle_since = None
 integration_fault = None
 mission = None
 explorer = None
@@ -517,7 +518,15 @@ try:
                 # Stop and settle before expensive optimisation or switching frames.
                 left_motor.setVelocity(0.0)
                 right_motor.setVelocity(0.0)
-                if now - pending_action[1] >= .6 and max(abs(raw_dl), abs(raw_dr)) < .0001:
+                # One still encoder step can come while the body is still
+                # sliding to a stop. Wait for 0.6 s of still encoders.
+                if max(abs(raw_dl), abs(raw_dr)) < .0001:
+                    if settle_since is None:
+                        settle_since = now
+                else:
+                    settle_since = None
+                if (now - pending_action[1] >= .6 and settle_since is not None
+                        and now - settle_since >= .6):
                     action = pending_action[0]
                     try:
                         pose_pipeline.update(ranges, (x, y, theta), now, force=True,safety_ranges=safety_ranges)
@@ -553,6 +562,7 @@ try:
                         write_json(log_file, {'type':'integration_error', 'simulation_time_s':now,
                                              'action':action, 'error':str(error)})
                     pending_action = None
+                    settle_since = None
 
             scan_ready = len(raw_ranges) == ray_count and any(
                 r > 0 and not math.isnan(r) for r in raw_ranges)
