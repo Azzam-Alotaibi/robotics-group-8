@@ -74,7 +74,7 @@ def use_noise(destination, level):
 
 def main():
     parser = argparse.ArgumentParser(description="Run the factory acceptance test on a factory layout.")
-    parser.add_argument("--layout", required=True, choices=["layout1", "layout2"])
+    parser.add_argument("--layout", required=True, choices=["layout1", "layout2", "layout_a"])
     parser.add_argument("--webots", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--port", type=int, default=1780)
