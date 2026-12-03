@@ -397,7 +397,7 @@ def main():
     parser.add_argument('--port',type=int,default=1300)
     parser.add_argument('--speed',type=float,default=.12)
     parser.add_argument('--spacing',type=float,default=.8)
-    parser.add_argument('--strategies',nargs='+',choices=('uniform','adaptive','route'),
+    parser.add_argument('--strategies',nargs='+',choices=('uniform','adaptive','route','tour'),
                         default=['uniform','adaptive'],help='Inspection strategies to run on each shared map')
     parser.add_argument('--snap',action='store_true',
                         help='Move grid points that fall in the wall margin to the nearest reachable cell')

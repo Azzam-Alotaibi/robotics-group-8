@@ -23,7 +23,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--slam', action='store_true')
 parser.add_argument('--rooms', action='store_true')
 parser.add_argument('--auto', action='store_true', help='Explore, freeze and inspect without keyboard input')
-parser.add_argument('--strategy', choices=('uniform','adaptive','route'), default='uniform')
+parser.add_argument('--strategy', choices=('uniform','adaptive','route','tour'), default='uniform')
 parser.add_argument('--mapping-only', action='store_true', help='Stop after autonomous map handoff')
 parser.add_argument('--load-map', help='Resume at the matching saved physical checkpoint')
 parser.add_argument('--inspection-config', default='config/inspection.json')
@@ -271,7 +271,7 @@ print(f"Log file: {log_path}", flush=True)
 print("Click the 3D view to enable keyboard control.", flush=True)
 print("W/S: forward/backward | A/D: turn | SPACE: stop", flush=True)
 print("Release all movement keys to stop.", flush=True)
-print("After H handoff: N starts uniform inspection; B starts adaptive; R starts route order. Movement keys or Space cancel.", flush=True)
+print("After H handoff: N starts uniform inspection; B starts adaptive; R starts route order; T starts the planned tour. Movement keys or Space cancel.", flush=True)
 print('E: autonomous frontier exploration. --auto also freezes and inspects on successful exploration.', flush=True)
 print(f"Odometry noise level: {odometry_noise.level}", flush=True)
 print(f"LiDAR noise level: {lidar_noise.level}", flush=True)
@@ -395,7 +395,7 @@ try:
             v = LINEAR_SPEED * forward
             omega = ANGULAR_SPEED * turn
 
-            mission_keys = pressed & {ord('N'), ord('B'), ord('R')}
+            mission_keys = pressed & {ord('N'), ord('B'), ord('R'), ord('T')}
             if auto_inspection_pending and pressed & {ord('W'),ord('S'),ord('A'),ord('D'),ord(' '),ord('M'),ord('H')}:
                 auto_inspection_pending,auto_startup=False,None
             if auto_inspection_pending:
@@ -405,7 +405,7 @@ try:
                     auto_startup=InspectionStartup(localisation_guard,now,report)
                 readiness=auto_startup.update(now,report)
                 if readiness['state']=='ready_to_start':
-                    mission_keys = {ord({'adaptive': 'B', 'route': 'R'}.get(args.strategy, 'N'))}
+                    mission_keys = {ord({'adaptive': 'B', 'route': 'R', 'tour': 'T'}.get(args.strategy, 'N'))}
                     auto_inspection_pending = False
                 elif readiness['state']=='failed':
                     auto_inspection_pending = False
@@ -443,7 +443,8 @@ try:
                 else:
                     from integration.inspection import InspectionMission
                     strategy = ('adaptive' if ord('B') in mission_keys else
-                                'route' if ord('R') in mission_keys else 'uniform')
+                                'route' if ord('R') in mission_keys else
+                                'tour' if ord('T') in mission_keys else 'uniform')
                     entrance_diagnostics=None
                     previous_mission = mission
                     try:

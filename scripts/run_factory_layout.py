@@ -80,7 +80,7 @@ def main():
     parser.add_argument("--port", type=int, default=1780)
     parser.add_argument("--wall-timeout", type=float, default=43200)
     parser.add_argument("--simulation-limit", type=float, default=43230)
-    parser.add_argument("--strategy", choices=["uniform", "adaptive", "route"], default="uniform")
+    parser.add_argument("--strategy", choices=["uniform", "adaptive", "route", "tour"], default="uniform")
     parser.add_argument("--noise", choices=["none", "low", "medium", "high"], default="none",
                         help="odometry and lidar noise level for this run; the repository config is not changed")
     parser.add_argument("--from-map", type=Path,
