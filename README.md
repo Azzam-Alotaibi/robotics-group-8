@@ -1,5 +1,47 @@
 # Robotics Group 8
 
+This project simulates a Pioneer 3-DX that maps a factory, identifies rooms,
+samples temperatures and returns to its starting point.
+
+## Quick start
+
+1. Install Webots R2025a. The worlds use Webots assets pinned to that release,
+   so Webots needs internet access or a populated asset cache.
+2. From the repository root, install the dependencies using the same Python
+   3 interpreter that Webots uses.
+
+   ```sh
+   python3 -m pip install -r requirements.txt
+   ```
+
+   Replace `python3` with the path to that interpreter if needed. Webots
+   supplies the Python `controller` module. The repository records
+   Python 3.15.2 in [`.python-version`](.python-version). The retained Windows
+   moving-cart study used Python 3.13.9.
+3. Open a world in Webots and start the simulation.
+
+| World | Startup |
+| --- | --- |
+| [Small autonomous demo](worlds/inspection_demo_autonomous.wbt) | Runs the autonomous mission in a compact scene. |
+| [Autonomous factory](worlds/pharmaceutical_plant_autonomous.wbt) | Explores, saves a learned map, switches to localisation, inspects using uniform sampling, and attempts to return. |
+| [Manual factory](worlds/pharmaceutical_plant.wbt) | Starts with keyboard control and SLAM enabled. |
+
+Click the 3D view before using the keyboard in the manual world.
+
+| Key | Action |
+| --- | --- |
+| W / S | Drive forwards or backwards. |
+| A / D | Turn left or right. |
+| Space | Stop and cancel active exploration or inspection. |
+| E | Start frontier exploration while mapping. |
+| M | Stop and save a SLAM snapshot. |
+| H | Stop, freeze the learned map and switch to Grid Markov localisation. |
+| N / B / R | After the handoff, start uniform, adaptive or route-order sampling, respectively. |
+
+Save a snapshot before resetting or closing Webots. Closing the simulator can
+interrupt controller cleanup. See the [integration guide](docs/integration.md)
+for startup checks, cancellation and failure states.
+
 ## Shared controller integration
 
 The factory enables `--slam --rooms` in the Pioneer3dx `robot_interface`.
@@ -18,17 +60,9 @@ The [26 November moving-cart acceptance](docs/validation/2026-11-26-dynamic-obst
 records six paired dynamic successes and three checkpoint regressions after
 tightening estimated entrance stopping from 12 cm to 8 cm. The physical return
 limit remains 35 cm; the failed baseline is retained separately.
-M saves a stopped SLAM snapshot; H freezes the learned map and switches to
-Grid Markov in the same frame. N/B then start uniform/adaptive known-map
-inspection. Manual movement or Space cancels inspection. See the
-[integration instructions](docs/integration.md) for failure states and limitations.
-
-E starts autonomous frontier exploration on the current mapping session.
-`--auto` chains exploration, a stopped map handoff, sampling and return.
-The separate `worlds/pharmaceutical_plant_autonomous.wbt` uses the factory
-configuration; the original factory world keeps manual startup. See
-[autonomy and experiment instructions](docs/autonomy.md) for reproducible paired
-Webots runs and the measured validation limits.
+The autonomous factory uses [its own inspection configuration](config/inspection_factory.json).
+See the [autonomy guide](docs/autonomy.md) for the mission sequence, outputs and
+experiment setup.
 
 The [whole-factory acceptance procedure](docs/full_factory_acceptance.md)
 provides an isolated runner and independent physical audit. Full-factory
@@ -48,26 +82,11 @@ The `slam/` package implements 2D LiDAR SLAM with NumPy and sparse SciPy graph s
 ICP, wheel-odometry constraints, pose-graph optimisation, loop closure and
 ray-traced occupancy mapping. It does not use a SLAM library or simulator pose.
 
-```bash
-python3 -m pip install -r requirements.txt
-```
-
-The shared requirements file covers SLAM, localisation and plotting. Webots
-supplies its own `controller` module.
-
 The map uses metres, radians and a frame anchored at the first observed robot
 pose. It follows the occupancy schema in [the localisation handoff](docs/localisation.md).
 `summary.json` contains the final pose, approximate covariance and suggested
 initialisation widths for Grid Markov localisation. These uncertainty estimates
 depend on configured noise assumptions and are not calibrated accuracy bounds.
-
-SLAM is enabled in `worlds/temperature_mapping.wbt` and
-`worlds/pharmaceutical_plant.wbt` through the `robot_interface` controller's
-`--slam` argument. Install the requirements into the Python interpreter configured
-in Webots. Start the simulation and click the 3D view. W/S and A/D provide manual control.
-Press M to stop and save a map snapshot. Save before resetting or closing Webots,
-because forced controller termination can bypass Python cleanup. With the
-`--slam` argument removed, the sensor and driving controller needs no extra dependencies.
 
 Each saved snapshot creates a new `logs/slam_TIMESTAMP_N/` directory containing
 `map.json`, `trajectory.json`, `graph.json` and `summary.json`. Recording replay
@@ -96,7 +115,7 @@ provide too little information to correct every motion direction. With
 `allow_degenerate`, rank-two corridor matches constrain only observable directions
 and leave corridor-axis motion to odometry. Loop closure keeps strict full-rank
 checks. Graphs over 200 poses use sparse solves. The factory configuration has a
-5,000-keyframe limit, and map creation rejects more than four million cells.
+20,000-keyframe limit, and map creation rejects more than four million cells.
 Full-factory physical coverage requires the separate runtime evidence described
 in the autonomy guide; code and scale tests alone do not establish it.
 
@@ -137,8 +156,6 @@ the frozen-map handoff with H; full-factory accuracy remains unvalidated.
 The baseline integration notes below describe
 the original shared scene.
 
-Webots and Python project for autonomous temperature hotspot mapping.
-
 ## Integrated factory scene
 
 Open `worlds/pharmaceutical_plant.wbt` in Webots R2025a. The 112 x 56 m
@@ -146,11 +163,9 @@ factory retains 62 functional spaces, 82 passage openings, shelves, textures
 and room metadata from `room-models`. Its active robot is Letian's Pioneer3dx
 with the `robot_interface` Python controller.
 
-Click the 3D view after the one-second settling period. Hold W/S to move at
-0.12 m/s, A/D to turn at 0.5 rad/s, or Space to stop. Releasing keys stops.
-The controller provides wheel encoder odometry, 2D LiDAR, camera access and
-timestamped schema-v1 JSONL logs in `logs/`. The directional braking guard
-retains a rear blind sector. Known-map inspection is a separate prototype.
+The controller records wheel odometry, LiDAR and other sensor data as
+timestamped JSONL in `logs/`. After a learned-map handoff, the same controller
+runs known-map inspection and handles return to the entrance.
 
 See the [factory guide](docs/factory_scene/README.txt),
 [floor plan](docs/factory_scene/factory_floorplan.svg), and
@@ -169,15 +184,9 @@ TurtleBot without adapting device names and dimensions.
 `data/samples/` are preserved. Selecting `sensor_check` on a Pioneer3dx starts
 an automatic 90-degree turn test. Old samples are not recordings of the factory.
 
-## Scope and setup
+## Simulation inputs
 
-Odometry and LiDAR noise use `odometry_level` and `lidar_level` in
-`config/noise.json`. The hidden 2D temperature field and receiver are implemented
-through `environment_supervisor`. Map-based inspection now has two sampling
-orders; autonomous exploration and full-factory/multi-layout evaluation remain pending.
-
-Configure a working Python 3 interpreter in Webots. The baseline sensor controller
-uses the standard library and Webots' controller module; SLAM and localisation
-also need the dependencies in `requirements.txt`. SLAM was exercised with Python 3.15.2.
-Official PROTO URLs are pinned to R2025a and need internet access or a cache.
-Generated recordings, GUI settings and Python build files are ignored.
+Configure the simulated wheel odometry and LiDAR noise in
+[`config/noise.json`](config/noise.json). The environment supervisor simulates
+the hidden temperature field and sends temperature readings to the robot.
+Generated recordings and local Webots settings are ignored by Git.
