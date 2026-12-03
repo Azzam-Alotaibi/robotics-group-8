@@ -42,6 +42,43 @@ Save a snapshot before resetting or closing Webots. Closing the simulator can
 interrupt controller cleanup. See the [integration guide](docs/integration.md)
 for startup checks, cancellation and failure states.
 
+## Run the experiments
+
+Run these commands from the repository root with the dependencies installed.
+Replace `/path/to/webots` with the Webots executable and choose a new output
+directory for each batch. The runner builds one map per layout and seed.
+Uniform and adaptive policies share that map, the restored physical starting
+pose and the temperature field.
+
+### Compact layouts
+
+```sh
+python3 scripts/run_inspection_experiments.py \
+  --webots "/path/to/webots" --output logs/paired-compact \
+  --layouts 0 1 2 --seeds 5 --noise low --speed 0.25 --spacing 1.2
+python3 scripts/report_inspection_experiments.py logs/paired-compact/results.json
+```
+
+### Five-room temperature sweep
+
+```sh
+python3 scripts/run_inspection_experiments.py \
+  --webots "/path/to/webots" --output logs/paired-five-room \
+  --five-rooms --proposal-sweep --layouts 0 1 2 --seeds 5 \
+  --noise low --speed 0.25 --spacing 1.2 --map-resolution 0.05 \
+  --limit 3600 --wall-timeout 10800
+python3 scripts/report_inspection_experiments.py logs/paired-five-room/results.json
+```
+
+The sweep varies the number and placement of heat sources and the thermometer
+noise across seeds. The reporter writes `summary.json`, `results.csv` and
+`results.png` alongside the raw `results.json`. Inspect the attempt counts and
+exclusions in `summary.json` before comparing the policies.
+
+See the [experiment guide](docs/autonomy.md#reproducible-experiments) for the
+compact moving-cart scenario and the [whole-factory procedure](docs/full_factory_acceptance.md)
+for running and auditing a single continuous factory attempt.
+
 ## Shared controller integration
 
 The factory enables `--slam --rooms` in the Pioneer3dx `robot_interface`.
