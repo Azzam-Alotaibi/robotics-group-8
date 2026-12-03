@@ -126,6 +126,57 @@ class BudgetTests(unittest.TestCase):
         self.assertFalse(overdue)
         self.assertEqual(self.m.extra_spent, {})
 
+class LoneVetoTests(unittest.TestCase):
+    """A single guard veto with the route still open keeps the target."""
+
+    def setup(self):
+        m = mission()
+        a, b = m.remaining[0], m.remaining[1]
+        m.remaining = [a, b]
+        m.target = a
+        return m, a, b
+
+    def run_step(self, m, now):
+        with patch.object(m, 'passage_candidates', return_value=[]), \
+             patch.object(m.passage, 'clearance_turn', return_value=None), \
+             patch.object(m, 'holding_path', return_value=[]):
+            m.guard_blocked = True
+            m.update(POSE, [], [], 20.0, now)
+
+    def test_lone_veto_keeps_the_target(self):
+        m, a, _ = self.setup()
+        self.run_step(m, 1.0)
+        self.assertEqual(m.target, a)
+        self.assertEqual(m.target_deferrals, 0)
+        self.assertEqual(m.deferral_counts.get(a, 0), 0)
+        self.assertEqual(m.kept_after_veto, 1)
+
+    def test_second_veto_soon_after_defers_as_before(self):
+        m, a, b = self.setup()
+        self.run_step(m, 1.0)
+        self.run_step(m, 1.5)
+        self.assertEqual(m.target, b)
+        self.assertEqual(m.deferral_counts[a], 1)
+
+    def test_vetoes_far_apart_each_keep_the_target(self):
+        m, a, _ = self.setup()
+        for now in (1.0, 4.0, 7.0):
+            self.run_step(m, now)
+        self.assertEqual(m.target, a)
+        self.assertEqual(m.target_deferrals, 0)
+
+    def test_lone_veto_with_the_route_blocked_still_defers(self):
+        m, a, b = self.setup()
+        real_plan = m.plan
+        # live obstacles close the route to a; the static map still has one
+        m.dynamic = {(0, 0): 100.}
+        with patch.object(m, 'plan', side_effect=lambda s, g, d: [] if (g == a and d) else real_plan(s, g, d)), \
+             patch.object(m, 'observe_obstacles'):
+            self.run_step(m, 1.0)
+        self.assertEqual(m.target, b)
+        self.assertEqual(m.deferral_counts[a], 1)
+
+
 class DeferralLimitTests(unittest.TestCase):
     def test_two_blocked_points_stop_taking_turns(self):
         m = mission()

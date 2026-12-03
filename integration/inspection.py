@@ -91,6 +91,8 @@ class InspectionMission:
         self.passage_goal=None
         self.guard_blocked=False
         self.guard_veto_times=[]
+        self.last_guard_veto=None
+        self.kept_after_veto=0
         self.passage_progress_anchor=None
         self.motion_progress=MotionProgress()
         self.translation_progress_time=None
@@ -910,6 +912,10 @@ class InspectionMission:
             return 0.0,0.0
         self.observe_navigation_motion(odometry if odometry is not None else pose,now)
         turn_stalled=self.turn_stalled(now,guard_blocked)
+        # A veto with no other in the last 2 s, see the deferral below.
+        lone_veto=guard_blocked and (self.last_guard_veto is None or now-self.last_guard_veto>2.)
+        if guard_blocked:
+            self.last_guard_veto=now
         if now-self.started > self.timeout:
             self.state,self.reason = 'incomplete','mission_timeout'
             return 0.0,0.0
@@ -1058,8 +1064,17 @@ class InspectionMission:
         if not self.path:
             static_path=self.plan(current,self.target,set())
             guide_path=static_path or self.raw_guide(current,self.target)
-            if (static_path and not turn_stalled and grid_command != (0., 0.) and self.state=='inspecting' and
-                    self.deferrals_since_sample<max(1,len(self.remaining)-1)):
+            # A single guard veto while the live route to the target is still
+            # open is not a reason to leave it: in final2_noise a W03 aisle
+            # point was dropped this way 0.4 m short of it after returns
+            # inside the body outline. Try the body planner below instead;
+            # a second veto soon after, or a blocked route, defers as before.
+            keep_target=(lone_veto and not turn_stalled
+                         and bool(self.plan(current,self.target,set(self.dynamic))))
+            if keep_target:
+                self.kept_after_veto+=1
+            if (static_path and not turn_stalled and not keep_target and grid_command != (0., 0.)
+                    and self.state=='inspecting' and self.deferrals_since_sample<max(1,len(self.remaining)-1)):
                 # A transient obstacle may cover the next sampling point.
                 # Visit another reachable candidate, retaining every deferred
                 # point and its original sampling requirement for a later try.
