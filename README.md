@@ -86,32 +86,8 @@ Current worlds include a central full-circle low-plane `safety lidar` to observe
 below the primary lidar. The updated configurations require that device; update
 the world and controller together and rebuild frozen maps. Navigation uses the
 combined-height map; primary-lidar localisation uses `primary_lidar_map.json`.
-The compact configuration now uses a 0.1 m
-map. See the [23 November investigation](docs/validation/2026-11-23-navigation-regressions/README.md)
-for the changed experiment protocol and targeted verification status.
-The [25 November guard-feedback report](docs/validation/2026-11-25-guard-feedback/README.md)
-records the subsequent stop-latch and turning fixes. A separate
-[reported Mac rerun](docs/validation/2026-11-25-mac-rerun/README.md) records the
-team's cross-platform confirmation and cold-start failures, with provenance.
-The [26 November moving-cart acceptance](docs/validation/2026-11-26-dynamic-obstacles/README.md)
-records six paired dynamic successes and three checkpoint regressions after
-tightening estimated entrance stopping from 12 cm to 8 cm. The physical return
-limit remains 35 cm; the failed baseline is retained separately.
-The autonomous factory uses [its own inspection configuration](config/inspection_factory.json).
-See the [autonomy guide](docs/autonomy.md) for the mission sequence, outputs and
-experiment setup.
-
-The [whole-factory acceptance procedure](docs/full_factory_acceptance.md)
-provides an isolated runner and independent physical audit. Full-factory
-acceptance remains pending; compact-layout results do not establish it.
-
-Measured outcomes and remaining failures are recorded in the
-[19 November validation report](docs/validation/2026-11-19/README.md).
-Later tracking recovery, physical site boundaries and moving-actor checks are
-documented in the [recovery follow-up](docs/validation/2026-11-19-recovery/README.md).
-The [20 November control audit](docs/validation/2026-11-20-control-audit/README.md)
-records the earlier motion, localisation and entrance-return fixes, including
-failed intermediate trials and the limits of whole-factory validation.
+The compact default uses a 0.1 m map. The autonomous factory uses
+[its own inspection configuration](config/inspection_factory.json).
 
 ## SLAM
 
@@ -189,9 +165,7 @@ scene was changed by marker placement. The shared controller now calls
 The fixed-map Grid Markov component and its tests are described in
 [docs/localisation.md](docs/localisation.md). This addition includes synthetic
 evaluation and a separate Webots test scene. The shared controller now supports
-the frozen-map handoff with H; full-factory accuracy remains unvalidated.
-The baseline integration notes below describe
-the original shared scene.
+the frozen-map handoff with H.
 
 ## Integrated factory scene
 
@@ -209,6 +183,22 @@ See the [factory guide](docs/factory_scene/README.txt),
 [integration validation](docs/factory_scene/integration_validation.md).
 Older factory validation reports apply to superseded robot configurations.
 The factory is a conceptual research environment, not a validated GMP design.
+
+## Validation and limits
+
+- **Static compact layouts.** An independent audit accepted 18 inspection
+  outcomes across three layouts. The largest measured physical return error
+  was 0.271 m. [Static validation records](docs/validation/2026-11-23-navigation-regressions/README.md)
+- **Compact moving-cart study.** All 30 planned inspection runs passed the
+  independent navigation checks on the tested Windows configuration. The
+  largest measured return error was 0.302 m. Earlier campaigns retained
+  failed outcomes. [Moving-cart results and audit command](docs/validation/2026-11-26-translation-five-seed-dynamic/README.md)
+- **Whole factory.** Acceptance remains pending. The acceptance procedure
+  checks a continuous mission for room visits, mandatory samples, body contacts
+  and measured return to the starting point. [Procedure and retained attempts](docs/full_factory_acceptance.md)
+
+The [validation archive](docs/validation) contains earlier runs and their
+platform-specific results.
 
 ## Retained baselines
 
