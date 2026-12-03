@@ -12,6 +12,7 @@ from scipy.ndimage import center_of_mass, distance_transform_edt, label
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
+from integration.hotspot_groups import hotspot_clusters
 from integration.footprint_search import FootprintPassage, escape_move, known_command, known_footprint, map_escape_limits
 from integration.progress import MotionProgress
 from integration.robot_geometry import pioneer_clearance
@@ -61,6 +62,8 @@ class InspectionMission:
         # queue instead of being dropped; only a second round of deferrals
         # at the end gives them up.
         self.parked=[]
+        # parked points given one more turn once nothing fresh was left
+        self.last_round_tried=set()
         if not isinstance(max_dynamic_backoffs,int) or max_dynamic_backoffs<0:
             raise ValueError('Dynamic backoff budget must be a nonnegative integer')
         self.max_backoffs=max_dynamic_backoffs
@@ -159,6 +162,9 @@ class InspectionMission:
         self.abandoned = []
         self.samples = []
         self.hotspots = []
+        # neighbouring grid points over one hot patch are a spacing apart, so
+        # they have to link at a bit more than that to stay one cluster
+        self.hotspot_link = 1.5 * spacing_m
         self.state = 'inspecting'
         self.target = None
         self.path = []
@@ -173,6 +179,7 @@ class InspectionMission:
         self.started = None
         self.last_pose = None
         self.distance = 0.0
+        self.last_odometry = None
         self.reason = None
         self.progress_time = None
         self.best_distance = math.inf
@@ -889,7 +896,14 @@ class InspectionMission:
         guard_blocked,self.guard_blocked=self.guard_blocked,False
         if self.started is None:
             self.started = now
-        if self.last_pose is not None:
+        # Distance comes from wheel odometry when the controller passes it:
+        # summing the estimate also adds every small jump the filter makes when
+        # a scan corrects it, which counted 4-13% too much on full runs.
+        if odometry is not None:
+            if self.last_odometry is not None:
+                self.distance += math.dist(self.last_odometry[:2],odometry[:2])
+            self.last_odometry = tuple(odometry)
+        elif self.last_pose is not None:
             self.distance += math.dist(self.last_pose[:2],pose[:2])
         self.last_pose = tuple(pose)
         if self.state in ('complete','incomplete','cancelled'):
@@ -1000,11 +1014,7 @@ class InspectionMission:
                 self.backoffs_since_sample=0
                 self.deferrals_since_sample=0
                 if confirmed:
-                    nearby = next((h for h in self.hotspots if math.dist(h['position_m'],measured_position) <= .8),None)
-                    if nearby is None:
-                        self.hotspots.append({'position_m':measured_position,'confirmations':1})
-                    else:
-                        nearby['confirmations'] += 1
+                    self.hotspots = hotspot_clusters(self.samples, self.hotspot_link)
                 self.remaining.remove(self.target)
                 self.visited.add(self.target)
                 self.target,self.path = None,[]
@@ -1117,10 +1127,14 @@ class InspectionMission:
                     and self.no_progress(now)):return 0.,0.
             if (static_path and self.state=='inspecting' and self.target in self.parked
                     and now-self.blocked_since>20.):
-                # Already put off again and again and still blocked once
-                # nothing else is left: record it as missed and go home
-                # instead of ending the whole mission here.
-                self.drop_parked_target()
+                # Already put off again and again and still blocked. While
+                # other points are waiting it goes back in the queue for a
+                # later try; once nothing else is left it is recorded as
+                # missed and the robot goes home instead of ending here.
+                if self.retry_parked_later():
+                    self.postpone_parked_target(now)
+                else:
+                    self.drop_parked_target()
                 return 0.,0.
             if static_path:
                 # A blocked destination must not stop us far from a doorway.
@@ -1182,6 +1196,37 @@ class InspectionMission:
             self.parked.remove(cell)
         self.abandoned.append(cell)
 
+    def fresh_points_left(self, cell=None):
+        """True while a point other than cell (default the target) has not been parked."""
+        cell = self.target if cell is None else cell
+        return any(c != cell and c not in self.parked for c in self.remaining)
+
+    def retry_parked_later(self):
+        """Should a stuck parked target go back in the queue instead of being dropped?
+
+        Yes while fresh points are left. Once only parked points are left,
+        each gets one more turn after the others before it is given up."""
+        if self.fresh_points_left():
+            return True
+        if self.target in self.last_round_tried or not any(c != self.target for c in self.remaining):
+            return False
+        self.last_round_tried.add(self.target)
+        return True
+
+    def postpone_parked_target(self, now):
+        """Leave a stuck parked point in the queue and go to another one first."""
+        stuck = self.target
+        self.blocked_candidates[stuck] = now + 30.
+        others = [c for c in self.remaining if c != stuck]
+        pose = self.last_pose or (*self.home_position, 0.)
+        self.target = self.choose_target(pose, others)
+        self.path = []
+        self.reset_passage()
+        self.blocked_since = None
+        self.arrived_since = None
+        self.readings, self.reading_positions = [], []
+        self.progress_time, self.best_distance = now, math.inf
+
     def drop_parked_target(self):
         """Give up the parked point being tried and pick the next target."""
         self.give_up_point(self.target)
@@ -1201,10 +1246,11 @@ class InspectionMission:
         few more once it is all that is left.
 
         Every grid point is needed for acceptance, so a point that is blocked
-        for now goes to the back of the queue rather than being dropped."""
+        for now goes to the back of the queue rather than being dropped, and
+        is only given up while every other point left is parked too."""
         self.deferral_counts[cell] = self.deferral_counts.get(cell, 0) + 1
         count = self.deferral_counts[cell]
-        if count >= 2 * self.max_point_deferrals:
+        if count >= 2 * self.max_point_deferrals and not self.fresh_points_left(cell):
             self.give_up_point(cell)
         elif count >= self.max_point_deferrals and cell not in self.parked:
             self.parked.append(cell)
@@ -1220,7 +1266,10 @@ class InspectionMission:
         if self.state == 'inspecting' and self.target in self.extra_points:
             self.abandon_extra_point()
         elif self.state == 'inspecting' and self.target in self.parked:
-            self.drop_parked_target()
+            if self.retry_parked_later():
+                self.postpone_parked_target(now)
+            else:
+                self.drop_parked_target()
             self.progress_time = now
         else:
             self.state, self.reason = 'incomplete', 'no_navigation_progress'
@@ -1336,7 +1385,7 @@ class InspectionMission:
                 'shelter_backoffs':self.shelter_backoffs,
                 'lateral_backoffs':self.lateral_backoffs,
                 'footprint_passage_steps':self.footprint_passage_steps,
-                'samples':self.samples,'hotspots':self.hotspots,
+                'samples':self.samples,'hotspots':self.hotspots,'hotspot_link_m':self.hotspot_link,
                 'snapped_cells':[list(c) for c in self.snapped],
                 'refinement_cells':[list(c) for c in self.refinement_cells],
                 'refine_rounds_used':self.refine_round,

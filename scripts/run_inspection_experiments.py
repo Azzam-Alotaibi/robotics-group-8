@@ -351,7 +351,7 @@ def run_pair(args, layout, seed):
         robot=[r for r in read_rows(latest(dest/'logs','robot_data_*.jsonl')) if r['type']=='sample']
         actual_end=truth[-1]['true_pose'] if truth else None
         return_error=math.dist([actual_end['x_m'],actual_end['y_m']],spawn[:2]) if actual_end else None
-        metrics=detection_metrics(result['samples'],regions,spawn)
+        metrics=detection_metrics(result['samples'],regions,spawn,link_m=result.get('hotspot_link_m',.8))
         metrics['room_identification']=room_metrics(result['samples'],truth,rooms)
         if args.dynamic:
             metrics['dynamic_actor']=actor_motion_metrics(truth)

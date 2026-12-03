@@ -104,6 +104,11 @@ def audit(run, layout=None, marker_ids=None):
     if not samples:return unavailable('no_controller_samples')
     origin_time = samples[0]['simulation_time_s']
     origin = np.array([np.interp(origin_time, times, positions[:, i]) for i in range(2)])
+    # A run started from a saved map begins where that map was handed over;
+    # its home is where the map itself was started.
+    from_map = read(run / 'from_map.json') if (run / 'from_map.json').exists() else None
+    if from_map is not None:
+        origin = np.array(from_map['home_world_m'], dtype=float)
     return_error = float(np.linalg.norm(positions[-1] - origin))
     contacts_known = all(isinstance(r.get('collision_events'), int) and
                          isinstance(r.get('body_contact'), bool) and
@@ -167,7 +172,18 @@ def audit(run, layout=None, marker_ids=None):
                  all_layout_room_interiors_visited={r['code'] for r in layout['rooms']} <= visited,
                  normal_observed_exit=launch.get('status') == 'exited' and launch.get('returncode') == 0 and
                                       launch.get('observer_result_exists') is True)
+    scope = 'Single full-world operational attempt; room visits do not prove every square metre was mapped. No all-area coverage certification.'
+    not_applicable = []
+    if from_map is not None:
+        # no mapping happened in this run, so these say nothing about it
+        not_applicable = ['exploration_complete', 'stopped_map_handoff', 'all_installed_signs_confirmed']
+        for name in not_applicable:
+            gates.pop(name)
+        scope = ('Inspection only, started from a saved map; mapping-phase gates are not applicable '
+                 'and this is not a full acceptance run.')
     return {'accepted': all(gates.values()), 'gates': gates,
+            'mode': 'inspection_from_map' if from_map is not None else 'full_run',
+            'not_applicable_gates': not_applicable,
             'failed_checks': [name for name, good in gates.items() if not good],
             'last_simulation_time_s': float(times[-1]), 'physical_return_error_m': return_error,
             'collision_events': max(r.get('collision_events', -1) for r in truth) if contacts_known else None,
@@ -180,7 +196,7 @@ def audit(run, layout=None, marker_ids=None):
             'missing_labels_after_transition_grace': dict(late_null),
             'room_transition_grace_s':1.,
             'exploration': exploration, 'mission_states': [{'state':m['state'], 'reason':m['reason']} for m in missions],
-            'scope': 'Single full-world operational attempt; room visits do not prove every square metre was mapped. No all-area coverage certification.'}
+            'scope': scope}
 
 
 if __name__ == '__main__':

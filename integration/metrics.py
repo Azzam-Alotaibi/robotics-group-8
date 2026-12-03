@@ -3,6 +3,7 @@ import math
 import numpy as np
 from scipy.ndimage import label, distance_transform_edt
 from scipy.optimize import linear_sum_assignment
+from integration.hotspot_groups import group_points
 
 
 def actor_motion_metrics(truth):
@@ -98,16 +99,16 @@ def accessible_regions(field, bounds, obstacles, spawn, resolution=.1, radius=.3
     return [np.column_stack((x[regions==k],y[regions==k])) for k in range(1,n+1)]
 
 
-def detection_metrics(samples, regions, origin, tolerance=.35):
+def detection_metrics(samples, regions, origin, tolerance=.35, link_m=.8):
     confirmed = [s for s in samples if s['confirmed_above_threshold']]
     points = to_world([s['position_m'] for s in confirmed],origin) if confirmed else np.empty((0,2))
     # Group repeated detections spatially, before one-to-one region matching.
-    detections = []
-    for point in points:
-        if all(math.dist(point,p)>.8 for p in detections):
-            detections.append(point)
-    costs = np.array([[np.linalg.norm(region-p,axis=1).min() for region in regions]
-                      for p in detections]).reshape(len(detections),len(regions))
+    # Same linking as the mission's own clusters, so neighbouring grid points
+    # over one hotspot are not counted as extra false positives.
+    # A cluster is as close to a region as its nearest member.
+    detections = [points[g] for g in group_points([list(p) for p in points], link_m)]
+    costs = np.array([[min(np.linalg.norm(region-p,axis=1).min() for p in members) for region in regions]
+                      for members in detections]).reshape(len(detections),len(regions))
     matches = []
     if costs.size:
         rows,cols = linear_sum_assignment(np.where(costs<=tolerance,costs,1e6))

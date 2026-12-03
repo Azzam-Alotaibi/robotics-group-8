@@ -35,11 +35,15 @@ def start_from_map(destination, map_directory):
     # over and let the controller load the map. For working on the inspection
     # phase without mapping the factory again; not an acceptance run.
     stopped_at = json.loads((map_directory / "summary.json").read_text(encoding="utf-8"))["final_timestamp_s"]
-    pose = None
+    pose = origin = None
     with next(map_directory.parent.glob("ground_truth_*.jsonl")).open(encoding="utf-8") as truth:
         for line in truth:
             record = json.loads(line)
-            if record.get("type") == "sample" and record["simulation_time_s"] >= stopped_at:
+            if record.get("type") != "sample":
+                continue
+            if origin is None:
+                origin = [record["true_pose"]["x_m"], record["true_pose"]["y_m"]]
+            if record["simulation_time_s"] >= stopped_at:
                 pose = record["true_pose"]
                 break
     if pose is None:
@@ -54,6 +58,12 @@ def start_from_map(destination, map_directory):
         raise ValueError("Factory automatic startup contract changed")
     robot = robot.replace('"--slam"', f'"--load-map" "{map_directory.as_posix()}"', 1)
     path.write_text(world[:start] + robot, encoding="utf-8")
+    # The robot's home is still where that map was started, not where this
+    # run starts, and the mapping-phase gates have nothing to check here.
+    # The audit reads this to score the run as inspection only.
+    (destination / "from_map.json").write_text(json.dumps({
+        "map_directory": map_directory.as_posix(), "handoff_time_s": stopped_at,
+        "home_world_m": origin}, indent=2), encoding="utf-8")
     refresh_manifest(destination)
 
 def use_strategy(destination, strategy):
