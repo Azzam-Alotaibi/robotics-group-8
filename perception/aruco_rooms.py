@@ -279,6 +279,7 @@ class RoomLocator:
             raise ValueError('exit_band must be finite and between zero and band')
         self._sides = {}           # (id, id) -> [side, crossed since then]
         self._last = None
+        self._parent = {}
         self.current = None
 
     @staticmethod
@@ -316,6 +317,14 @@ class RoomLocator:
                               (ux, uy, span), normal))
         return doors
 
+    def outer_room(self, room, doors, x, y):
+        # back to the room it was entered from, unless the robot is already outside that room's door
+        outer = self._parent.get(room)
+        for key, r, (cx, cy), _, (fx, fy) in doors:
+            if r == outer and (x - cx) * fx + (y - cy) * fy > 0:
+                return None
+        return outer
+
     def update(self, marker_map, pose):
         """Returns (entered, left) room codes for this update, either can be None."""
         x, y = pose[0], pose[1]
@@ -323,7 +332,7 @@ class RoomLocator:
         entered = left = None
         doors = self.doors(marker_map, self.max_span, self.max_facing_err)
         for key, room, (cx, cy), (ux, uy, span), (fx, fy) in doors:
-            s = float((x - cx) * fx + (y - cy) * fy)   # > 0 on the corridor side
+            s = float((x - cx) * fx + (y - cy) * fy)   # > 0 outside the room
             state = self._sides.get(key)
             if state is None:
                 # first time this door is known: note the side, 0 if too close to tell
@@ -340,18 +349,20 @@ class RoomLocator:
                     if abs(t) <= span / 2:
                         state[1] = True
             # Entry needs the full hysteresis band. Once a room is occupied,
-            # clear its label promptly after a witnessed outward crossing;
-            # retaining it for the entry band mislabels corridor readings.
+            # update its label promptly after a witnessed outward crossing;
+            # retaining it for the entry band mislabels readings just outside it.
             threshold = self.exit_band if self.current == room and s > 0 else self.band
             if abs(s) <= threshold:
                 continue
             side = 1 if s > 0 else -1
             if side != state[0] and state[0] != 0 and state[1]:
                 if side < 0:
+                    if self.current != room:
+                        self._parent[room] = self.current
                     entered = self.current = room
                 else:
                     left = room
-                    if self.current == room:
-                        self.current = None
+                    if self.current == room or self._parent.get(self.current) == room:
+                        self.current = self.outer_room(room, doors, x, y)
             state[0], state[1] = side, False
         return entered, left
