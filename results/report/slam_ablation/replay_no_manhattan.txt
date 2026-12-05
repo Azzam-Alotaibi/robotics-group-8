@@ -1,0 +1,37 @@
+  500 keyframes, t=403 s, 20 s elapsed
+  1000 keyframes, t=798 s, 34 s elapsed
+  1500 keyframes, t=1181 s, 49 s elapsed
+  2000 keyframes, t=1603 s, 89 s elapsed
+  2500 keyframes, t=1967 s, 111 s elapsed
+  3000 keyframes, t=2442 s, 134 s elapsed
+  3500 keyframes, t=2968 s, 238 s elapsed
+  4000 keyframes, t=3489 s, 342 s elapsed
+  4500 keyframes, t=3971 s, 362 s elapsed
+  5000 keyframes, t=4429 s, 385 s elapsed
+  5500 keyframes, t=4927 s, 409 s elapsed
+replayed 4999 s, 5571 keyframes in 426 s; 26 loop closures, 0 heading edges, 174 reanchors
+slam settings: {'translation_step': 0.3, 'rotation_step': 0.16, 'allow_degenerate': True, 'allow_odometry_mapping': True, 'reanchor_after_keyframes': 5, 'observability_ratio': 0.1, 'manhattan_heading': False, 'loop_search': True}; frame aligned by first
+
+online error: median 2.82 m, p95 17.09 m, max 21.41 m
+online heading error: median 4.06 deg, p95 23.47 deg, max 28.59 deg
+after final optimisation: median 3.04 m, p95 16.76 m, max 21.01 m
+
+ from s   to s  median    max  keyframe status
+      0    300    0.13   0.32  matched_partial 205, matched 146, high_error 9, reanchor_high_error 2
+    300    600    0.19   0.47  matched_partial 154, matched 111, high_error 49, low_overlap 42
+    600    900    0.34   1.53  matched_partial 312, matched 47, low_overlap 26, high_error 11
+    900   1200    1.63   2.82  matched_partial 184, high_error 79, matched 60, low_overlap 34
+   1200   1500    3.05   3.30  matched 249, matched_partial 39, high_error 34, reanchor_high_error 6
+   1500   1800    3.33   3.65  matched_partial 385, matched 29
+   1800   2100    3.50   4.23  matched_partial 355, matched 19
+   2100   2400    2.42   3.36  matched 143, high_error 95, matched_partial 55, low_overlap 14
+   2400   2700    1.74   2.34  matched_partial 157, matched 102, high_error 35, low_overlap 13
+   2700   3000    0.79   1.62  high_error 108, matched 55, matched_partial 46, low_overlap 21
+   3000   3300    0.68   3.41  matched_partial 127, matched 84, high_error 52, low_overlap 26
+   3300   3600    2.91   3.09  high_error 113, matched 51, low_overlap 21, reanchor_high_error 13
+   3600   3900    3.30   4.56  matched_partial 196, matched 86, high_error 35, low_overlap 8
+   3900   4200    6.66   8.18  matched_partial 300, matched 57, high_error 24, low_overlap 9
+   4200   4500    4.69   9.32  matched_partial 177, matched 50, high_error 27, low_overlap 11
+   4500   4800   17.24  21.41  matched_partial 151, matched 140, high_error 6, low_overlap 4
+   4800   5100   16.14  20.27  matched_partial 152, matched 38, high_error 5, low_overlap 4
+

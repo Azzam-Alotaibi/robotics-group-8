@@ -121,7 +121,7 @@ for running and auditing a single continuous factory attempt.
 | `scripts/` | experiment runners (`run_inspection_experiments.py`, `run_factory_layout.py`), the factory audit, and the test suite (`test_*.py`) |
 | `tools/` | analysis of logged runs: summaries and figures, coverage checks, SLAM replay, marker tools |
 | `docs/` | component guides; `docs/validation/` keeps dated development runs, most of them on earlier code |
-| `results/` | evaluation tables for ArUco, localisation and temperature mapping |
+| `results/` | evaluation tables for ArUco, localisation and temperature mapping; `results/report/` holds the result files behind the report |
 
 Older baselines (`worlds/robotics.wbt`, `worlds/temperature_mapping.wbt`, `controllers/sensor_check/`, `data/samples/`) are listed under Retained baselines below; the reported results do not use them.
 
@@ -140,6 +140,10 @@ Run every command from the repository root. Each five-room batch writes
 `source_manifest.json` and each factory run writes `source-manifest.json`.
 Both list the hashes of the source files the run used, so runs of the same
 kind can be compared to confirm they used the same code. On macOS, use `python3` where these commands say `python`.
+
+The result files of the reported runs are kept in
+[`results/report/`](results/report/README.md), so the tables can be checked
+without re-running Webots.
 
 ### Uniform, adaptive and route sampling (five-room layouts)
 

@@ -1,0 +1,40 @@
+SEED 2 (final5_noise_s2)
+Mapping: SLAM pose minus true pose, every 100 s -> seed2_mapping_error.csv
+    800.0 s  true (   4.1,  11.9)  error 0.32 m (x -0.32, y -0.05)  matched_partial
+    900.6 s  true (  17.6,  14.7)  error 0.40 m (x -0.40, y +0.01)  low_overlap
+   1000.0 s  true (  15.6,  15.5)  error 0.97 m (x -0.96, y +0.12)  high_error
+   1100.3 s  true (  15.4,  17.5)  error 1.26 m (x -1.26, y +0.11)  high_error
+   1200.2 s  true (  18.1,  14.9)  error 1.56 m (x -1.56, y +0.03)  matched_partial
+   1300.0 s  true (  20.8,  17.5)  error 1.56 m (x -1.56, y +0.03)  high_error
+   1399.8 s  true (  25.8,  11.6)  error 1.47 m (x -1.47, y -0.10)  matched_partial
+   1500.4 s  true (  41.6,   9.0)  error 1.51 m (x -1.51, y -0.08)  matched_partial
+   1599.8 s  true (  42.4,   4.6)  error 1.53 m (x -1.53, y -0.05)  matched
+   1700.4 s  true (  42.5,   2.3)  error 1.55 m (x -1.55, y -0.01)  matched
+   1800.2 s  true (  40.9, -12.3)  error 1.53 m (x -1.53, y -0.02)  matched
+   1899.8 s  true (  23.4, -13.0)  error 1.63 m (x -1.63, y -0.04)  matched_partial
+   1999.9 s  true (   5.8, -13.0)  error 1.71 m (x -1.70, y -0.05)  matched_partial
+   2099.5 s  true ( -10.2, -13.0)  error 1.76 m (x -1.76, y -0.05)  matched_partial
+   2199.6 s  true ( -28.1, -12.7)  error 1.83 m (x -1.83, y -0.01)  matched_partial
+   2299.9 s  true ( -40.2, -12.6)  error 1.80 m (x -1.80, y +0.02)  matched
+   4900.4 s  true (  -3.0,  12.2)  error 0.85 m (x -0.85, y -0.06)  matched_partial
+Map handoff at [-8.616254807676967, 6.690232897079915, -2.8281606676922677] (map frame)
+Robot's own return estimate: 0.079 m (inspection log estimated_return_error_m)
+True return error: 1.708 m (factory-acceptance physical_return_error_m)
+Failed checks: ['mandatory_samples_complete', 'physical_return_below_035m']
+Missing mandatory cells: [[162, 162], [162, 174]]; abandoned in inspection log: [[162, 162], [162, 174]]
+Map origin [-18.4, -1.8], resolution 0.2 m; cell centres in world frame:
+  cell [162, 162] -> world (-19.9, 17.2) (W02 spans x -28..-16, y 13..22)
+  cell [162, 174] -> world (-19.9, 19.6) (W02 spans x -28..-16, y 13..22)
+
+SEED 3 (final5_noise_s3)
+Every sample 9175-9245 s -> seed3_localisation_window.csv
+Rejected scans before the jump: 9188.51 s sensor_mismatch, 9188.64 s sensor_mismatch, 9188.77 s sensor_mismatch, 9188.9 s sensor_mismatch, 9189.02 s sensor_mismatch, 9189.15 s sensor_mismatch, 9190.05 s sensor_mismatch, 9190.18 s sensor_mismatch, 9190.3 s sensor_mismatch, 9190.43 s sensor_mismatch, 9190.56 s sensor_mismatch
+Jump: 9190.56 s est x -8.02 (error 0.1 m, sensor_mismatch) -> 9190.69 s est x -6.92 (error 1.13 m, corrected, 24 beams)
+Settling, 9190.6-9193 s (error / peak probability / position std): 9190.69: 1.13/0.08/0.67, 9190.82: 1.13/0.08/0.67, 9190.94: 1.13/0.08/0.67, 9191.07: 1.13/0.08/0.67, 9191.2: 0.11/0.08/0.35, 9191.33: 1.28/0.07/0.64, 9191.46: 1.28/0.07/0.64, 9191.58: 1.28/0.07/0.64, 9191.71: 1.42/0.13/0.25, 9191.84: 1.42/0.13/0.25, 9191.97: 1.42/0.13/0.25, 9192.1: 1.45/0.15/0.22, 9192.22: 1.44/0.15/0.22, 9192.35: 1.48/0.21/0.22, 9192.48: 1.48/0.21/0.22, 9192.61: 1.48/0.21/0.22, 9192.74: 1.48/0.28/0.2, 9192.86: 1.48/0.28/0.2, 9192.99: 1.49/0.38/0.17
+9191.7-9221 s: true error 1.25-1.52 m, peak probability up to 0.98, position std down to 0.02 m, health states ['tracking']
+First no_valid_hits: 9221.15 s
+Event localisation_paused at 9222.432 s: {"reason": "localisation_unreliable: uncorrected_scan_streak", "state": null, "elapsed_s": null, "timeout_s": null, "stable_corrections": null}
+Event localisation_recovery at 9222.432 s: {"reason": "fresh_correction_required", "state": "waiting_for_observations", "elapsed_s": 0.0, "timeout_s": 20.0, "stable_corrections": 0}
+Event localisation_recovery at 9242.432 s: {"reason": "recovery_timeout", "state": "failed", "elapsed_s": 20.0, "timeout_s": 20.0, "stable_corrections": 0}
+Inspection log: state paused_localisation, reason localisation_recovery_timeout, visited 443, remaining 26
+Acceptance: collisions 0, failed checks ['mission_complete', 'mandatory_samples_complete', 'physical_return_below_035m']

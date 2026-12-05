@@ -1,0 +1,107 @@
+{
+  "accepted": true,
+  "gates": {
+    "mission_complete": true,
+    "mandatory_samples_complete": true,
+    "valid_three_readings": true,
+    "source_unchanged": true,
+    "physical_trace_complete": true,
+    "zero_physical_contacts": true,
+    "physical_return_below_035m": true,
+    "all_marked_rooms_observed": true,
+    "all_marked_rooms_physically_entered": true,
+    "all_marked_interiors_correctly_labelled": true,
+    "all_layout_room_interiors_visited": true,
+    "normal_observed_exit": true
+  },
+  "mode": "inspection_from_map",
+  "not_applicable_gates": [
+    "exploration_complete",
+    "stopped_map_handoff",
+    "all_installed_signs_confirmed"
+  ],
+  "failed_checks": [],
+  "last_simulation_time_s": 4456.4800000000005,
+  "physical_return_error_m": 0.11029972497765224,
+  "collision_events": 0,
+  "mandatory": 385,
+  "missing_mandatory": [],
+  "required_marked_rooms": [
+    "ARC",
+    "CTS",
+    "RCV",
+    "REJ",
+    "RTN",
+    "SEC",
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05"
+  ],
+  "observed_doors": [
+    "ARC",
+    "CTS",
+    "RCV",
+    "REJ",
+    "RTN",
+    "SEC",
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05"
+  ],
+  "reported_entries": [
+    "ARC",
+    "CTS",
+    "RCV",
+    "REJ",
+    "RTN",
+    "SEC",
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05"
+  ],
+  "physical_room_visits": [
+    "ARC",
+    "CTS",
+    "RCV",
+    "REJ",
+    "RTN",
+    "SEC",
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05"
+  ],
+  "unvisited_layout_rooms": [],
+  "correct_interior_labels": {
+    "W03": 4562,
+    "ARC": 892,
+    "CTS": 878,
+    "REJ": 970,
+    "RTN": 1144,
+    "RCV": 2917,
+    "W01": 3503,
+    "W02": 3513,
+    "W04": 4376,
+    "W05": 4407,
+    "SEC": 160
+  },
+  "wrong_interior_labels": {},
+  "missing_interior_labels": {},
+  "missing_labels_after_transition_grace": {},
+  "room_transition_grace_s": 1.0,
+  "exploration": [],
+  "mission_states": [
+    {
+      "state": "complete",
+      "reason": null
+    }
+  ],
+  "scope": "Inspection only, started from a saved map; mapping-phase gates are not applicable and this is not a full acceptance run."
+}
