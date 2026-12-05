@@ -1,7 +1,13 @@
 # Robotics Group 8
 
-This project simulates a Pioneer 3-DX that maps a factory, identifies rooms,
-samples temperatures and returns to its starting point.
+This project simulates a Pioneer 3-DX in Webots that is placed in an unknown
+building, maps it with our own LiDAR pose-graph SLAM, re-localises on the
+frozen map with a Grid Markov filter, identifies rooms from ArUco door signs,
+samples a hidden temperature field and returns to its starting point. Our
+research question is whether temperature-guided (adaptive) ordering of the
+inspection points finds hotspots as reliably as a uniform sweep while driving
+less. The commands for every result in the report are under
+[Reproducing the reported results](#reproducing-the-reported-results).
 
 ## Quick start
 
@@ -317,6 +323,12 @@ the frozen-map handoff with H.
 
 ## Integrated factory scene
 
+The report's two large layouts are `worlds/factory_layout1.wbt` (layout1)
+and `worlds/factory_layout_a.wbt` (layout_a), run through
+`scripts/run_factory_layout.py` as shown above. `worlds/factory_layout2.wbt`
+and the full plant described below are earlier scenes that the report does
+not use.
+
 Open `worlds/pharmaceutical_plant.wbt` in Webots R2025a. The 112 x 56 m
 factory retains 62 functional spaces, 82 passage openings, shelves, textures
 and room metadata from `room-models`. Its active robot is Letian's Pioneer3dx
@@ -345,6 +357,8 @@ The factory is a conceptual research environment, not a validated GMP design.
   gates without noise and with low noise on seed 1. With low noise on seeds 2
   and 3 it failed 2 and 3 gates: in both runs the pose drifted about 1.5 m
   along a direction with little geometry (a long corridor, a shelf aisle).
+  On layout_a the clean run passed all 15 gates, and the five hotspot-field
+  runs from a saved map passed all 12 gates that apply to them.
   The acceptance procedure checks a continuous mission for room visits,
   mandatory samples, body contacts and measured return to the starting point.
   [Procedure and retained attempts](docs/full_factory_acceptance.md)
