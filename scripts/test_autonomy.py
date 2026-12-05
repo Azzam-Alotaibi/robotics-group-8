@@ -525,7 +525,7 @@ class AutonomyTests(unittest.TestCase):
         self.assertEqual(e.failed,[])
         self.assertEqual(e.state,'exploring')
 
-    def test_disconnected_map_component_is_noted_before_mapping_finishes(self):
+    def test_disconnected_map_component_is_not_reported_as_finished_mapping(self):
         data=np.zeros((24,24));data[[0,-1],:]=1;data[:,[0,-1]]=1
         data[:,12]=1
         nav=InspectionMission(GridMap(data,.2),(1.3,2.1,0))
@@ -534,10 +534,8 @@ class AutonomyTests(unittest.TestCase):
         def refresh(*args):e.navigator=nav;e.last_refresh=1.
         with patch.object(e,'_refresh',side_effect=refresh),patch.object(e,'frontiers',return_value=[]):
             self.assertEqual(e.update(None,[1.3,2.1,0],[],[],1.),(0.,0.))
-            self.assertEqual(e.unreached,[[3.7,2.1]])
-            e.update(None,[1.3,2.1,0],[],[],2.)
-        self.assertEqual(e.state,'complete')
-        self.assertEqual(e.reason,'some_frontiers_unreached')
+        self.assertEqual(e.state,'incomplete')
+        self.assertEqual(e.reason,'disconnected_frontiers')
         self.assertFalse(e.failed)
 
     def test_stalled_staging_prefix_cannot_starve_a_clear_yielding_route(self):

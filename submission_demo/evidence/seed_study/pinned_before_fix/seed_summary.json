@@ -1,0 +1,298 @@
+{
+  "rows": [
+    {
+      "seed": 1,
+      "policy": "uniform",
+      "accepted": true,
+      "failed": [],
+      "contacts": 0,
+      "return_m": 0.17922542856631873,
+      "mandatory": 35,
+      "map_rmse": 0.10832926676396631,
+      "loc_rmse": 0.15401897426131475,
+      "recall": 0.5,
+      "false_pos": 0,
+      "room_acc": 1.0,
+      "dist_m": 97.09221344733247,
+      "insp_s": 456.47999999999996,
+      "dist_to_full_recall_m": null,
+      "same_map": true
+    },
+    {
+      "seed": 1,
+      "policy": "adaptive",
+      "accepted": true,
+      "failed": [],
+      "contacts": 0,
+      "return_m": 0.06361086313518413,
+      "mandatory": 35,
+      "map_rmse": 0.10832926676396631,
+      "loc_rmse": 0.15831536160084989,
+      "recall": 0.5,
+      "false_pos": 1,
+      "room_acc": 1.0,
+      "dist_m": 86.81815676702857,
+      "insp_s": 393.21599999999995,
+      "dist_to_full_recall_m": null,
+      "same_map": true
+    },
+    {
+      "seed": 2,
+      "policy": "adaptive",
+      "accepted": true,
+      "failed": [],
+      "contacts": 0,
+      "return_m": 0.04137312385181874,
+      "mandatory": 38,
+      "map_rmse": 0.04221785147197873,
+      "loc_rmse": 0.09371708708110923,
+      "recall": 1.0,
+      "false_pos": 1,
+      "room_acc": 1.0,
+      "dist_m": 102.37268340872897,
+      "insp_s": 515.328,
+      "dist_to_full_recall_m": 66.40310732531049,
+      "same_map": true
+    },
+    {
+      "seed": 2,
+      "policy": "uniform",
+      "accepted": true,
+      "failed": [],
+      "contacts": 0,
+      "return_m": 0.0575435594788624,
+      "mandatory": 38,
+      "map_rmse": 0.04221785147197873,
+      "loc_rmse": 0.09042521230981934,
+      "recall": 1.0,
+      "false_pos": 0,
+      "room_acc": 1.0,
+      "dist_m": 109.02049351037515,
+      "insp_s": 528.0640000000001,
+      "dist_to_full_recall_m": 101.5510833149085,
+      "same_map": true
+    },
+    {
+      "seed": 3,
+      "policy": "adaptive",
+      "accepted": false,
+      "failed": [
+        "mission_complete",
+        "mandatory_samples_complete",
+        "valid_three_readings",
+        "physical_return_below_035m",
+        "exploration_complete",
+        "stopped_map_handoff",
+        "all_installed_signs_confirmed",
+        "all_marked_rooms_physically_entered",
+        "all_marked_interiors_correctly_labelled",
+        "all_layout_room_interiors_visited"
+      ],
+      "contacts": 0,
+      "return_m": null,
+      "mandatory": null,
+      "map_rmse": null,
+      "loc_rmse": null,
+      "recall": null,
+      "false_pos": null,
+      "room_acc": null,
+      "dist_m": null,
+      "insp_s": null,
+      "dist_to_full_recall_m": null,
+      "same_map": null,
+      "note": "unresolved_frontiers"
+    },
+    {
+      "seed": 3,
+      "policy": "uniform",
+      "accepted": false,
+      "failed": [
+        "mission_complete",
+        "mandatory_samples_complete",
+        "valid_three_readings",
+        "physical_return_below_035m",
+        "exploration_complete",
+        "stopped_map_handoff",
+        "all_installed_signs_confirmed",
+        "all_marked_rooms_physically_entered",
+        "all_marked_interiors_correctly_labelled",
+        "all_layout_room_interiors_visited"
+      ],
+      "contacts": 0,
+      "return_m": null,
+      "mandatory": null,
+      "map_rmse": null,
+      "loc_rmse": null,
+      "recall": null,
+      "false_pos": null,
+      "room_acc": null,
+      "dist_m": null,
+      "insp_s": null,
+      "dist_to_full_recall_m": null,
+      "same_map": null,
+      "note": "unresolved_frontiers"
+    },
+    {
+      "seed": 4,
+      "policy": "adaptive",
+      "accepted": true,
+      "failed": [],
+      "contacts": 0,
+      "return_m": 0.11990533101090108,
+      "mandatory": 39,
+      "map_rmse": 0.04215071874787728,
+      "loc_rmse": 0.08553676104746265,
+      "recall": 1.0,
+      "false_pos": 0,
+      "room_acc": 1.0,
+      "dist_m": 94.39035550327756,
+      "insp_s": 481.28,
+      "dist_to_full_recall_m": 56.47476261489819,
+      "same_map": true
+    },
+    {
+      "seed": 4,
+      "policy": "uniform",
+      "accepted": true,
+      "failed": [],
+      "contacts": 0,
+      "return_m": 0.104996461142839,
+      "mandatory": 39,
+      "map_rmse": 0.04215071874787728,
+      "loc_rmse": 0.08340454930769989,
+      "recall": 1.0,
+      "false_pos": 0,
+      "room_acc": 1.0,
+      "dist_m": 89.21471767944647,
+      "insp_s": 432.928,
+      "dist_to_full_recall_m": 82.31474608229777,
+      "same_map": true
+    },
+    {
+      "seed": 5,
+      "policy": "adaptive",
+      "accepted": true,
+      "failed": [],
+      "contacts": 0,
+      "return_m": 0.07580757810211247,
+      "mandatory": 38,
+      "map_rmse": 0.039704079799541346,
+      "loc_rmse": 0.0796930786599741,
+      "recall": 1.0,
+      "false_pos": 0,
+      "room_acc": 1.0,
+      "dist_m": 76.49042478904992,
+      "insp_s": 413.56800000000004,
+      "dist_to_full_recall_m": 58.66013747394251,
+      "same_map": true
+    },
+    {
+      "seed": 5,
+      "policy": "uniform",
+      "accepted": true,
+      "failed": [],
+      "contacts": 0,
+      "return_m": 0.07195037741386656,
+      "mandatory": 38,
+      "map_rmse": 0.039704079799541346,
+      "loc_rmse": 0.08023225548971256,
+      "recall": 1.0,
+      "false_pos": 1,
+      "room_acc": 1.0,
+      "dist_m": 87.55575439487275,
+      "insp_s": 444.92800000000005,
+      "dist_to_full_recall_m": 79.43573411440511,
+      "same_map": true
+    }
+  ],
+  "summary": {
+    "uniform": {
+      "n": 5,
+      "accepted": 4,
+      "return_m": [
+        0.103,
+        0.054,
+        4
+      ],
+      "map_rmse": [
+        0.058,
+        0.034,
+        4
+      ],
+      "loc_rmse": [
+        0.102,
+        0.035,
+        4
+      ],
+      "recall": [
+        0.875,
+        0.25,
+        4
+      ],
+      "room_acc": [
+        1.0,
+        0.0,
+        4
+      ],
+      "dist_m": [
+        95.721,
+        9.794,
+        4
+      ],
+      "insp_s": [
+        465.6,
+        42.738,
+        4
+      ],
+      "dist_to_full_recall_m": [
+        87.767,
+        12.024,
+        3
+      ]
+    },
+    "adaptive": {
+      "n": 5,
+      "accepted": 4,
+      "return_m": [
+        0.075,
+        0.033,
+        4
+      ],
+      "map_rmse": [
+        0.058,
+        0.034,
+        4
+      ],
+      "loc_rmse": [
+        0.104,
+        0.036,
+        4
+      ],
+      "recall": [
+        0.875,
+        0.25,
+        4
+      ],
+      "room_acc": [
+        1.0,
+        0.0,
+        4
+      ],
+      "dist_m": [
+        90.018,
+        11.03,
+        4
+      ],
+      "insp_s": [
+        450.848,
+        57.14,
+        4
+      ],
+      "dist_to_full_recall_m": [
+        60.513,
+        5.217,
+        3
+      ]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+Reduced factory: indoor outline only -- 2026-12-02
+
+Removed the exterior circulation apron from the user-facing 31-region
+factory. The previous project is retained separately as
+work/reduced_factory_31_before_outer_roads_removed in the task workspace.
+The current canonical world is work/reduced_factory_31/worlds/experiment.wbt.
+
+The 28 x 28 m rectangular outdoor floor is replaced by five physical indoor
+floor slabs following the stepped building outline. The new overall bounds
+are approximately 25.6 x 23.1 m, including outer wall thickness. No floor
+remains in the exterior ring or unused southwest corner. Twelve physical
+outline wall segments seal the perimeter, including corridor ends and the
+former exterior doors at RCV west and ADM south. Existing exterior site
+fences are removed, and protruding building walls clipped to the outline.
+All indoor doors, room bounds, shelves, markers and robot calibration remain.
+There are still 31 regions and six marked storage/quarantine rooms.
+
+make_half_size_factory.py --reduce-rooms now generates this geometry.
+Evaluation metadata includes the actual indoor floor rectangles and outline;
+the static geometry check treats unsupported space as blocked.
+
+Validation: all 31 regions retain conservative static paths at 0.05 m
+resolution with a 0.32 m robot radius. Fourteen geometry/build regression
+tests passed. A fresh physical startup run reached 35.84 simulated seconds,
+zero physical contacts, no controller exception, and normal robot logs.
+The canonical project's current runtime matches that short test.
+This is not complete mission acceptance; old maps/results must not be reused.
+The old-road long run was explicitly interrupted for this geometry change.
+No push has been made.

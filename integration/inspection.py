@@ -9,11 +9,8 @@ from collections import deque
 
 import numpy as np
 from scipy.ndimage import center_of_mass, distance_transform_edt, label
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
-from integration.hotspot_groups import hotspot_clusters
-from integration.footprint_search import FootprintPassage, escape_move, known_command, known_footprint, map_escape_limits
+from integration.footprint_search import FootprintPassage, known_command, known_footprint, map_escape_limits
 from integration.progress import MotionProgress
 from integration.robot_geometry import pioneer_clearance
 from slam.geometry import between, compose
@@ -25,10 +22,6 @@ class InspectionMission:
     # A logged left-right swing of about 0.5 rad either way reads about 1.0,
     # while small corrections of up to 0.3 rad stay below this.
     turn_stall_extent = .6
-    # The guard can also veto a turn before it sweeps much heading: the robot
-    # then swaps between the vetoed grid turn and a small clearance turn while
-    # the heading hardly changes. A few vetoes with no translation is a stall.
-    veto_stall_count = 3
 
     def __init__(self, grid, start_pose, strategy='uniform', spacing_m=.8,
                  radius_m=.32, threshold_c=25.0, repeats=3,
@@ -37,8 +30,9 @@ class InspectionMission:
                  allow_start_margin=False, settle_s=.6, dynamic_wait_s=60.,
                  max_dynamic_backoffs=3, snap_margin=False, refine_rounds=0,
                  reading_sd_c=.2, extra_point_budget_s=90., en_route_readings=False,
-                 en_route_spacing_m=.2, prefer_static_clearance=False, allow_body_start=False):
-        if strategy not in ('uniform', 'adaptive', 'route', 'tour'):
+                 en_route_spacing_m=.2, prefer_static_clearance=False, allow_body_start=False,
+                 smooth_tracking=False, route_distance=False, adaptive_refine_rounds=0):
+        if strategy not in ('uniform', 'adaptive', 'route'):
             raise ValueError('Unknown sampling strategy')
         if spacing_m <= 0 or radius_m <= 0 or repeats < 1 or timeout_s <= 0:
             raise ValueError('Invalid inspection parameters')
@@ -47,6 +41,12 @@ class InspectionMission:
             raise ValueError('Inspection speed exceeds supported limits')
         self.linear_speed = linear_speed_m_s
         self.angular_speed = angular_speed_rad_s
+        if not isinstance(smooth_tracking, bool):
+            raise ValueError('Smooth tracking flag must be boolean')
+        self.smooth_tracking = smooth_tracking
+        if not isinstance(route_distance, bool):
+            raise ValueError('Route-distance flag must be boolean')
+        self.route_distance = route_distance
         if not math.isfinite(settle_s) or settle_s<0:
             raise ValueError('Sample settling time must be finite and nonnegative')
         self.settle_s=settle_s
@@ -58,12 +58,6 @@ class InspectionMission:
         self.blocked_candidates={}
         self.deferral_counts={}
         self.max_point_deferrals=3
-        # Points deferred max_point_deferrals times wait at the back of the
-        # queue instead of being dropped; only a second round of deferrals
-        # at the end gives them up.
-        self.parked=[]
-        # parked points given one more turn once nothing fresh was left
-        self.last_round_tried=set()
         if not isinstance(max_dynamic_backoffs,int) or max_dynamic_backoffs<0:
             raise ValueError('Dynamic backoff budget must be a nonnegative integer')
         self.max_backoffs=max_dynamic_backoffs
@@ -90,16 +84,12 @@ class InspectionMission:
         self.passage=FootprintPassage()
         self.passage_goal=None
         self.guard_blocked=False
-        self.guard_veto_times=[]
-        self.last_guard_veto=None
-        self.kept_after_veto=0
         self.passage_progress_anchor=None
         self.motion_progress=MotionProgress()
         self.translation_progress_time=None
         self.encoder_progress_time=None
         self.arrived_since=None
         self.strategy = strategy
-        self.tour_rank = None
         self.threshold = threshold_c
         self.repeats = repeats
         self.period = sample_period_s
@@ -125,6 +115,12 @@ class InspectionMission:
         reachable = self.reachable_from(anchor)
         if not isinstance(refine_rounds,int) or refine_rounds<0:
             raise ValueError('Refinement rounds must be a nonnegative integer')
+        if type(adaptive_refine_rounds) is not int or adaptive_refine_rounds<0:
+            raise ValueError('Adaptive refinement rounds must be a nonnegative integer')
+        if strategy == 'adaptive':
+            # The adaptive policy also revisits warm, unconfirmed parts of the
+            # temperature map after the shared grid; uniform/route never do.
+            refine_rounds = max(refine_rounds, adaptive_refine_rounds)
         if not math.isfinite(reading_sd_c) or reading_sd_c<=0:
             raise ValueError('Temperature reading sd must be positive and finite')
         if not math.isfinite(extra_point_budget_s) or extra_point_budget_s<=0:
@@ -161,17 +157,20 @@ class InspectionMission:
         self.extra_budget = extra_point_budget_s
         self.extra_spent = {}
         self.extra_clock = (None, 0.)
+        # per best-effort point: the budget plus twice the drive time from
+        # where the robot was when it first set off for that point
+        self.extra_allowance = {}
         self.abandoned = []
         self.samples = []
         self.hotspots = []
-        # neighbouring grid points over one hot patch are a spacing apart, so
-        # they have to link at a bit more than that to stay one cluster
-        self.hotspot_link = 1.5 * spacing_m
         self.state = 'inspecting'
         self.target = None
         self.path = []
         self.path_anchor = None
         self.dynamic = {}
+        self.turn_commit = None
+        # Set by the margin-limited explorer, which has no body-route fallback.
+        self.long_turns = False
         self.blocked_since = None
         self.blocked_by_guard = False
         self.readings = []
@@ -181,7 +180,6 @@ class InspectionMission:
         self.started = None
         self.last_pose = None
         self.distance = 0.0
-        self.last_odometry = None
         self.reason = None
         self.progress_time = None
         self.best_distance = math.inf
@@ -323,15 +321,21 @@ class InspectionMission:
         confirmed = [s['position_m'] for s in self.samples if s['confirmed_above_threshold']]
 
         # off the edge of the margin if possible, else anywhere reachable
+        # a point already given up on is not offered again: a later round
+        # takes the region's next-best cell instead of dropping it at once
+        dropped = set(self.abandoned)
         points = refinement_points(heat, xy, confirmed, self.threshold,
-                                   lambda px, py: self.comfortable(self.cell((px, py))))
+                                   lambda px, py: self.cell((px, py)) not in dropped
+                                   and self.comfortable(self.cell((px, py))))
         if not points:
             points = refinement_points(heat, xy, confirmed, self.threshold,
-                                       lambda px, py: self.cell((px, py)) in self.reachable)
+                                       lambda px, py: self.cell((px, py)) not in dropped
+                                       and self.cell((px, py)) in self.reachable)
         cells = []
         for point in points:
             cell = self.cell(point)
-            if cell not in self.visited and cell not in self.remaining and cell not in cells:
+            if (cell not in self.visited and cell not in self.remaining and cell not in cells
+                    and cell not in dropped):
                 cells.append(cell)
         return cells
 
@@ -388,6 +392,21 @@ class InspectionMission:
     def escape_path(self,start,dynamic):
         """Exit a known-free inflation margin within 0.6 m, without relocation.
 
+        The strict search below requires every step to be at least as clear as
+        the previous one. Where it finds nothing, one more search keeps every
+        step at least as clear as the start (the margin cannot get worse than
+        where the robot already is). A wall-following band of 0.28-0.30 m with
+        a single 0.32 m cell otherwise left the robot with no route at all
+        (three rooms, moving cart, seed 3, 4 Dec 2026).
+        """
+        path=self._escape_path(start,dynamic,stepwise=True)
+        if path or not (0<=start[1]<self.grid.height and 0<=start[0]<self.grid.width):
+            return path
+        return self._escape_path(start,dynamic,stepwise=False)
+
+    def _escape_path(self,start,dynamic,stepwise):
+        """Exit a known-free inflation margin within 0.6 m, without relocation.
+
         Each actual prefix step is cardinal and known free. An initial static
         margin cannot get worse; an already statically clear start may use any
         inflated-free passage. The driving guard remains active.
@@ -416,7 +435,8 @@ class InspectionMission:
                 if dest in self.dynamic_hits:continue
                 if not self.grid.free[yy,xx] or math.dist(dest,start)*self.grid.resolution>.6+1e-9:continue
                 if static_margin:
-                    if self.clearance_map[yy,xx]+1e-9<self.clearance_map[y,x]:continue
+                    floor=self.clearance_map[y,x] if stepwise else self.clearance_map[start[1],start[0]]
+                    if self.clearance_map[yy,xx]+1e-9<floor:continue
                 elif not self.is_free(dest):
                     continue
                 if live_margin and distance(dest)+1e-9<distance((x,y)):continue
@@ -486,27 +506,60 @@ class InspectionMission:
         A valid body manoeuvre can end inside the conservative circular
         inflation margin. Do not require that same circular planner to approve
         recovery before asking the full body planner to find a route.
+        Prefer clearance softly: the shortest raw-cell path can hug a wall
+        and nominate an intermediate goal into which the body cannot fit,
+        even when the same known-free component contains a wider route.
         """
         def free(cell):
             x,y=cell
             return 0<=x<self.grid.width and 0<=y<self.grid.height and self.grid.free[y,x]
         if not free(start) or not free(goal):return []
         queue=[(math.dist(start,goal),0,start)];costs={start:0};previous={}
-        for _ in range(10000):
-            if not queue:break
+        # The consistent heuristic settles each known-free cell at most once.
+        # A fixed count of heap pops can falsely disconnect a large map because
+        # stale entries consume the allowance before a reachable goal is visited.
+        settled=set()
+        while queue:
             _,cost,cell=heapq.heappop(queue)
-            if cost!=costs.get(cell):continue
+            if cell in settled or cost!=costs.get(cell):continue
+            settled.add(cell)
             if cell==goal:
                 path=[cell]
                 while cell!=start:cell=previous[cell];path.append(cell)
                 return path[::-1]
             x,y=cell
             for dest in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
-                new=cost+1
-                if not free(dest) or new>=costs.get(dest,math.inf):continue
+                if not free(dest):continue
+                clearance=max(self.grid.resolution/2,
+                              self.clearance_map[dest[1],dest[0]]-self.grid.resolution/2)
+                new=cost+1+(self.radius/clearance)**2
+                if new>=costs.get(dest,math.inf):continue
                 costs[dest]=new;previous[dest]=cell
                 heapq.heappush(queue,(new+math.dist(dest,goal),new,dest))
         return []
+
+    def route_costs(self, pose, candidates):
+        """Drivable route length (m) from the robot to each listed candidate.
+
+        Stops once every candidate is settled. Returns {} when the robot
+        cannot leave its cell, so callers fall back to straight distances.
+        """
+        escape = self.escape_path(self.cell(pose[:2]), set())
+        if not escape:
+            return {}
+        wanted, found = set(candidates), {}
+        queue, costs = [(0., escape[-1])], {escape[-1]: 0.}
+        while queue and len(found) < len(wanted):
+            cost, cell = heapq.heappop(queue)
+            if cost > costs[cell]:
+                continue
+            if cell in wanted:
+                found[cell] = cost * self.grid.resolution
+            for dest, step in self.neighbours(cell, set()):
+                if cost + step < costs.get(dest, math.inf):
+                    costs[dest] = cost + step
+                    heapq.heappush(queue, (cost + step, dest))
+        return found
 
     def nearest_by_route(self, pose, candidates):
         """The candidate with the shortest drivable route from the robot."""
@@ -528,88 +581,28 @@ class InspectionMission:
                     heapq.heappush(queue, (cost + step, dest))
         return straight
 
-    def route_distances(self, cells):
-        """Shortest drivable distances (m) between cells on the inflated map."""
-        free = self.free
-        h, w = free.shape
-        index = -np.ones((h, w), dtype=int)
-        ys, xs = np.nonzero(free)
-        index[ys, xs] = np.arange(len(ys))
-        rows, cols, steps = [], [], []
-        for dx, dy in ((1, 0), (0, 1), (1, 1), (1, -1)):
-            x2, y2 = xs + dx, ys + dy
-            ok = (x2 >= 0) & (x2 < w) & (y2 >= 0) & (y2 < h)
-            ok[ok] &= free[y2[ok], x2[ok]]
-            if dx and dy:
-                # Same corner rule as neighbours(): no cutting past a blocked cell.
-                ok[ok] &= free[ys[ok], x2[ok]] & free[y2[ok], xs[ok]]
-            rows.append(index[ys[ok], xs[ok]])
-            cols.append(index[y2[ok], x2[ok]])
-            steps.append(np.full(int(ok.sum()), math.hypot(dx, dy) * self.grid.resolution))
-        graph = coo_matrix((np.concatenate(steps), (np.concatenate(rows), np.concatenate(cols))),
-                           shape=(len(ys), len(ys))).tocsr()
-        # A cell outside the inflated free space (the start margin) uses the
-        # nearest free cell; the drive there is short and planned as usual.
-        _, (iy, ix) = distance_transform_edt(~free, return_indices=True)
-        nodes = [index[iy[y, x], ix[y, x]] for x, y in cells]
-        distances = dijkstra(graph, directed=False, indices=nodes)[:, nodes]
-        distances[~np.isfinite(distances)] = 1e4
-        return distances
-
-    def tour_order(self, start, cells, end=None, max_passes=50):
-        """One visit order for all cells, planned before the first move.
-
-        Nearest-by-route builds a first order, then 2-opt reverses stretches
-        while that shortens the whole drive, which ends at `end` (home) or
-        back at the start. Offline on the layout1 map this cut the drive
-        about 9% against picking the nearest point each time."""
-        if not cells:
-            return []
-        last = len(cells) + 1
-        distances = self.route_distances([start] + list(cells) + [start if end is None else end])
-        left = set(range(1, last))
-        tour, current = [0], 0
-        while left:
-            current = min(left, key=lambda j: (distances[current, j], j))
-            left.discard(current)
-            tour.append(current)
-        tour = np.array(tour + [last])
-        for _ in range(max_passes):
-            improved = False
-            for a in range(1, len(tour) - 2):
-                before, first = tour[a - 1], tour[a]
-                ends, afters = tour[a + 1:-1], tour[a + 2:]
-                gain = (distances[before, first] + distances[ends, afters]
-                        - distances[before, ends] - distances[first, afters])
-                best = int(np.argmax(gain))
-                if gain[best] > 1e-6:
-                    tour[a:a + best + 2] = tour[a:a + best + 2][::-1]
-                    improved = True
-            if not improved:
-                break
-        return [cells[i - 1] for i in tour[1:-1]]
-
     def choose_target(self, pose, candidates=None):
         candidates=self.remaining if candidates is None else candidates
-        candidates=self.queue_order(candidates)
-        if self.strategy == 'tour':
-            if self.tour_rank is None:
-                order = self.tour_order(self.cell(pose[:2]), list(self.remaining), self.home)
-                self.tour_rank = {cell: i for i, cell in enumerate(order)}
-            planned = [cell for cell in candidates if cell in self.tour_rank]
-            if planned:
-                return min(planned, key=self.tour_rank.get)
-        if self.strategy in ('route', 'tour'):
+        # A deferred mandatory point stays required, but other available work
+        # should run before returning to its temporarily blocked approach.
+        available=[cell for cell in candidates if cell not in self.blocked_candidates]
+        if available:
+            candidates=available
+        if self.strategy == 'route':
             return self.nearest_by_route(pose, candidates)
         if self.strategy == 'uniform' or not self.samples:
             return candidates[0]
         # Same candidates and stopping rule as uniform; warm measured areas
         # only change the order, so policies remain directly comparable.
+        # With route_distance, travel is the drivable route rather than the
+        # straight line, so a point behind a wall is not mistaken for a near one.
+        routes = self.route_costs(pose, candidates) if self.route_distance else {}
         def score(cell):
             point = self.xy(cell)
             warmth = max((max(0,s['mean_c']-20.0)/(1+math.dist(point,s['position_m'])**2)
                           for s in self.samples),default=0)
-            return math.dist(point,pose[:2])/(1+warmth)
+            travel = routes.get(cell, math.dist(point,pose[:2]) + (1e6 if routes else 0))
+            return travel/(1+warmth)
         return min(candidates,key=score)
 
     def waypoint(self, path, pose, dynamic):
@@ -797,15 +790,39 @@ class InspectionMission:
         point=self.waypoint(path,pose,set(self.dynamic))
         error=math.atan2(point[1]-pose[1],point[0]-pose[0])-pose[2]
         error=math.atan2(math.sin(error),math.cos(error))
+        limits = map_escape_limits(self.grid, pose[:2], pose[2])
+        distance = math.dist(pose[:2], point)
+        if self.smooth_tracking and distance > .12 and abs(error) < .65:
+            # Pure pursuit through the existing known-free lookahead point.
+            # Clip speed to the same angular limit and certify the actual arc,
+            # not merely the straight line to its endpoint. The independent
+            # live braking guard still receives every returned command.
+            curvature = 2*math.sin(error)/distance
+            speed = min(self.linear_speed, .8*distance,
+                        self.angular_speed/max(abs(curvature), 1e-12))
+            angular = speed*curvature
+            if known_command(self.grid, pose, speed, angular, pose, limits):
+                return speed, angular
         speed = min(self.linear_speed, math.dist(pose[:2], point)*.8) if abs(error)<.25 else 0.
         angular = max(-self.angular_speed, min(self.angular_speed, error*1.5))
+        if speed > 0 or not self.long_turns:
+            self.turn_commit = None
+        elif self.turn_commit is not None and angular*self.turn_commit < 0:
+            # Already turning the long way round: keep that direction until
+            # aligned, or the short turn becomes certified at every step and
+            # the two alternate without net progress.
+            angular = self.turn_commit*self.angular_speed
         # A clear grid route can still require an unsafe turn from its margin.
-        limits = map_escape_limits(self.grid, pose[:2], pose[2])
         if not known_command(self.grid, pose, speed, angular, pose, limits):
-            # Once the body overlaps a cell the map cannot vouch for, no
-            # command passes that check and the robot would wait forever.
-            # Back out of the overlap first; the live guard still checks it.
-            return escape_move(self.grid, pose, speed, angular, limits)
+            if self.long_turns and speed == 0 and self.turn_commit is None:
+                # The short turn would swing the body into the margin; the
+                # padded Pioneer is not circular, so the other way may be clear.
+                other = -math.copysign(self.angular_speed, angular)
+                if known_command(self.grid, pose, 0., other, pose, limits):
+                    self.turn_commit = 1 if other > 0 else -1
+                    return 0., other
+            self.turn_commit = None
+            return 0., 0.
         return speed, angular
 
     def refuge_body_route(self,pose,ranges,angles,now,odometry,allow_reverse,allow_planned_turn=False):
@@ -862,7 +879,7 @@ class InspectionMission:
                 # Retain the original target and every sampling requirement.
                 # The ordinary two-second refuge release gate will certify
                 # this new route on later observations before any movement.
-                self.count_deferral(self.target)
+                self.count_deferral(self.target,now)
                 self.blocked_candidates[self.target]=now+30.
                 self.target,self.path=alternative,route
                 self.refuge_attempted_targets.add(alternative)
@@ -898,24 +915,14 @@ class InspectionMission:
         guard_blocked,self.guard_blocked=self.guard_blocked,False
         if self.started is None:
             self.started = now
-        # Distance comes from wheel odometry when the controller passes it:
-        # summing the estimate also adds every small jump the filter makes when
-        # a scan corrects it, which counted 4-13% too much on full runs.
-        if odometry is not None:
-            if self.last_odometry is not None:
-                self.distance += math.dist(self.last_odometry[:2],odometry[:2])
-            self.last_odometry = tuple(odometry)
-        elif self.last_pose is not None:
+        if self.last_pose is not None:
             self.distance += math.dist(self.last_pose[:2],pose[:2])
         self.last_pose = tuple(pose)
         if self.state in ('complete','incomplete','cancelled'):
             return 0.0,0.0
         self.observe_navigation_motion(odometry if odometry is not None else pose,now)
-        turn_stalled=self.turn_stalled(now,guard_blocked)
-        # A veto with no other in the last 2 s, see the deferral below.
-        lone_veto=guard_blocked and (self.last_guard_veto is None or now-self.last_guard_veto>2.)
-        if guard_blocked:
-            self.last_guard_veto=now
+        turn_stalled=(now-self.translation_progress_time>8.
+                      and self.motion_progress.turn_extent>self.turn_stall_extent)
         if now-self.started > self.timeout:
             self.state,self.reason = 'incomplete','mission_timeout'
             return 0.0,0.0
@@ -986,7 +993,7 @@ class InspectionMission:
         point = self.goal_point(self.target)
         target_distance = math.dist(pose[:2],point)
         arrival_radius=self.return_radius if self.state=='returning' else self.arrival_radius
-        if self.extra_point_overdue(self.target in self.extra_points and target_distance >= arrival_radius, now):
+        if self.extra_point_overdue(self.target in self.extra_points and target_distance >= arrival_radius, now, pose):
             self.abandon_extra_point()
             return 0.0, 0.0
         if target_distance < arrival_radius:
@@ -1020,7 +1027,11 @@ class InspectionMission:
                 self.backoffs_since_sample=0
                 self.deferrals_since_sample=0
                 if confirmed:
-                    self.hotspots = hotspot_clusters(self.samples, self.hotspot_link)
+                    nearby = next((h for h in self.hotspots if math.dist(h['position_m'],measured_position) <= .8),None)
+                    if nearby is None:
+                        self.hotspots.append({'position_m':measured_position,'confirmations':1})
+                    else:
+                        nearby['confirmations'] += 1
                 self.remaining.remove(self.target)
                 self.visited.add(self.target)
                 self.target,self.path = None,[]
@@ -1064,17 +1075,8 @@ class InspectionMission:
         if not self.path:
             static_path=self.plan(current,self.target,set())
             guide_path=static_path or self.raw_guide(current,self.target)
-            # A single guard veto while the live route to the target is still
-            # open is not a reason to leave it: in final2_noise a W03 aisle
-            # point was dropped this way 0.4 m short of it after returns
-            # inside the body outline. Try the body planner below instead;
-            # a second veto soon after, or a blocked route, defers as before.
-            keep_target=(lone_veto and not turn_stalled
-                         and bool(self.plan(current,self.target,set(self.dynamic))))
-            if keep_target:
-                self.kept_after_veto+=1
-            if (static_path and not turn_stalled and not keep_target and grid_command != (0., 0.)
-                    and self.state=='inspecting' and self.deferrals_since_sample<max(1,len(self.remaining)-1)):
+            if (static_path and not turn_stalled and grid_command != (0., 0.) and self.state=='inspecting' and
+                    self.deferrals_since_sample<max(1,len(self.remaining)-1)):
                 # A transient obstacle may cover the next sampling point.
                 # Visit another reachable candidate, retaining every deferred
                 # point and its original sampling requirement for a later try.
@@ -1083,7 +1085,7 @@ class InspectionMission:
                     alternative=self.choose_target(pose,choices)
                     candidate_path=self.plan(current,alternative,set(self.dynamic))
                     if candidate_path:
-                        self.count_deferral(self.target)
+                        self.count_deferral(self.target,now)
                         self.target,self.path=alternative,candidate_path
                         self.reset_passage()
                         self.path_anchor=current
@@ -1135,22 +1137,6 @@ class InspectionMission:
                 retreat=self.holding_path(current,set(self.dynamic))
                 if retreat and (self.lateral_refuge(current,retreat[-1]) or now-self.blocked_since>3.):
                     return self.begin_holding(retreat,pose,now)
-            # Repeated guard vetoes already ran against the 30 s progress
-            # deadline before the stall was seen; waiting here must not
-            # stretch that to the longer obstacle wait.
-            if (turn_stalled and len(self.guard_veto_times)>=self.veto_stall_count
-                    and self.no_progress(now)):return 0.,0.
-            if (static_path and self.state=='inspecting' and self.target in self.parked
-                    and now-self.blocked_since>20.):
-                # Already put off again and again and still blocked. While
-                # other points are waiting it goes back in the queue for a
-                # later try; once nothing else is left it is recorded as
-                # missed and the robot goes home instead of ending here.
-                if self.retry_parked_later():
-                    self.postpone_parked_target(now)
-                else:
-                    self.drop_parked_target()
-                return 0.,0.
             if static_path:
                 # A blocked destination must not stop us far from a doorway.
                 # Follow only the contiguous live-clear prefix, retaining the
@@ -1185,15 +1171,29 @@ class InspectionMission:
         if self.no_progress(now):return 0.0,0.0
         return grid_command
 
-    def extra_point_overdue(self, heading_for_it, now):
-        """Count only the time spent heading for a best-effort point against its budget."""
+    def extra_point_overdue(self, heading_for_it, now, pose=None):
+        """Count only the time spent heading for a best-effort point against its budget.
+
+        A fixed budget gave up on a refinement point 6.75 m away while the robot
+        was 0.79 m short of it, so with a pose the allowance also covers twice
+        the drive time along the route from where the robot set off."""
         cell, seen = self.extra_clock
         self.extra_clock = (self.target if heading_for_it else None, now)
         if not heading_for_it:
             return False
         if cell == self.target:
             self.extra_spent[cell] = self.extra_spent.get(cell, 0.) + now - seen
-        return self.extra_spent.get(self.target, 0.) > self.extra_budget
+        return self.extra_spent.get(self.target, 0.) > self.extra_allowance_for(self.target, pose)
+
+    def extra_allowance_for(self, cell, pose):
+        if pose is None:
+            return self.extra_budget
+        if cell not in self.extra_allowance:
+            length = self.route_costs(pose, [cell]).get(cell)
+            if length is None:
+                length = math.dist(pose[:2], self.xy(cell))
+            self.extra_allowance[cell] = self.extra_budget + 2. * length / self.linear_speed
+        return self.extra_allowance[cell]
 
     def abandon_extra_point(self):
         """Give up on the snapped or refinement point the robot is heading for."""
@@ -1205,87 +1205,34 @@ class InspectionMission:
         self.readings, self.reading_positions = [], []
 
     def give_up_point(self, cell):
+        if cell not in self.extra_points:
+            raise ValueError('Mandatory sampling points cannot be abandoned')
         if cell in self.remaining:
             self.remaining.remove(cell)
-        if cell in self.parked:
-            self.parked.remove(cell)
         self.abandoned.append(cell)
 
-    def fresh_points_left(self, cell=None):
-        """True while a point other than cell (default the target) has not been parked."""
-        cell = self.target if cell is None else cell
-        return any(c != cell and c not in self.parked for c in self.remaining)
-
-    def retry_parked_later(self):
-        """Should a stuck parked target go back in the queue instead of being dropped?
-
-        Yes while fresh points are left. Once only parked points are left,
-        each gets one more turn after the others before it is given up."""
-        if self.fresh_points_left():
-            return True
-        if self.target in self.last_round_tried or not any(c != self.target for c in self.remaining):
-            return False
-        self.last_round_tried.add(self.target)
-        return True
-
-    def postpone_parked_target(self, now):
-        """Leave a stuck parked point in the queue and go to another one first."""
-        stuck = self.target
-        self.blocked_candidates[stuck] = now + 30.
-        others = [c for c in self.remaining if c != stuck]
-        pose = self.last_pose or (*self.home_position, 0.)
-        self.target = self.choose_target(pose, others)
-        self.path = []
-        self.reset_passage()
-        self.blocked_since = None
-        self.arrived_since = None
-        self.readings, self.reading_positions = [], []
-        self.progress_time, self.best_distance = now, math.inf
-
-    def drop_parked_target(self):
-        """Give up the parked point being tried and pick the next target."""
-        self.give_up_point(self.target)
-        self.target, self.path = None, []
-        self.reset_passage()
-        self.blocked_since = None
-        self.arrived_since = None
-        self.readings, self.reading_positions = [], []
-
-    def queue_order(self, cells):
-        """Leave parked points until nothing else is left to try."""
-        fresh=[c for c in cells if c not in self.parked]
-        return fresh or list(cells)
-
-    def count_deferral(self, cell):
-        """Park a point after a few deferrals and only give it up after a
-        few more once it is all that is left.
-
-        Every grid point is needed for acceptance, so a point that is blocked
-        for now goes to the back of the queue rather than being dropped, and
-        is only given up while every other point left is parked too."""
+    def count_deferral(self, cell, now):
         self.deferral_counts[cell] = self.deferral_counts.get(cell, 0) + 1
-        count = self.deferral_counts[cell]
-        if count >= 2 * self.max_point_deferrals and not self.fresh_points_left(cell):
-            self.give_up_point(cell)
-        elif count >= self.max_point_deferrals and cell not in self.parked:
-            self.parked.append(cell)
+        if self.deferral_counts[cell] >= self.max_point_deferrals:
+            if cell in self.extra_points:
+                self.give_up_point(cell)
+            else:
+                # Break the immediate alternation, without redefining success.
+                # The original candidate must still be sampled on a later try.
+                self.blocked_candidates[cell]=now+30.
+                if cell in self.remaining:
+                    self.remaining.remove(cell)
+                    self.remaining.append(cell)
 
     def no_progress(self, now):
         """True once the robot has gone 30 s without getting closer.
 
         For a grid point or the way home that ends the mission. A best-effort
-        point, or a grid point already parked after repeated deferrals, is
-        dropped instead and the mission carries on with the rest."""
+        point is dropped instead and the mission carries on with the rest."""
         if now - self.progress_time <= 30:
             return False
         if self.state == 'inspecting' and self.target in self.extra_points:
             self.abandon_extra_point()
-        elif self.state == 'inspecting' and self.target in self.parked:
-            if self.retry_parked_later():
-                self.postpone_parked_target(now)
-            else:
-                self.drop_parked_target()
-            self.progress_time = now
         else:
             self.state, self.reason = 'incomplete', 'no_navigation_progress'
         return True
@@ -1332,20 +1279,6 @@ class InspectionMission:
         self.passage_goal=None
         self.passage_progress_anchor=None
         if retry:self.last_passage_plan=-math.inf
-
-    def turn_stalled(self,now,guard_blocked):
-        """True once the robot has turned in place for 8 s without moving off.
-
-        Either it has swung through a wide arc, or the guard keeps vetoing its
-        turns. Only vetoes since the last translation count."""
-        since=self.translation_progress_time
-        self.guard_veto_times=[t for t in self.guard_veto_times if t>=since]
-        if guard_blocked:
-            self.guard_veto_times.append(now)
-        if now-since<=8.:
-            return False
-        return (self.motion_progress.turn_extent>self.turn_stall_extent
-                or len(self.guard_veto_times)>=self.veto_stall_count)
 
     def record_passage_progress(self,pose,odometry,now):
         observed=tuple(odometry if odometry is not None else pose)
@@ -1400,12 +1333,11 @@ class InspectionMission:
                 'shelter_backoffs':self.shelter_backoffs,
                 'lateral_backoffs':self.lateral_backoffs,
                 'footprint_passage_steps':self.footprint_passage_steps,
-                'samples':self.samples,'hotspots':self.hotspots,'hotspot_link_m':self.hotspot_link,
+                'samples':self.samples,'hotspots':self.hotspots,
                 'snapped_cells':[list(c) for c in self.snapped],
                 'refinement_cells':[list(c) for c in self.refinement_cells],
                 'refine_rounds_used':self.refine_round,
                 'abandoned_cells':[list(c) for c in self.abandoned],
-                'parked_cells':[list(c) for c in self.parked],
                 'en_route_readings':self.en_route,
                 **self.map_summary(),
                 'distance_estimated_m':self.distance,

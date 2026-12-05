@@ -1,0 +1,16 @@
+Plant, route order, seed 1, Windows run with the code before the wall-reverse
+fix (adaptive seed 1 failed identically). FAILED: exploration_no_motion at
+1880 s, 0 contacts.
+
+At 1790 s the robot stood 0.28 m from a wall (estimate (-1.07, 2.34),
+heading 2.31 rad). The full-body map check rejected both in-place turns and
+forward motion, the scan-turn fallback therefore returned (0, 0), and after
+90 s without encoder progress exploration ended. The rear was observed clear
+and a straight reverse passes the same map check (scripts/fixtures/
+wall_pocket_map.json, scripts/test_wall_pocket_reverse.py).
+
+Fix (integration/exploration.py observed_scan_turn): when neither turn is
+possible and reversing is permitted, back off at 0.06 m/s under the same map
+and live-guard checks. The repeated seed-1 runs logged 8 reversals each and
+completed exploration. No three-room run ever issued a zero command while
+exploring, so the change cannot alter them.

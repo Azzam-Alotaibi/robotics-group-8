@@ -1,0 +1,61 @@
+Factory stationary-loop diagnosis -- 2026-12-02
+
+Observed behaviour
+reduced_factory31_clearance_fast_retry stayed in exploring/idle with zero
+commands. Independent physical trace over 120 simulated seconds travelled
+approximately 4.9e-8 m. This is stationary, not slow exploration. No contacts
+were recorded. The run was externally stopped after retaining all evidence;
+see stalled-run-interruption.json. It is not a successful mission or a normal
+observed exit. The independent compact candidate continues separately.
+
+Exact sensor-only reconstruction
+PosePipeline reconstructed 10149 logged high/low lidar and encoder samples
+through 1300 simulated seconds. Every reconstructed x/y/theta matched the
+original logged mapping pose exactly, maximum delta zero. The final graph
+has 1544 keyframes. Reconstruction took 59.432 wall seconds. Ground truth
+was not used for reconstruction or navigation. Result and map retained in
+the task work directory, dec01_perf_audit/live-factory-map-replay/.
+
+Mechanism reproduced on the stationary snapshot
+Reset-history exploration against this frozen map stayed exploring for
+160 simulated seconds, changing targets at about 25-second intervals but
+never producing a nonzero command. Its per-target timer resets at each
+retargeting; this masks overall stagnation. This replay resets explorer
+history and is not an exact reconstruction of its full original target list.
+
+Map/body conflict
+Initial diagnosis grouped all non-free/non-occupied cells as unknown. A
+cell-level check corrected this: the single intersected cell has observed
+occupancy probability 0.622459, below the occupied threshold 0.65 but above
+the free threshold 0.35. It is not unobserved (-1). Its overlap with the
+padded body is 0.003064 m. No occupied-cell escape exemptions applied.
+All eight originally probed forward/reverse/turn commands
+were refused by the existing full-body map validator, although the recorded
+live braking guard would permit them. These refusals must not be bypassed:
+unknown space is not certified free. This is distinct from the earlier
+wall-hugging raw-guidance bug, whose separate local repair passed physical
+traversal. The observed-margin exit inconsistency has since been repaired
+and tested locally; see factory_observed_margin_exit_fix.txt. No claim of a
+fully repaired factory follows from a local test.
+
+Implemented bounded failure and diagnostics
+FrontierExplorer now keeps an overall MotionProgress monitor independent
+of target selection and per-target progress timers. It uses the supplied
+encoder pose in production. If no new translation or bounded turn extent
+is observed for 90 seconds, state becomes incomplete/exploration_no_motion.
+Goal changes and map-pose corrections cannot renew this timer. It never
+reports success or clears unknown cells. Controller log samples now include
+target, progress time, global/body route sizes and failure/invalidated counts.
+Current pinned simulation projects are not hot patched.
+
+Targeted tests verify retarget/map-pose changes do not hide stationary
+encoders, actual encoder translation renews the deadline, and repeated
+heading oscillations cannot provide unlimited progress.
+Full regression: 505 tests passed in 50.733 s. Controller log syntax verified.
+
+Next unresolved work
+Repeat full factory mapping/inspection with the observed-margin exit fix.
+Unobserved (-1) cells must remain blocked. The recorded pose replay showed
+no keyframes after 1060.64 s while stopped, but additional stationary SLAM
+keyframes were not needed for this particular observed-margin defect.
+No changes have been pushed.

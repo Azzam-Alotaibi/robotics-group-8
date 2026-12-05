@@ -1,0 +1,35 @@
+Exploration efficiency work -- 2026-12-02
+
+Exact computation optimisation
+integration/exploration.py now evaluates integer visibility rays in batches
+across candidate viewpoints. It retains the same Bresenham cells, occupied and
+unknown exclusions, reachability, information gain, exclusion distances and
+sorted goal scores. No motion or collision thresholds changed.
+
+On the recorded 1800-second factory learned map, the complete ranking of 685
+goals matches the retained previous implementation exactly. Eleven interleaved
+timing samples: baseline median 0.051502 s, candidate 0.034122 s, 1.509 times
+faster for this computation only. This is not a total mission speedup claim.
+The simpler prototype moving all exclusions before visibility was slower and
+was discarded before adopting batched rays.
+
+Regression: 492 tests passed in 40.579 s. New coverage compares exhaustive
+rankings over eight seeded maps in ordinary and raw-connected modes, plus
+scalar ray counts at map edges, obstacles and reaches 1, 2, 4 and 8, and empty
+candidate sets. Active physical runs retain their launch-pinned code; they do
+not yet include this source optimisation.
+
+Separate behavioural experiment, still under evaluation
+reduced_factory31_scan_efficiency uses a 2.294395307 rad stationary turn,
+derived from the actual 4.18879 rad mapping lidar FOV plus 0.2 rad angular
+overlap. It is a 600 simulated second benchmark with all other runtime settings
+identical to the extended baseline. It does not certify completion or sign
+coverage, especially because camera FOV is narrower. Compare equal simulated
+time windows only. No reduced-sweep profile has replaced the user project.
+
+Large-scene baseline result
+reduced_factory31_extended_demo ended incomplete at 1972.256 s with
+disconnected_frontiers, not a timeout. Eight regions were physically entered;
+zero physical contacts. More time alone did not resolve learned-map passage
+connectivity. Its failure and raw logs are preserved. No acceptance gates were
+relaxed. These changes have not been pushed.

@@ -1,0 +1,39 @@
+Screenshot-selected factory -- 2026-12-02
+
+The user's crop replaces the previous 31-region scene as the active factory.
+Keep W01-W03, P01-P05, RCV, RTN and REJ: eleven main rooms. Preserve the ten
+production airlocks PAL1-PAL5/MAL1-MAL5 and nested sampling room SAM, giving
+22 layout regions. All six marked rooms and twelve installed signs remain.
+Remove G01/G02, QC1/QC2, ADM, WC, CAF, HVAC and SPR, including their physical
+walls/furniture/labels, not just evaluation metadata.
+
+Retain the upper horizontal corridor and western connecting spine. Remove
+all floor south of y=0.5 m, except boundary thickness, and seal that cut.
+Six physical perimeter wall segments enclose the retained stepped outline.
+The former south personnel doors are closed; each personnel airlock remains
+accessible through its internal production-room doorway. Main-room entry
+from the retained corridor uses the material airlocks. Unused exterior floor
+and roads remain absent. The physical floor stays supported inside the cut.
+
+Overall bounds, including perimeter thickness: approximately 25.6 x 10.6 m.
+Robot start moves from the deleted southern corridor to (-17,5.75) m in the
+retained upper corridor. Robot dimensions, wheels and sensor mounts remain.
+Temperature room lists and obstacles, marker IDs, evaluation region list,
+physical floor and scene source manifest are updated together.
+
+Canonical scene in the task workspace:
+work/reduced_factory_31/worlds/experiment.wbt
+Backup: work/factory_before_screenshot_room_selection
+The canonical directory name is retained so the user's scene link stays valid;
+README.txt and evaluation metadata record the new count of 22 regions.
+
+Reproduce from the checkout:
+python tools/make_half_size_factory.py --reduce-rooms --screenshot-rooms --output NEW_PATH
+
+Validation: conservative static routing at 0.05 m resolution with 0.32 m
+radius reaches all 22 region interiors. Sixteen geometry/build tests pass,
+including fresh generation and removal of discarded room objects.
+Fresh physical smoke test and complete acceptance have independent results;
+do not reuse previous maps or report 31-region results for this scene.
+The previous larger-scene run was explicitly interrupted for this request.
+No changes pushed.

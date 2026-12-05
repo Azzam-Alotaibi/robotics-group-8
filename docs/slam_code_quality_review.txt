@@ -1,0 +1,122 @@
+SLAM implementation review -- 2026-12-02
+
+This reviews the pre-optimisation candidate. Subsequent changes and validation
+are recorded in slam_noise_robustness_validation.txt.
+
+Scope
+Reviewed all eight files in slam/, the PosePipeline handoff, SLAM-focused
+regressions, the local tracking replay, and saved physical-run evidence.
+This is the current local candidate based on fab0093, including uncommitted
+scan-submap changes. This review does not assert that GitHub already contains
+those changes. No estimator or verified-runtime source was changed by this review.
+
+Verdict
+The implementation is a compact, understandable coursework prototype with a
+sound SE(2) graph foundation. It is not yet a demonstrated robust SLAM system.
+Noise-sensitive observability, submap degradation and weak protection against
+perceptual aliasing need attention before claiming general reliability.
+A complete rewrite is not justified by the evidence collected here.
+
+Finding 1 -- high priority: noisy parallel walls can manufacture travel information
+Location: slam/matching.py:26, 73-81, 107-119; slam/pipeline.py:212-215.
+Surface normals use up to seven neighbours. The rank decision uses a fixed
+singular-value ratio (default 0.01). Small independent point perturbations spread
+the normals enough for a parallel-wall scene to appear fully observable.
+The resulting match has no geometry-derived information matrix; the caller then
+assigns isotropic translation sigma=max(0.01, residual RMSE). A small point-to-line
+residual does not establish accurate translation along the walls.
+
+Independent synthetic probe: 50 seeds per coordinate-noise level, two parallel
+walls, identical true motion and encoder prediction in every trial.
+No noise: 50/50 matched_partial; encoder travel direction preserved exactly.
+5 mm Cartesian point noise: 50/50 matched; maximum accepted change to the encoder
+travel coordinate 0.158280 m; maximum accepted position error 0.217309 m.
+15 mm noise: 49/50 matched; maximum accepted position error 0.272953 m.
+This is a controlled geometry stress test, not a Webots range-noise experiment.
+It establishes a failure mode, not the sole cause of every physical-run error.
+
+Recommended treatment: make weak-direction detection robust to noisy normals,
+normalise geometric conditioning appropriately, and preserve encoder information
+along weak axes. Use geometric scan information rather than residual-only
+isotropic confidence for fully accepted matches as well. Add noisy corridor
+regressions at multiple orientations and ranges before changing runtime defaults.
+
+Finding 2 -- high priority: five-frame submaps are not uniformly better
+Location: slam/pipeline.py:142-166; slam/geometry.py:32.
+On exactly the same existing low-noise recording, using the first 199.968 s
+(1555 samples), with loop closure disabled in every condition:
+
+Frames  Heading prior  Rank ratio  Position RMSE  Heading RMSE  Reanchors
+1       on             0.01        0.233479 m     0.711505 deg  4
+5       on             0.01        0.304735 m     2.074666 deg  16
+5       off            0.01        0.265393 m     3.161899 deg  5
+5       on             0.10        0.031783 m     0.799682 deg  8
+
+The estimator finished before truth was loaded. Ground truth was evaluation-only.
+These paired replays show a regression of the default five-frame candidate on
+this noisy stream. First-point voxel selection and imperfectly aligned older
+scans are plausible contributors, but their individual causal effects were not
+isolated by this review. The 0.10 result is a promising experimental setting,
+not a validated default: it needs held-out conditions and physical full missions.
+Do not replace the previously verified runtime merely on this replay result.
+
+Finding 3 -- medium priority: loop verification remains pairwise and local
+Location: slam/pipeline.py:237-263.
+Candidate search requires estimated separation <0.8 m and heading difference
+<0.8 rad, then forward/reverse ICP and a transform-cycle test. These checks are
+useful but cannot distinguish repeated, locally identical room or shelf geometry.
+There is no multi-keyframe consistency check or explicit post-optimisation loop
+rollback. Huber graph loss reduces inconsistent-edge influence, but is not an
+independent place-recognition check.
+
+A synthetic identical-bay fixture passed the current loop checks and shifted
+the final estimated x coordinate from 0.300000 m to 0.041106 m after optimisation.
+The fixture intentionally withholds distinct place evidence; its semantic labels
+are not inputs to the estimator. It demonstrates that local geometric checks
+cannot reject this ambiguity, not that a false loop occurred in recorded Webots
+runs. Conversely, drift beyond the 0.8 m candidate gate can hide true revisits.
+Recommended treatment: consistent neighbouring-scan evidence and tentative loop
+optimisation with a rollback/rejection policy; preserve a conservative fallback
+when geometry is indistinguishable. Evaluate repeated rooms and genuine revisits
+with drift before increasing the search radius.
+
+Finding 4 -- validation limits and uncertainty
+The full clean three-room uniform run passed independent physical acceptance:
+41/41 mandatory samples, three rooms, six markers, zero body contacts,
+mapping position RMSE 0.018973 m, final physical return error 0.122949 m.
+It had no added odometry/LiDAR noise; thermal noise was enabled.
+The separate low-noise mapping-only physical run had mapping RMSE 0.223941 m,
+14 local reanchors and 92/436 odometry-only keyframes. Its trajectory differs
+from the clean run, so that comparison alone is not a controlled noise ablation.
+The paired replay above addresses a narrower, controlled local-tracking question.
+Neither these runs nor the existing tests establish general noisy full-mission,
+all-layout, both-strategy success or statistical covariance calibration.
+The saved summary already correctly labels graph covariance as an approximation.
+
+Strengths independently checked
+- Consistent SE(2) compose/between conventions and explicit LiDAR extrinsics.
+- Analytic graph residual Jacobians: 100 random pose/measurement triples,
+  central finite differences, maximum absolute discrepancy 6.1731e-10.
+- Sparse graph assembly/solve and fixed first-pose gauge; Huber edge weighting.
+- Explicit rank-deficient scan information and encoder fallback when degeneracy
+  is detected; rejected scans do not silently become occupied walls.
+- Submaps rebuild from estimated graph poses after graph corrections.
+- Bounded exact ray cache; low/high LiDAR evidence remains separated before
+  conservative navigation projection; truth kept outside estimation.
+- Current project regression: 481 tests passed in 36.231 s. These are project-wide
+  tests, not 481 independent SLAM quality scenarios.
+
+Evidence and reproduction (relative to the task's work directory)
+- slam_quality_review_probe.py -> dec01_perf_audit/slam-quality-review-probes.json
+- slam_quality_review_ablation.py -> dec01_perf_audit/slam-quality-review-ablation.json
+- three_room_slam_verified_candidate/rechecked-acceptance.json
+- three_room_slam_low_noise_mapping/logs/slam_*/summary.json
+Run the two review scripts with the project Python environment. They import the
+local dec01_upstream_review source and write review results outside that checkout.
+Run regressions from the checkout: python -m unittest discover -s scripts -p "test_*.py"
+
+Next engineering step
+Prioritise robust weak-direction handling and calibrated scan information, then
+compare against the frozen passed candidate on paired recordings and held-out
+noisy physical missions. Improve loop validation next. Keep the current passed
+demo intact and seek user approval before pushing any changes.

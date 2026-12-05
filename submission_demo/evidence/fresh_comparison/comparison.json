@@ -1,0 +1,89 @@
+{
+  "scope": "One independently mapped full demo per policy under the same configured condition; descriptive results only, not a replicated shared-checkpoint experiment",
+  "comparability_checks": {
+    "identical_learned_map": true,
+    "identical_candidates": true,
+    "identical_first_sample": true,
+    "identical_noise": true,
+    "identical_hidden_temperature_field": true,
+    "shared_checkpoint_restored": false
+  },
+  "runs": {
+    "uniform": {
+      "accessible_hotspot_regions": 2,
+      "matched_regions": 2,
+      "hotspot_recall": 1.0,
+      "false_positive_clusters": 0,
+      "position_error_to_region_m": [
+        0.0244595002702425,
+        0.0018088140313421638
+      ],
+      "matching_tolerance_m": 0.35,
+      "recall_curve": [
+        {
+          "distance_m": 17.01602367099202,
+          "time_s": 236.864,
+          "recall": 0.5
+        },
+        {
+          "distance_m": 85.48633682023224,
+          "time_s": 605.376,
+          "recall": 1.0
+        }
+      ],
+      "room_identification": {
+        "evaluated_samples": 39,
+        "room_accuracy": 1.0,
+        "marked_interior_samples": 19,
+        "correct_marked_interior_samples": 19,
+        "boundary_exclusion_m": 0.35
+      },
+      "mission_state": "complete",
+      "inspection_time_s": 495.808,
+      "estimated_distance_m": 97.33882670720317,
+      "samples": 41,
+      "acceptance": true
+    },
+    "adaptive": {
+      "accessible_hotspot_regions": 2,
+      "matched_regions": 2,
+      "hotspot_recall": 1.0,
+      "false_positive_clusters": 0,
+      "position_error_to_region_m": [
+        0.08687649606567359,
+        0.008592299853092268
+      ],
+      "matching_tolerance_m": 0.35,
+      "recall_curve": [
+        {
+          "distance_m": 7.730004070241925,
+          "time_s": 191.45600000000002,
+          "recall": 0.5
+        },
+        {
+          "distance_m": 14.51550991186993,
+          "time_s": 230.816,
+          "recall": 0.5
+        },
+        {
+          "distance_m": 68.50229475043223,
+          "time_s": 500.384,
+          "recall": 1.0
+        }
+      ],
+      "room_identification": {
+        "evaluated_samples": 39,
+        "room_accuracy": 1.0,
+        "marked_interior_samples": 19,
+        "correct_marked_interior_samples": 19,
+        "boundary_exclusion_m": 0.35
+      },
+      "mission_state": "complete",
+      "inspection_time_s": 512.832,
+      "estimated_distance_m": 104.53160970179685,
+      "samples": 41,
+      "acceptance": true
+    }
+  },
+  "conclusion": "No general strategy superiority can be inferred from one condition."
+}

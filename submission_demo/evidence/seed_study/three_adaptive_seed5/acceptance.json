@@ -1,0 +1,140 @@
+{
+  "accepted": true,
+  "gates": {
+    "mission_complete": true,
+    "mandatory_samples_complete": true,
+    "valid_three_readings": true,
+    "source_unchanged": true,
+    "physical_trace_complete": true,
+    "zero_physical_contacts": true,
+    "physical_return_below_035m": true,
+    "exploration_complete": true,
+    "stopped_map_handoff": true,
+    "all_marked_rooms_observed": true,
+    "all_installed_signs_confirmed": true,
+    "all_marked_rooms_physically_entered": true,
+    "all_marked_interiors_correctly_labelled": true,
+    "all_layout_room_interiors_visited": true,
+    "normal_observed_exit": true
+  },
+  "failed_checks": [],
+  "last_simulation_time_s": 569.376,
+  "physical_return_error_m": 0.07580757810211247,
+  "collision_events": 0,
+  "mandatory": 38,
+  "missing_mandatory": [],
+  "required_marked_rooms": [
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "observed_doors": [
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "reported_entries": [
+    "W01",
+    "W02"
+  ],
+  "physical_room_visits": [
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "unvisited_layout_rooms": [],
+  "correct_interior_labels": {
+    "W03": 359,
+    "W02": 565,
+    "W01": 395
+  },
+  "wrong_interior_labels": {},
+  "missing_interior_labels": {},
+  "missing_labels_after_transition_grace": {},
+  "room_transition_grace_s": 1.0,
+  "exploration": [
+    {
+      "state": "complete",
+      "reason": "no_reachable_frontiers",
+      "visited_frontiers": [
+        [
+          0.3500000000000001,
+          -0.04999999999999982
+        ],
+        [
+          0.6499999999999999,
+          0.25
+        ],
+        [
+          1.0499999999999998,
+          0.35000000000000053
+        ],
+        [
+          1.4500000000000002,
+          0.5500000000000007
+        ],
+        [
+          0.6499999999999999,
+          1.7500000000000009
+        ],
+        [
+          0.25,
+          1.8500000000000005
+        ],
+        [
+          0.5499999999999998,
+          2.1500000000000004
+        ],
+        [
+          0.5499999999999998,
+          2.5500000000000007
+        ],
+        [
+          0.9499999999999997,
+          2.750000000000001
+        ],
+        [
+          1.35,
+          2.750000000000001
+        ],
+        [
+          0.9499999999999997,
+          -3.25
+        ],
+        [
+          1.35,
+          -3.45
+        ]
+      ],
+      "detail": null,
+      "failed_frontiers": [],
+      "elapsed_s": 150.304,
+      "invalidated_goals": 1,
+      "overall_progress_time_s": 151.232,
+      "disconnected_goals": [],
+      "route_recovery_viewpoints": [],
+      "body_route_attempts": [],
+      "partial_scan_viewpoints": [],
+      "partial_scans": 0,
+      "body_routes": true,
+      "margin_limited_frontiers": [],
+      "goal_retries": [],
+      "handoff_staging_position_m": null,
+      "footprint_passage_steps": 694,
+      "map_ray_cache": {
+        "hits": 6251,
+        "misses": 1335,
+        "coordinate_bytes": 11067568,
+        "coordinate_byte_budget": 268435456
+      },
+      "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+    }
+  ],
+  "mission_states": [
+    {
+      "state": "complete",
+      "reason": null
+    }
+  ],
+  "scope": "Single full-world operational attempt; room visits do not prove every square metre was mapped. No all-area coverage certification."
+}

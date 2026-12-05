@@ -1,0 +1,49 @@
+Selected factory: obsolete and exhausted viewpoints
+
+Recorded failure
+The bidirectional-recovery full run ended at 2632.704 simulation seconds with
+disconnected_frontiers, zero physical contacts and twelve visited regions.
+All six marked rooms were entered and all twelve markers were seen by the
+camera. No map handoff, inspection or return mission completed.
+
+The last pending goal (-0.65, 3.75) was no longer a valid body placement on
+the learned map, at any of the 32 tested headings. Nearby unknown cells kept
+still_open() true. That stale, already-attempted goal prevented generation of
+other raw-connected frontier candidates. The saved map had 287 such candidates.
+This is separate from the previous raw-search truncation and turn-direction
+bugs. Those fixes remain in place.
+
+Changes
+Refresh validation now retires endpoints that cannot fit the unchanged padded
+body. A narrow endpoint is retained when a body heading fits even if the
+conservative circular planner rejects it. Active body-route attempts receive
+the same endpoint validation. Invalid endpoints are not marked as visited.
+
+When no circular route is available, the explorer continues considering distinct
+untried raw-connected viewpoints even if another disconnected goal was tried.
+The existing full-body passage search and independent live motion guard must
+still approve all movement. Exhausted valid disconnected goals still produce
+incomplete rather than false completion. Map evidence is never cleared.
+
+Regression evidence
+The compressed fixture contains the actual learned map, estimated pose and
+explorer history from the failed run; no simulator truth enters decisions.
+Six new tests cover stale pending and active endpoints, alternative viewpoints,
+genuinely exhausted disconnections, narrow body-safe goals and unknown cells.
+Together with the opposite-turn tests, all ten targeted tests pass.
+The complete scripts test suite passes: 528 tests in 43.557 seconds.
+
+Physical scope
+A separate checkpoint probe restores the recorded physical placement only for
+test setup, then drives using fresh sensors, frozen learned map and encoders.
+Its result is separate from full SLAM/localisation/inspection acceptance.
+Do not count a local checkpoint recovery as a successful factory mission.
+
+Open SLAM risk
+Sensor-only replay through 2244.128 seconds reproduces every logged estimated
+pose exactly (17525 samples, 2664 keyframes). The fixed-initial-frame online
+error increases during 900-1200 seconds. The replay has many rejected scan
+matches and 177 reference reanchors. This identifies a tracking-risk interval,
+but does not prove a particular scan or loop caused the drift. A final graph
+solve alone still leaves the conservative entrance route disconnected in that
+prefix. No estimator or safety threshold was relaxed to mask this result.

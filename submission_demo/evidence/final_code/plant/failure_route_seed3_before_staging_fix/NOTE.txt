@@ -1,0 +1,16 @@
+Plant, route order, noise seed 3 (refresh fix in place). FAILED in inspection
+(0 contacts): exploration completed at 2686 s (mapping RMSE 0.113 m) but
+inspection ended after 70 s with dynamic_obstacle_timeout, 0 of 150 points.
+
+Exploration finished at (14.6, -2.0), nearest LiDAR return 0.27 m, after a
+body-route view at (14.75, -1.95). The handoff staging that moves the robot
+to a clear spot only ran when no cut-off view was pending; in margin mode the
+plant always reports one ((-2.55, -1.75) here, (-2.35, -1.75) in seed 1), so
+staging never ran in any plant run. Seed 1 happened to finish in the open.
+Here inspection started beside the rack, treated it as a live obstacle and
+timed out without moving.
+
+Fix (integration/exploration.py, MarginModeHandoffTests): in margin mode a
+cut-off view that has had its body-route attempt no longer blocks staging.
+This applies only with body_routes off (plant), so three-room runs cannot
+change. All plant runs, including seed 1, were repeated with the fix.

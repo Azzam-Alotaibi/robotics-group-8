@@ -1,0 +1,16 @@
+Plant, route order, noise seed 2. FAILED before inspection (0 contacts).
+
+Exploration ended at 2095 s with reason no_clear_learned_start:
+"Inspection start is not clear of occupied/unknown space". The robot was
+returning through a narrow aisle (nearest LiDAR return 0.35-0.41 m, logs
+robot_data) after a one-off body-route view at (8.55, 4.25). One periodic map
+refresh could not place its pose in known-free space, and the code ended
+exploration on the first such failure. With the final saved map the same
+poses pass the check, so the condition was transient.
+
+Fix (integration/exploration.py, scripts/test_refresh_grace.py): a failed
+refresh keeps the previous navigation helper (every command is still checked
+by the live body guard) and is retried; exploration stops only if failures
+persist for 20 s or no earlier helper exists. Any earlier refresh failure
+ended exploration and failed the audit, so no accepted run used this path and
+none can change. The seed-2 route run was repeated with the fix.

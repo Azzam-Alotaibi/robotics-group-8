@@ -112,15 +112,21 @@ def build_map(slam, resolution=0.1, max_cells=4_000_000, include_safety=True, ca
         key = (frame_index, layer)
         if cache is not None:
             fingerprint = hashlib.sha256()
-            for value in (start_cell, end_cells, hits):
+            # An expanded map changes its integer origin but need not change
+            # any ray shape. Cache relative cells so that an origin shift alone
+            # does not rasterise every retained scan again. Quantised relative
+            # endpoints still invalidate genuinely changed scan geometry.
+            for value in (end_cells-start_cell, hits):
                 fingerprint.update(value.tobytes())
             fingerprint.update(bytes([bool(scan_matched)]))
             signature = fingerprint.digest()
             cells = cache.get(key, signature)
+            if cells is not None:
+                cells = tuple(coordinates+start_cell[:,None] for coordinates in cells)
         if cells is None:
             cells = raster(start_cell, end_cells, hits, scan_matched, width)
             if cache is not None:
-                cache.put(key, signature, *cells)
+                cache.put(key, signature, *(coordinates-start_cell[:,None] for coordinates in cells))
         # Each scan contributes once per cell; hit endpoints win over crossing rays.
         # Explicit dead-reckoning fallback clears only measured ray interiors,
         # at reduced evidence weight. It never adds unverified occupied hits.

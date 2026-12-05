@@ -1,0 +1,6145 @@
+#VRML_SIM R2025a utf8
+
+# Conceptual non-sterile oral solid dosage plant for robotics research.
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/floors/protos/Floor.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/solids/protos/SolidBox.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3dx.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/devices/hokuyo/protos/HokuyoUrg04lx.proto"
+
+WorldInfo {
+  basicTimeStep 32
+  title "Group 8 - Oral Solid Dosage Pharmaceutical Plant"
+}
+Viewpoint {
+  orientation 0 1 0 1.5707963267948966
+  position -17 5.75 12
+  fieldOfView 0.9
+  near 0.5
+  far 300
+  follow "inspection_robot"
+  followType "Tracking Shot"
+  followSmoothness 0.1
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+DEF ENVIRONMENT Group {
+  children [
+    DEF FLOORS_AND_WALLS Solid {
+      name "floors_and_walls"
+      locked TRUE
+      children [
+        SolidBox { name "indoor_floor_0" translation -12.75 3.5 -0.05 size 25.5 6.0 0.1 appearance PBRAppearance { baseColor .48 .52 .53 roughness 1 metalness 0 } }
+SolidBox { name "indoor_floor_1" translation -13.75 8.75 -0.05 size 23.5 4.5 0.1 appearance PBRAppearance { baseColor .48 .52 .53 roughness 1 metalness 0 } }
+
+
+
+
+
+        Solid {
+          translation -19.375 1 0.006
+          name "P01_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -16.625 1 0.006
+          name "P01_floor_patch_1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -18 2.75 0.006
+          name "P01_floor_patch_2"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 3.9875 2.4875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -19.375 4.5 0.006
+          name "P01_floor_patch_3"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -16.625 4.5 0.006
+          name "P01_floor_patch_4"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -18 1 0.006
+          name "P01_floor_patch_closet"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.4875 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -18 4.5 0.006
+          name "MAL1_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.73 0.88 0.87
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.4875 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -15.375 1 0.006
+          name "P02_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -12.625 1 0.006
+          name "P02_floor_patch_1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -14 2.75 0.006
+          name "P02_floor_patch_2"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 3.9875 2.4875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -15.375 4.5 0.006
+          name "P02_floor_patch_3"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -12.625 4.5 0.006
+          name "P02_floor_patch_4"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -14 1 0.006
+          name "P02_floor_patch_closet"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.4875 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -14 4.5 0.006
+          name "MAL2_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.73 0.88 0.87
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.4875 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -11.375 1 0.006
+          name "P03_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -8.625 1 0.006
+          name "P03_floor_patch_1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -10 2.75 0.006
+          name "P03_floor_patch_2"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 3.9875 2.4875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -11.375 4.5 0.006
+          name "P03_floor_patch_3"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -8.625 4.5 0.006
+          name "P03_floor_patch_4"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -10 1 0.006
+          name "P03_floor_patch_closet"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.4875 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -10 4.5 0.006
+          name "MAL3_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.73 0.88 0.87
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.4875 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -7.375 1 0.006
+          name "P04_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -4.625 1 0.006
+          name "P04_floor_patch_1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -6 2.75 0.006
+          name "P04_floor_patch_2"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 3.9875 2.4875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -7.375 4.5 0.006
+          name "P04_floor_patch_3"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -4.625 4.5 0.006
+          name "P04_floor_patch_4"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -6 1 0.006
+          name "P04_floor_patch_closet"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.4875 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -6 4.5 0.006
+          name "MAL4_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.73 0.88 0.87
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.4875 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -3.375 1 0.006
+          name "P05_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -0.625 1 0.006
+          name "P05_floor_patch_1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -2 2.75 0.006
+          name "P05_floor_patch_2"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 3.9875 2.4875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -3.375 4.5 0.006
+          name "P05_floor_patch_3"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -0.625 4.5 0.006
+          name "P05_floor_patch_4"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.2375 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -2 1 0.006
+          name "P05_floor_patch_closet"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.76 0.85 0.8
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.4875 0.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -2 4.5 0.006
+          name "MAL5_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.73 0.88 0.87
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.4875 0.9875 0.008 }
+            }
+          ]
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        Solid {
+          translation -17 7.5 0.006
+          name "W01_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.91 0.76 0.64
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 5.9875 1.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -19.75 9.5 0.006
+          name "W01_floor_patch_1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.91 0.76 0.64
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 0.4875 1.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -15.75 9.5 0.006
+          name "W01_floor_patch_2"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.91 0.76 0.64
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 3.4875 1.9875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -17 10.75 0.006
+          name "W01_floor_patch_3"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.91 0.76 0.64
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 5.9875 0.4875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -11 8.75 0.006
+          name "W02_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.88 0.83 0.68
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 5.9875 4.4875 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -5 8.75 0.006
+          name "W03_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.88 0.83 0.68
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 5.9875 4.4875 0.008 }
+            }
+          ]
+        }
+
+        
+
+        
+
+        
+
+        
+
+        Solid {
+          translation -18.5 9.5 0.006
+          name "SAM_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.8 0.77 0.88
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 1.9875 1.9875 0.008 }
+            }
+          ]
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        Solid {
+          translation -23.5 8 0.006
+          name "RCV_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.88 0.83 0.68
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 3.9875 5.9875 0.008 }
+            }
+          ]
+        }
+
+        
+
+        Solid {
+          translation -23.5 3.875 0.006
+          name "RTN_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.91 0.76 0.64
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 3.9875 2.2375 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -23.5 1.625 0.006
+          name "REJ_floor_patch_0"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.91 0.76 0.64
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 3.9875 2.2375 0.008 }
+            }
+          ]
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -23.5 0.5 1.4
+          name "wall_35"
+          size 4 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -19.125 0.5 1.4
+          name "wall_36"
+          size 1.75 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -15.875 0.5 1.4
+          name "wall_37"
+          size 3.25 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -11.875 0.5 1.4
+          name "wall_38"
+          size 3.25 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -7.875 0.5 1.4
+          name "wall_39"
+          size 3.25 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3.875 0.5 1.4
+          name "wall_40"
+          size 3.25 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -0.75 0.5 1.4
+          name "wall_41"
+          size 1.5 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -23.5 2.75 1.4
+          name "wall_68"
+          size 4 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -18.675 4 1.4
+          name "wall_70"
+          size 0.15 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -17.325 4 1.4
+          name "wall_71"
+          size 0.15 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.675 4 1.4
+          name "wall_72"
+          size 0.15 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -13.325 4 1.4
+          name "wall_73"
+          size 0.15 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.675 4 1.4
+          name "wall_74"
+          size 0.15 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9.325 4 1.4
+          name "wall_75"
+          size 0.15 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.675 4 1.4
+          name "wall_76"
+          size 0.15 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -5.325 4 1.4
+          name "wall_77"
+          size 0.15 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -2.675 4 1.4
+          name "wall_78"
+          size 0.15 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -1.325 4 1.4
+          name "wall_79"
+          size 0.15 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -23.5 5 1.4
+          name "wall_90"
+          size 4 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -19.3 5 1.4
+          name "wall_91"
+          size 1.4 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16 5 1.4
+          name "wall_92"
+          size 2.8 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12 5 1.4
+          name "wall_93"
+          size 2.8 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -8 5 1.4
+          name "wall_94"
+          size 2.8 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4 5 1.4
+          name "wall_95"
+          size 2.8 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -0.7 5 1.4
+          name "wall_96"
+          size 1.4 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -18.75 6.5 1.4
+          name "wall_103"
+          size 2.5 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14 6.5 1.4
+          name "wall_104"
+          size 5 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -8 6.5 1.4
+          name "wall_105"
+          size 5 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -2.25 6.5 1.4
+          name "wall_106"
+          size 4.5 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -18.5 8.5 1.4
+          name "wall_110"
+          size 2 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -18.5 10.5 1.4
+          name "wall_112"
+          size 2 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -13.725 11 1.4
+          name "wall_113"
+          size 23.55 0.09 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -25.5 6.6 1.4
+          name "wall_115"
+          size 0.09 0.3 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+SolidBox {
+          translation -25.5 3.525 1.4
+          name "wall_115_outline_1"
+          size 0.09 6.05 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -25.5 9.625 1.4
+          name "wall_116"
+          size 0.09 2.75 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+
+        SolidBox {
+          translation -21.5 0.7275 1.4
+          name "wall_118"
+          size 0.09 0.545 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -21.5 2.625 1.4
+          name "wall_119"
+          size 0.09 1.25 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -21.5 6.975 1.4
+          name "wall_120"
+          size 0.09 1.05 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+SolidBox {
+          translation -21.5 5.4 1.4
+          name "wall_120_outline_1"
+          size 0.09 2.3 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -21.5 9.75 1.4
+          name "wall_121"
+          size 0.09 2.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        SolidBox {
+          translation -20 2.75 1.4
+          name "wall_124"
+          size 0.09 4.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -20 8.75 1.4
+          name "wall_125"
+          size 0.09 4.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -19.5 9.5 1.4
+          name "wall_126"
+          size 0.09 2 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -18.75 4.5 1.4
+          name "wall_128"
+          size 0.09 1 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -17.5 8.7 1.4
+          name "wall_129"
+          size 0.09 0.4 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -17.5 10.3 1.4
+          name "wall_130"
+          size 0.09 0.4 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -17.25 4.5 1.4
+          name "wall_132"
+          size 0.09 1 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16 2.75 1.4
+          name "wall_133"
+          size 0.09 4.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -14.75 4.5 1.4
+          name "wall_135"
+          size 0.09 1 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -14 8.75 1.4
+          name "wall_137"
+          size 0.09 4.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -13.25 4.5 1.4
+          name "wall_139"
+          size 0.09 1 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -12 2.75 1.4
+          name "wall_141"
+          size 0.09 4.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        SolidBox {
+          translation -10.75 4.5 1.4
+          name "wall_144"
+          size 0.09 1 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -9.25 4.5 1.4
+          name "wall_146"
+          size 0.09 1 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -8 2.75 1.4
+          name "wall_148"
+          size 0.09 4.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -8 8.75 1.4
+          name "wall_149"
+          size 0.09 4.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -6.75 4.5 1.4
+          name "wall_151"
+          size 0.09 1 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        SolidBox {
+          translation -5.25 4.5 1.4
+          name "wall_154"
+          size 0.09 1 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4 2.75 1.4
+          name "wall_155"
+          size 0.09 4.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -2.75 4.5 1.4
+          name "wall_157"
+          size 0.09 1 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -2 8.75 1.4
+          name "wall_159"
+          size 0.09 4.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -1.25 4.5 1.4
+          name "wall_161"
+          size 0.09 1 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -0.0225 2.75 1.4
+          name "wall_163"
+          size 0.045 4.5 2.8
+          appearance PBRAppearance {
+              baseColor 0.78 0.82 0.84
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -18 4 2.55
+          name "P01_material_8_lintel"
+          size 1.2 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -18 5 2.55
+          name "P01_material_10_lintel"
+          size 1.2 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        SolidBox {
+          translation -14 4 2.55
+          name "P02_material_8_lintel"
+          size 1.2 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14 5 2.55
+          name "P02_material_10_lintel"
+          size 1.2 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        SolidBox {
+          translation -10 4 2.55
+          name "P03_material_8_lintel"
+          size 1.2 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10 5 2.55
+          name "P03_material_10_lintel"
+          size 1.2 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        SolidBox {
+          translation -6 4 2.55
+          name "P04_material_8_lintel"
+          size 1.2 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6 5 2.55
+          name "P04_material_10_lintel"
+          size 1.2 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        SolidBox {
+          translation -2 4 2.55
+          name "P05_material_8_lintel"
+          size 1.2 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -2 5 2.55
+          name "P05_material_10_lintel"
+          size 1.2 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -17 6.5 2.55
+          name "W01_entry_lintel"
+          size 1 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -11 6.5 2.55
+          name "W02_entry_lintel"
+          size 1 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -5 6.5 2.55
+          name "W03_entry_lintel"
+          size 1 0.11 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -17.5 9.5 2.55
+          name "sampling_transfer_lintel"
+          size 0.11 1.2 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -21.5 8 2.55
+          name "RCV_internal_lintel"
+          size 0.11 1 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        SolidBox {
+          translation -21.5 3.75 2.55
+          name "RTN_internal_lintel"
+          size 0.11 1 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -21.5 1.5 2.55
+          name "REJ_internal_lintel"
+          size 0.11 1 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -25.5 7.5 2.55
+          name "receiving_external_lintel"
+          size 0.11 1.5 0.22
+          appearance PBRAppearance {
+              baseColor 0.74 0.52 0.2
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+      ]
+    }
+    DEF LABELS_AND_ROUTES Group {
+      children [
+        Solid {
+          translation -18 1.825 0.016
+          name "P01_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/P01.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+
+
+        Solid {
+          translation -18 4.5 0.016
+          name "MAL1_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/MAL1.png" ] }
+              }
+              geometry Box { size 0.8 0.24 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -14 1.825 0.016
+          name "P02_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/P02.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+
+
+        Solid {
+          translation -14 4.5 0.016
+          name "MAL2_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/MAL2.png" ] }
+              }
+              geometry Box { size 0.8 0.24 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -10 1.825 0.016
+          name "P03_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/P03.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+
+
+        Solid {
+          translation -10 4.5 0.016
+          name "MAL3_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/MAL3.png" ] }
+              }
+              geometry Box { size 0.8 0.24 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -6 1.825 0.016
+          name "P04_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/P04.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+
+
+        Solid {
+          translation -6 4.5 0.016
+          name "MAL4_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/MAL4.png" ] }
+              }
+              geometry Box { size 0.8 0.24 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -2 1.825 0.016
+          name "P05_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/P05.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+
+
+        Solid {
+          translation -2 4.5 0.016
+          name "MAL5_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/MAL5.png" ] }
+              }
+              geometry Box { size 0.8 0.24 0.008 }
+            }
+          ]
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        Solid {
+          translation -17 7.475 0.016
+          name "W01_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/W01.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -11 7.475 0.016
+          name "W02_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/W02.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -5 7.475 0.016
+          name "W03_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/W03.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+        
+
+        
+
+        
+
+        Solid {
+          translation -18.5 9.325 0.016
+          name "SAM_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/SAM.png" ] }
+              }
+              geometry Box { size 1.5 0.5 0.008 }
+            }
+          ]
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        Solid {
+          translation -23.5 8.125 0.016
+          name "RCV_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/RCV.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+        
+
+        Solid {
+          translation -23.5 3.875 0.016
+          name "RTN_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/RTN.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -23.5 1.625 0.016
+          name "REJ_floor_label"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 1 1 1
+                roughness 1
+                metalness 0
+                baseColorMap ImageTexture { url [ "factory_textures/REJ.png" ] }
+              }
+              geometry Box { size 2.1 0.5 0.008 }
+            }
+          ]
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        Solid {
+          translation -18 5.66 0.023
+          rotation 0 0 1 -0.65
+          name "route_arrow_-36_11.5_-1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.85 0.57 0.18
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 0.325 0.04 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -18 5.84 0.023
+          rotation 0 0 1 0.65
+          name "route_arrow_-36_11.5_1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.85 0.57 0.18
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 0.325 0.04 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -12 5.66 0.023
+          rotation 0 0 1 -0.65
+          name "route_arrow_-24_11.5_-1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.85 0.57 0.18
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 0.325 0.04 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -12 5.84 0.023
+          rotation 0 0 1 0.65
+          name "route_arrow_-24_11.5_1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.85 0.57 0.18
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 0.325 0.04 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -6 5.66 0.023
+          rotation 0 0 1 -0.65
+          name "route_arrow_-12_11.5_-1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.85 0.57 0.18
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 0.325 0.04 0.008 }
+            }
+          ]
+        }
+
+        Solid {
+          translation -6 5.84 0.023
+          rotation 0 0 1 0.65
+          name "route_arrow_-12_11.5_1"
+          children [
+            Shape {
+              castShadows FALSE
+              appearance PBRAppearance {
+                baseColor 0.85 0.57 0.18
+                roughness 1
+                metalness 0
+              }
+              geometry Box { size 0.325 0.04 0.008 }
+            }
+          ]
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+      ]
+    }
+    DEF SHELVES_AND_STORAGE Group {
+      children [
+        SolidBox {
+          translation -16.25 9.25 0.35
+          name "W01_rack_1_board_0"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 8.53 0.52
+          name "W01_rack_1_stock_0_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 8.89 0.52
+          name "W01_rack_1_stock_0_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.25 0.52
+          name "W01_rack_1_stock_0_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.61 0.52
+          name "W01_rack_1_stock_0_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.97 0.52
+          name "W01_rack_1_stock_0_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.25 1
+          name "W01_rack_1_board_1"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 8.53 1.17
+          name "W01_rack_1_stock_1_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 8.89 1.17
+          name "W01_rack_1_stock_1_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.25 1.17
+          name "W01_rack_1_stock_1_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.61 1.17
+          name "W01_rack_1_stock_1_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.97 1.17
+          name "W01_rack_1_stock_1_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.25 1.65
+          name "W01_rack_1_board_2"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 8.53 1.82
+          name "W01_rack_1_stock_2_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 8.89 1.82
+          name "W01_rack_1_stock_2_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.25 1.82
+          name "W01_rack_1_stock_2_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.61 1.82
+          name "W01_rack_1_stock_2_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.25 9.97 1.82
+          name "W01_rack_1_stock_2_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.41 8.04 0.95
+          name "W01_rack_1_post_-2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.09 8.04 0.95
+          name "W01_rack_1_post_-2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.41 10.46 0.95
+          name "W01_rack_1_post_2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -16.09 10.46 0.95
+          name "W01_rack_1_post_2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.25 0.35
+          name "W01_rack_2_board_0"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 8.53 0.52
+          name "W01_rack_2_stock_0_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 8.89 0.52
+          name "W01_rack_2_stock_0_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.25 0.52
+          name "W01_rack_2_stock_0_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.61 0.52
+          name "W01_rack_2_stock_0_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.97 0.52
+          name "W01_rack_2_stock_0_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.25 1
+          name "W01_rack_2_board_1"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 8.53 1.17
+          name "W01_rack_2_stock_1_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 8.89 1.17
+          name "W01_rack_2_stock_1_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.25 1.17
+          name "W01_rack_2_stock_1_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.61 1.17
+          name "W01_rack_2_stock_1_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.97 1.17
+          name "W01_rack_2_stock_1_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.25 1.65
+          name "W01_rack_2_board_2"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 8.53 1.82
+          name "W01_rack_2_stock_2_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 8.89 1.82
+          name "W01_rack_2_stock_2_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.25 1.82
+          name "W01_rack_2_stock_2_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.61 1.82
+          name "W01_rack_2_stock_2_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.85 9.97 1.82
+          name "W01_rack_2_stock_2_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -15.01 8.04 0.95
+          name "W01_rack_2_post_-2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.69 8.04 0.95
+          name "W01_rack_2_post_-2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -15.01 10.46 0.95
+          name "W01_rack_2_post_2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -14.69 10.46 0.95
+          name "W01_rack_2_post_2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.25 0.35
+          name "W02_rack_3_board_0"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 8.53 0.52
+          name "W02_rack_3_stock_0_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 8.89 0.52
+          name "W02_rack_3_stock_0_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.25 0.52
+          name "W02_rack_3_stock_0_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.61 0.52
+          name "W02_rack_3_stock_0_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.97 0.52
+          name "W02_rack_3_stock_0_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.25 1
+          name "W02_rack_3_board_1"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 8.53 1.17
+          name "W02_rack_3_stock_1_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 8.89 1.17
+          name "W02_rack_3_stock_1_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.25 1.17
+          name "W02_rack_3_stock_1_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.61 1.17
+          name "W02_rack_3_stock_1_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.97 1.17
+          name "W02_rack_3_stock_1_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.25 1.65
+          name "W02_rack_3_board_2"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 8.53 1.82
+          name "W02_rack_3_stock_2_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 8.89 1.82
+          name "W02_rack_3_stock_2_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.25 1.82
+          name "W02_rack_3_stock_2_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.61 1.82
+          name "W02_rack_3_stock_2_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.75 9.97 1.82
+          name "W02_rack_3_stock_2_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.91 8.04 0.95
+          name "W02_rack_3_post_-2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.59 8.04 0.95
+          name "W02_rack_3_post_-2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.91 10.46 0.95
+          name "W02_rack_3_post_2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -12.59 10.46 0.95
+          name "W02_rack_3_post_2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.25 0.35
+          name "W02_rack_4_board_0"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 8.53 0.52
+          name "W02_rack_4_stock_0_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 8.89 0.52
+          name "W02_rack_4_stock_0_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.25 0.52
+          name "W02_rack_4_stock_0_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.61 0.52
+          name "W02_rack_4_stock_0_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.97 0.52
+          name "W02_rack_4_stock_0_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.25 1
+          name "W02_rack_4_board_1"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 8.53 1.17
+          name "W02_rack_4_stock_1_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 8.89 1.17
+          name "W02_rack_4_stock_1_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.25 1.17
+          name "W02_rack_4_stock_1_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.61 1.17
+          name "W02_rack_4_stock_1_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.97 1.17
+          name "W02_rack_4_stock_1_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.25 1.65
+          name "W02_rack_4_board_2"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 8.53 1.82
+          name "W02_rack_4_stock_2_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 8.89 1.82
+          name "W02_rack_4_stock_2_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.25 1.82
+          name "W02_rack_4_stock_2_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.61 1.82
+          name "W02_rack_4_stock_2_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.75 9.97 1.82
+          name "W02_rack_4_stock_2_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.91 8.04 0.95
+          name "W02_rack_4_post_-2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.59 8.04 0.95
+          name "W02_rack_4_post_-2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.91 10.46 0.95
+          name "W02_rack_4_post_2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -10.59 10.46 0.95
+          name "W02_rack_4_post_2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.25 0.35
+          name "W02_rack_5_board_0"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 8.53 0.52
+          name "W02_rack_5_stock_0_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 8.89 0.52
+          name "W02_rack_5_stock_0_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.25 0.52
+          name "W02_rack_5_stock_0_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.61 0.52
+          name "W02_rack_5_stock_0_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.97 0.52
+          name "W02_rack_5_stock_0_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.25 1
+          name "W02_rack_5_board_1"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 8.53 1.17
+          name "W02_rack_5_stock_1_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 8.89 1.17
+          name "W02_rack_5_stock_1_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.25 1.17
+          name "W02_rack_5_stock_1_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.61 1.17
+          name "W02_rack_5_stock_1_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.97 1.17
+          name "W02_rack_5_stock_1_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.25 1.65
+          name "W02_rack_5_board_2"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 8.53 1.82
+          name "W02_rack_5_stock_2_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 8.89 1.82
+          name "W02_rack_5_stock_2_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.25 1.82
+          name "W02_rack_5_stock_2_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.61 1.82
+          name "W02_rack_5_stock_2_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9 9.97 1.82
+          name "W02_rack_5_stock_2_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9.16 8.04 0.95
+          name "W02_rack_5_post_-2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -8.84 8.04 0.95
+          name "W02_rack_5_post_-2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -9.16 10.46 0.95
+          name "W02_rack_5_post_2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -8.84 10.46 0.95
+          name "W02_rack_5_post_2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.25 0.35
+          name "W03_rack_6_board_0"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 8.53 0.52
+          name "W03_rack_6_stock_0_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 8.89 0.52
+          name "W03_rack_6_stock_0_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.25 0.52
+          name "W03_rack_6_stock_0_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.61 0.52
+          name "W03_rack_6_stock_0_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.97 0.52
+          name "W03_rack_6_stock_0_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.25 1
+          name "W03_rack_6_board_1"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 8.53 1.17
+          name "W03_rack_6_stock_1_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 8.89 1.17
+          name "W03_rack_6_stock_1_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.25 1.17
+          name "W03_rack_6_stock_1_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.61 1.17
+          name "W03_rack_6_stock_1_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.97 1.17
+          name "W03_rack_6_stock_1_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.25 1.65
+          name "W03_rack_6_board_2"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 8.53 1.82
+          name "W03_rack_6_stock_2_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 8.89 1.82
+          name "W03_rack_6_stock_2_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.25 1.82
+          name "W03_rack_6_stock_2_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.61 1.82
+          name "W03_rack_6_stock_2_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.75 9.97 1.82
+          name "W03_rack_6_stock_2_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.91 8.04 0.95
+          name "W03_rack_6_post_-2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.59 8.04 0.95
+          name "W03_rack_6_post_-2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.91 10.46 0.95
+          name "W03_rack_6_post_2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.59 10.46 0.95
+          name "W03_rack_6_post_2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.25 0.35
+          name "W03_rack_7_board_0"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 8.53 0.52
+          name "W03_rack_7_stock_0_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 8.89 0.52
+          name "W03_rack_7_stock_0_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.25 0.52
+          name "W03_rack_7_stock_0_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.61 0.52
+          name "W03_rack_7_stock_0_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.97 0.52
+          name "W03_rack_7_stock_0_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.25 1
+          name "W03_rack_7_board_1"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 8.53 1.17
+          name "W03_rack_7_stock_1_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 8.89 1.17
+          name "W03_rack_7_stock_1_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.25 1.17
+          name "W03_rack_7_stock_1_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.61 1.17
+          name "W03_rack_7_stock_1_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.97 1.17
+          name "W03_rack_7_stock_1_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.25 1.65
+          name "W03_rack_7_board_2"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 8.53 1.82
+          name "W03_rack_7_stock_2_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 8.89 1.82
+          name "W03_rack_7_stock_2_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.25 1.82
+          name "W03_rack_7_stock_2_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.61 1.82
+          name "W03_rack_7_stock_2_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.75 9.97 1.82
+          name "W03_rack_7_stock_2_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.91 8.04 0.95
+          name "W03_rack_7_post_-2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.59 8.04 0.95
+          name "W03_rack_7_post_-2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.91 10.46 0.95
+          name "W03_rack_7_post_2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -4.59 10.46 0.95
+          name "W03_rack_7_post_2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.25 0.35
+          name "W03_rack_8_board_0"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 8.53 0.52
+          name "W03_rack_8_stock_0_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 8.89 0.52
+          name "W03_rack_8_stock_0_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.25 0.52
+          name "W03_rack_8_stock_0_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.61 0.52
+          name "W03_rack_8_stock_0_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.97 0.52
+          name "W03_rack_8_stock_0_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.25 1
+          name "W03_rack_8_board_1"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 8.53 1.17
+          name "W03_rack_8_stock_1_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 8.89 1.17
+          name "W03_rack_8_stock_1_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.25 1.17
+          name "W03_rack_8_stock_1_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.61 1.17
+          name "W03_rack_8_stock_1_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.97 1.17
+          name "W03_rack_8_stock_1_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.25 1.65
+          name "W03_rack_8_board_2"
+          size 0.4 2.5 0.07
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 8.53 1.82
+          name "W03_rack_8_stock_2_0"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 8.89 1.82
+          name "W03_rack_8_stock_2_1"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.25 1.82
+          name "W03_rack_8_stock_2_2"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.61 1.82
+          name "W03_rack_8_stock_2_3"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3 9.97 1.82
+          name "W03_rack_8_stock_2_4"
+          size 0.225 0.225 0.26
+          appearance PBRAppearance {
+              baseColor 0.8 0.77 0.66
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3.16 8.04 0.95
+          name "W03_rack_8_post_-2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -2.84 8.04 0.95
+          name "W03_rack_8_post_-2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3.16 10.46 0.95
+          name "W03_rack_8_post_2.42_-0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -2.84 10.46 0.95
+          name "W03_rack_8_post_2.42_0.32"
+          size 0.045 0.045 1.9
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -24.25 4.15 0.15
+          name "RTN_hold_pallet"
+          size 0.7 0.5 0.3
+          appearance PBRAppearance {
+              baseColor 0.53 0.46 0.34
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -24.25 4.15 0.65
+          name "RTN_held_cartons"
+          size 0.6 0.425 0.7
+          appearance PBRAppearance {
+              baseColor 0.71 0.57 0.43
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -24.25 1.9 0.15
+          name "REJ_hold_pallet"
+          size 0.7 0.5 0.3
+          appearance PBRAppearance {
+              baseColor 0.53 0.46 0.34
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -24.25 1.9 0.65
+          name "REJ_held_cartons"
+          size 0.6 0.425 0.7
+          appearance PBRAppearance {
+              baseColor 0.71 0.57 0.43
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox { translation -16.25 9.25 0.15 name "W01_rack_1_base" size 0.4 2.5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+
+        SolidBox { translation -14.85 9.25 0.15 name "W01_rack_2_base" size 0.4 2.5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+
+        SolidBox { translation -12.75 9.25 0.15 name "W02_rack_3_base" size 0.4 2.5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+
+        SolidBox { translation -10.75 9.25 0.15 name "W02_rack_4_base" size 0.4 2.5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+
+        SolidBox { translation -9 9.25 0.15 name "W02_rack_5_base" size 0.4 2.5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+
+        SolidBox { translation -6.75 9.25 0.15 name "W03_rack_6_base" size 0.4 2.5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+
+        SolidBox { translation -4.75 9.25 0.15 name "W03_rack_7_base" size 0.4 2.5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+
+        SolidBox { translation -3 9.25 0.15 name "W03_rack_8_base" size 0.4 2.5 0.3 appearance PBRAppearance { baseColor 0.45 0.47 0.5 roughness 1 metalness 0 } }
+
+
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+      ]
+    }
+    DEF EQUIPMENT_AND_FURNITURE Group {
+      children [
+        SolidBox {
+          translation -18.95 3.15 0.43
+          name "P01_cabinet"
+          size 1.2 0.375 0.86
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -18.95 3.15 0.9
+          name "P01_worktop"
+          size 1.26 0.425 0.08
+          appearance PBRAppearance {
+              baseColor 0.86 0.89 0.89
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -18.95 3.15 1.05
+          name "P01_balance"
+          size 0.25 0.2 0.2
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -18.95 3.55 1.3
+          name "P01_booth_back"
+          size 1.4 0.08 2.6
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -18.95 3.25 2.55
+          name "P01_booth_top"
+          size 1.4 0.65 0.16
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -17.1 2.85 0.18
+          name "P01_dispensed_bin_base"
+          size 0.625 0.625 0.36
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        Solid {
+          translation -17.1 2.85 1.03
+          name "P01_dispensed_bin_bin"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cylinder { radius 0.285 height 1.2 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.285 height 1.2 subdivision 24 }
+        }
+
+        Solid {
+          translation -17.1 2.85 0.45
+          rotation 1 0 0 3.14159265359
+          name "P01_dispensed_bin_hopper"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cone { bottomRadius 0.275 height 0.55 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.275 height 0.55 subdivision 24 }
+        }
+
+        SolidBox {
+          translation -19.35 3.75 2.2
+          name "P01_extract_duct"
+          size 0.25 0.25 1
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        Solid {
+          translation -14.85 2.9 1
+          name "P02_granulator"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cylinder { radius 0.375 height 1.4 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.375 height 1.4 subdivision 24 }
+        }
+
+        Solid {
+          translation -14.85 2.9 1.9
+          name "P02_lid"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cone { bottomRadius 0.375 height 0.4 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.375 height 0.4 subdivision 24 }
+        }
+
+        SolidBox {
+          translation -15.45 2.9 0.8
+          name "P02_drive"
+          size 0.325 0.45 1.6
+          appearance PBRAppearance {
+              baseColor 0.27 0.48 0.62
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -13.1 2.9 0.18
+          name "P02_receiver_base"
+          size 0.625 0.625 0.36
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        Solid {
+          translation -13.1 2.9 1.03
+          name "P02_receiver_bin"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cylinder { radius 0.285 height 1.2 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.285 height 1.2 subdivision 24 }
+        }
+
+        Solid {
+          translation -13.1 2.9 0.45
+          rotation 1 0 0 3.14159265359
+          name "P02_receiver_hopper"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cone { bottomRadius 0.275 height 0.55 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.275 height 0.55 subdivision 24 }
+        }
+
+        SolidBox {
+          translation -15.35 3.75 2.2
+          name "P02_extract_duct"
+          size 0.25 0.25 1
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        Solid {
+          translation -10.85 2.9 1.35
+          name "P03_fluid_bed"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cylinder { radius 0.34 height 2.1 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.34 height 2.1 subdivision 24 }
+        }
+
+        Solid {
+          translation -10.85 2.9 2.55
+          name "P03_dryer_top"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cone { bottomRadius 0.34 height 0.3 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.34 height 0.3 subdivision 24 }
+        }
+
+        Solid {
+          translation -9.15 2.9 1
+          name "P03_mill"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cylinder { radius 0.24 height 1.2 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.24 height 1.2 subdivision 24 }
+        }
+
+        SolidBox {
+          translation -8.65 2.9 0.8
+          name "P03_mill_drive"
+          size 0.3 0.4 1.6
+          appearance PBRAppearance {
+              baseColor 0.27 0.48 0.62
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -11.35 3.75 2.2
+          name "P03_extract_duct"
+          size 0.25 0.25 1
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -6.85 2.9 0.18
+          name "P04_blender_bin_base"
+          size 0.625 0.625 0.36
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        Solid {
+          translation -6.85 2.9 1.03
+          name "P04_blender_bin_bin"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cylinder { radius 0.285 height 1.2 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.285 height 1.2 subdivision 24 }
+        }
+
+        Solid {
+          translation -6.85 2.9 0.45
+          rotation 1 0 0 3.14159265359
+          name "P04_blender_bin_hopper"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cone { bottomRadius 0.275 height 0.55 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.275 height 0.55 subdivision 24 }
+        }
+
+        SolidBox {
+          translation -7.4 2.9 1.1
+          name "P04_blender_frame"
+          size 0.15 0.75 2.2
+          appearance PBRAppearance {
+              baseColor 0.27 0.48 0.62
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -5.1 2.9 0.18
+          name "P04_blend_hold_base"
+          size 0.625 0.625 0.36
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        Solid {
+          translation -5.1 2.9 1.03
+          name "P04_blend_hold_bin"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cylinder { radius 0.285 height 1.2 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.285 height 1.2 subdivision 24 }
+        }
+
+        Solid {
+          translation -5.1 2.9 0.45
+          rotation 1 0 0 3.14159265359
+          name "P04_blend_hold_hopper"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cone { bottomRadius 0.275 height 0.55 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.275 height 0.55 subdivision 24 }
+        }
+
+        SolidBox {
+          translation -7.35 3.75 2.2
+          name "P04_extract_duct"
+          size 0.25 0.25 1
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -2.85 2.9 0.65
+          name "P05_machine_base"
+          size 1.05 0.85 1.3
+          appearance PBRAppearance {
+              baseColor 0.27 0.48 0.62
+              roughness .9
+              metalness 0
+            }
+        }
+
+        Solid {
+          translation -2.85 2.9 1.55
+          name "P05_rotary_head"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cylinder { radius 0.39 height 0.6 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.39 height 0.6 subdivision 24 }
+        }
+
+        Solid {
+          translation -2.85 2.9 2.15
+          rotation 1 0 0 3.14159265359
+          name "P05_feed_hopper"
+          children [
+            Shape {
+              appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .42
+              metalness 0.55
+            }
+              geometry Cone { bottomRadius 0.275 height 0.6 subdivision 24 }
+            }
+          ]
+          boundingObject Cylinder { radius 0.275 height 0.6 subdivision 24 }
+        }
+
+        SolidBox {
+          translation -1.1 3.15 1.05
+          name "P05_control_cabinet"
+          size 0.325 0.5 2.1
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -1.1 2.4 0.35
+          name "P05_collection"
+          size 0.5 0.425 0.7
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -3.35 3.75 2.2
+          name "P05_extract_duct"
+          size 0.25 0.25 1
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -18.5 10.225 0.43
+          name "SAM_sampling_booth_cabinet"
+          size 1.25 0.375 0.86
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -18.5 10.225 0.9
+          name "SAM_sampling_booth_worktop"
+          size 1.31 0.425 0.08
+          appearance PBRAppearance {
+              baseColor 0.86 0.89 0.89
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        SolidBox {
+          translation -23.5 9.5 0.4
+          name "RCV_dock_platform"
+          size 1.6 2 0.8
+          appearance PBRAppearance {
+              baseColor 0.22 0.29 0.33
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -22.4 6.1 0.43
+          name "RCV_inspection_table_cabinet"
+          size 1 0.375 0.86
+          appearance PBRAppearance {
+              baseColor 0.67 0.72 0.75
+              roughness .9
+              metalness 0
+            }
+        }
+
+        SolidBox {
+          translation -22.4 6.1 0.9
+          name "RCV_inspection_table_worktop"
+          size 1.06 0.425 0.08
+          appearance PBRAppearance {
+              baseColor 0.86 0.89 0.89
+              roughness .9
+              metalness 0
+            }
+        }
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+
+        
+      ]
+    }
+  ]
+}
+
+DEF INSPECTION_ROBOT Pioneer3dx {
+  translation -17 5.75 0.0975
+  rotation 0 0 1 0
+  name "inspection_robot"
+  controller "robot_interface"
+  controllerArgs [ "--slam" "--rooms" "--auto" "--strategy" "route" "--inspection-config" "config/inspection_reduced_factory.json" ]
+  extensionSlot [
+    Lidar { translation 0 0 0.165 name "safety lidar" horizontalResolution 360
+            fieldOfView 6.283185307179586 numberOfLayers 1 minRange 0.02 maxRange 4.095 }
+    Camera {
+      translation 0.15 0 0.25
+      fieldOfView 1.0472
+      width 640
+      height 480
+    }
+    HokuyoUrg04lx {
+      translation 0 0 0.3
+      name "lidar"
+      enablePhysics FALSE
+    }
+    Receiver {
+      name "temperature receiver"
+      channel 7
+    }
+  ]
+}
+
+Robot {
+  name "environment_supervisor"
+  controller "environment_supervisor"
+  supervisor TRUE
+  children [
+    Emitter {
+      name "temperature emitter"
+      channel 7
+    }
+  ]
+}
+
+
+
+
+Solid {
+  translation -21.4535 7.425 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_4.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -21.4535 8.575 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_5"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_5.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -21.4535 0.925 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_6"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_6.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -21.4535 2.075 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_7"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_7.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -21.4535 3.175 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_8"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_8.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -21.4535 4.325 0.351
+  rotation 0 0 1 -3.141593
+  name "aruco_9"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_9.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+
+
+Solid {
+  translation -17.575 6.4535 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_12"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_12.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -16.425 6.4535 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_13"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_13.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -11.575 6.4535 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_14"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_14.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -10.425 6.4535 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_15"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_15.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -5.575 6.4535 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_16"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_16.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+Solid {
+  translation -4.425 6.4535 0.351
+  rotation 0 0 1 1.570796
+  name "aruco_17"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [ "textures/aruco_17.png" ]
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.002 0.2000 0.2000
+      }
+    }
+  ]
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+Robot { name "experiment_observer" supervisor TRUE controller "experiment_observer" }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+SolidBox { name "indoor_outline_0" translation -12.75 0.5 1.4 size 25.59 0.09 2.8 appearance PBRAppearance { baseColor .78 .82 .84 roughness .9 metalness 0 } }
+
+SolidBox { name "indoor_outline_1" translation 0.0 3.5 1.4 size 0.09 6.09 2.8 appearance PBRAppearance { baseColor .78 .82 .84 roughness .9 metalness 0 } }
+
+SolidBox { name "indoor_outline_2" translation -1.0 6.5 1.4 size 2.09 0.09 2.8 appearance PBRAppearance { baseColor .78 .82 .84 roughness .9 metalness 0 } }
+
+SolidBox { name "indoor_outline_3" translation -2.0 8.75 1.4 size 0.09 4.59 2.8 appearance PBRAppearance { baseColor .78 .82 .84 roughness .9 metalness 0 } }
+
+SolidBox { name "indoor_outline_4" translation -13.75 11.0 1.4 size 23.59 0.09 2.8 appearance PBRAppearance { baseColor .78 .82 .84 roughness .9 metalness 0 } }
+
+SolidBox { name "indoor_outline_5" translation -25.5 5.75 1.4 size 0.09 10.59 2.8 appearance PBRAppearance { baseColor .78 .82 .84 roughness .9 metalness 0 } }

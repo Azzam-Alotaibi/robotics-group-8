@@ -1,0 +1,46 @@
+Factory observed-margin exit regression -- 2026-12-02
+
+Problem and correction
+The factory stopped moving near simulation time 1060.64 s and repeatedly
+changed frontier targets. Exact reconstruction through 1300 s used 10149
+recorded encoder/high/low lidar samples. Every reconstructed pose matched
+the original log exactly. No ground truth entered reconstruction.
+
+The one padded-body conflict was cell (30,236), probability 0.622459 and
+overlap 0.003064 m. Recent accepted scans recorded hits there. GridMap
+classifies <=0.35 as free and >=0.65 as occupied. This cell is observed but
+intermediate, not unobserved (-1). The old escape rule accepted an exit
+from a currently overlapping 0.65 obstacle but refused it at 0.622459.
+
+footprint_search now applies the existing non-worsening escape rule to
+already overlapping observed blocked cells. The anchor center must still
+be known free. New overlaps and deeper overlaps remain forbidden. The
+existing 0.6 m escape region, full-body command samples, live sensor guard
+and physical footprint are unchanged. Unobserved cells never receive an
+exemption, even if a caller supplies an old limit for a newly unknown cell.
+The map is never cleared or reclassified.
+
+Frozen-map evidence
+Same 1300 s map and recorded observations, reset exploration history:
+before repair no nonzero command over 160 s; targets changed every ~25 s.
+After repair the first update produces (v=0.12 m/s,w=0.2940514 rad/s),
+with a 26-waypoint body route. This is a snapshot replay, not a complete
+controller-history or closed-loop mission replay. Retained sensor-only
+map crop: scripts/fixtures/factory_observed_margin.json.
+
+Physical checkpoint test
+Local project: work/factory31_observed_margin_probe in the task workspace.
+The observer's recorded physical position/yaw restores the test placement;
+only the saved estimated map pose, fresh sensors and encoders enter the
+controller. The factory geometry is unchanged. The robot reached the
+same frontier target at 40.736 simulated seconds with zero physical
+contacts; final encoder/map target error 0.0687753 m. This is a local
+navigation check, not full SLAM/inspection or a return-to-entrance result.
+
+Regression coverage
+Tests span observed probabilities 0.350001 through 1.0, forbid deeper/new
+overlap, reject unobserved cells including stale exemptions, preserve the
+map, require a known-free center and replay the actual recorded conflict.
+Complete suite: 510 tests passed in 46.269 wall seconds.
+
+Full factory acceptance remains pending. No changes pushed.

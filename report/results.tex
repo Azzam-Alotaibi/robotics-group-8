@@ -1,0 +1,35 @@
+\newcommand{\CandPass}{10}
+\newcommand{\SeedTable}{\small\begin{tabular}{@{}lcc@{}}\toprule Metric & Uniform & Adaptive\\\midrule
+Accepted runs (15/15 gates) & 5/5 & 5/5\\
+Physical contacts & 0 & 0\\
+True return error (m) & 0.123\,$\pm$\,0.064 & 0.126\,$\pm$\,0.117\\
+Mapping RMSE (m)$^\dagger$ & 0.114\,$\pm$\,0.129 & 0.114\,$\pm$\,0.129\\
+Inspection loc. RMSE (m) & 0.178\,$\pm$\,0.173 & 0.171\,$\pm$\,0.152\\
+Hotspot recall & 0.80\,$\pm$\,0.27 & 1.00\,$\pm$\,0.00\\
+False-positive clusters (total) & 3 & 2\\
+Room-label accuracy & 1.00 & 1.00\\
+Inspection distance (m) & 95.6\,$\pm$\,8.5 & 90.7\,$\pm$\,9.4\\
+Inspection time (s) & 469\,$\pm$\,38 & 457\,$\pm$\,46\\
+\bottomrule\end{tabular}\\[2pt]\footnotesize $^\dagger$identical within a seed: both policies map the same way.}
+\newcommand{\SeedFinding}{All ten runs passed every gate with zero contacts. Adaptive sampling found both hotspots in all five seeds; uniform missed one in two seeds. In seed~1 no lattice point fell near hotspot~B (nearest \SI{0.82}{m}, \SI{22.6}{\celsius}); the adaptive run added one refinement point there, which read \SI{25.6}{\celsius} and confirmed it. In seed~3 the map was poor (\SI{0.34}{m} RMSE) and the uniform run's confirmed readings were placed more than \SI{0.35}{m} from the true region, so they scored as two false-positive clusters rather than a detection. In the three seeds where both found every hotspot, adaptive needed 61\,$\pm$\,5\,m of driving to do so versus 88\,$\pm$\,12\,m for uniform (Fig.~\ref{fig:policy}), with similar total distance and time. Seed~3 was hardest: its map RMSE was \SI{0.34}{m} and adaptive returned \SI{0.33}{m} from the entrance, close to the \SI{0.35}{m} limit. With the earlier runtime, seed~3 failed for both policies (exploration stalled in a doorway), giving 8/10.}
+\newcommand{\PlantTable}{\setlength{\tabcolsep}{3pt}\begin{tabular}{@{}llccccc@{}}\toprule
+Seed & Policy & Gates & Hot & Return (m) & Map/loc (m) & Time (s)\\\midrule
+1 & route & 14/15$^\ast$ & 1/2 & 0.042 & 0.284/0.124 & 5601\\
+1 & adaptive & 15/15 & 2/2 & 0.027 & 0.284/0.127 & 5828\\
+2 & route & 15/15 & 2/2 & 0.105 & 0.089/0.089 & 7231\\
+2 & adaptive & 15/15 & 2/2 & 0.108 & 0.089/0.092 & 7371\\
+3 & route & 15/15 & 2/2 & 0.063 & 0.097/0.077 & 7630\\
+3 & adaptive & 15/15 & 2/2 & 0.042 & 0.097/0.078 & 7383\\\bottomrule
+\end{tabular}\\[2pt]{\footnotesize All runs: 0 contacts, every mandatory point (141--150), 17/17 regions, no false positives. $^\ast$Doorway labelling lag, see text. Odometry alone: 7.55\,m mapping RMSE (earlier seed-1 run).}}
+\newcommand{\FactoryFinding}{The 17-region plant was run with three noise seeds per policy on the final code (Table~\ref{tab:plant}), six missions in parallel on one PC. Five of six passed all 15 gates; all six had zero contacts, sampled every mandatory point (141--150, laid out on each run's own map) and ended within \SI{0.11}{m} of the entrance. The failed gate (route, seed~1) is the room-label check: no label was wrong, but after standing \SI{164}{s} in the W03 doorway, inside the audit's skipped \SI{\pm0.35}{m} wall band, the robot relabelled the room \SI{0.26}{s} after its true pose left the band, and the audit's \SI{1}{s} transition grace did not restart. We record this as a failure and did not change the audit. Adaptive found 6/6 hotspots and route order 5/6: its miss is a marginal hotspot whose nearest stop was \SI{0.51}{m} from the centre (hot radius \SI{0.48}{m}) and read \SI{23.6}{\celsius}; adaptive refinement had confirmed the same hotspot in an earlier run. Getting here required four fixes found by these runs: a refinement budget that ignored travel distance, an escape search stricter than its stated rule, exploration ending on one rejected map refresh, and a robot unable to turn or advance \SI{0.28}{m} from a wall, now backing off when the rear is clear. Each failed run is kept with its diagnosis.}
+\newcommand{\CartFinding}{To test obstacles that are not in the map, a \SI{0.45}{m} cart kept below the floor during mapping enters the corridor at \SI{200}{s}, during inspection, and patrols a \SI{6}{m} lane at \SI{0.15}{m/s}, yielding only when the robot is ahead within \SI{0.75}{m}. Over the same five seeds, all 10 missions passed the 15 gates with zero contacts. The cart came within \SI{0.8}{m} of the robot 10 (uniform) and 26 (adaptive) times, closest \SI{0.50}{m} centre to centre. Missions took $74\pm77$ and $44\pm56$\,s longer than the same seed without the cart, and ended $0.233\pm0.073$ and $0.130\pm0.093$\,m from the entrance. Hotspot results matched the no-cart runs in 9 of 10 cases; in adaptive seed~3, the seed with the poorest map, one detection was placed \SI{0.40}{m} outside its hot region (\SI{0.27}{m} without the cart) and is scored as a miss plus a false positive. An earlier uniform seed~3 failure (Table~\ref{tab:failures}) was fixed before these runs.}
+\newcommand{\CartTable}{\begin{tabular}{@{}lcc@{}}\toprule
+Metric (5 seeds) & Uniform & Adaptive\\\midrule
+Accepted / contacts & 5/5, 0 & 5/5, 0\\
+Encounters $<\SI{0.8}{m}$ (total) & 10 & 26\\
+Closest centre distance (m) & 0.52 & 0.50\\
+Cart yielding per run (s) & $9.6\pm6.9$ & $14.0\pm9.8$\\
+Extra time vs.\ no cart (s) & $74\pm77$ & $44\pm56$\\
+True return error (m) & $0.233\pm0.073$ & $0.130\pm0.093$\\
+Hotspot recall / false pos. & 0.9, 0 & 0.9, 1\\\bottomrule
+\end{tabular}}

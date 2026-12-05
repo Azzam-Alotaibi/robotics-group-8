@@ -1,0 +1,18 @@
+Plant, route order, seed 1, final code (Windows 11, numpy 2.5.5, OpenCV 5.1).
+Audit result: 14/15 gates. Failed: all_marked_interiors_correctly_labelled.
+0 contacts, 141/141 points, 0.042 m from the entrance, no wrong room label
+(W03 1628 correct samples). Recorded as a failure; the audit was not changed.
+
+Cause (offline replay of the audit on robot_compact.jsonl + truth log):
+- 3194-3358 s the robot stood in the W03 doorway, within the audit's
+  +/-0.35 m wall band, which the audit skips; its "last room change" clock
+  therefore still held the time it was last in W03's interior.
+- In the doorway the robot's own tracker had marked W03 as left (label null).
+- At 3357.98 s the true pose left the band into W03; the robot relabelled W03
+  at 3358.24 s, 0.26 s later (2 log samples). Because the audit saw no room
+  change, its 1 s transition grace did not apply and the 2 samples counted as
+  "missing after grace".
+
+Hotspots: 1/2. Hotspot B's nearest route-order stop was 0.51 m from its
+centre (hot radius 0.48 m) and read 23.6 C, below the 25 C threshold; route
+order has no refinement. The adaptive run on the same seed confirmed both.

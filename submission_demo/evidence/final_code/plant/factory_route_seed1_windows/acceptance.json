@@ -1,0 +1,573 @@
+{
+  "accepted": false,
+  "gates": {
+    "mission_complete": true,
+    "mandatory_samples_complete": true,
+    "valid_three_readings": true,
+    "source_unchanged": true,
+    "physical_trace_complete": true,
+    "zero_physical_contacts": true,
+    "physical_return_below_035m": true,
+    "exploration_complete": true,
+    "stopped_map_handoff": true,
+    "all_marked_rooms_observed": true,
+    "all_installed_signs_confirmed": true,
+    "all_marked_rooms_physically_entered": true,
+    "all_marked_interiors_correctly_labelled": false,
+    "all_layout_room_interiors_visited": true,
+    "normal_observed_exit": true
+  },
+  "failed_checks": [
+    "all_marked_interiors_correctly_labelled"
+  ],
+  "last_simulation_time_s": 5601.312,
+  "physical_return_error_m": 0.04245525259449336,
+  "collision_events": 0,
+  "mandatory": 141,
+  "missing_mandatory": [],
+  "required_marked_rooms": [
+    "RCV",
+    "REJ",
+    "RTN",
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "observed_doors": [
+    "RCV",
+    "REJ",
+    "RTN",
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "reported_entries": [
+    "RCV",
+    "REJ",
+    "RTN",
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "physical_room_visits": [
+    "MAL1",
+    "MAL2",
+    "MAL3",
+    "MAL4",
+    "MAL5",
+    "P01",
+    "P02",
+    "P03",
+    "P04",
+    "P05",
+    "RCV",
+    "REJ",
+    "RTN",
+    "SAM",
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "unvisited_layout_rooms": [],
+  "correct_interior_labels": {
+    "W03": 1628,
+    "W02": 2218,
+    "RTN": 324,
+    "REJ": 618,
+    "RCV": 807,
+    "W01": 1018
+  },
+  "wrong_interior_labels": {},
+  "missing_interior_labels": {
+    "W03": 2,
+    "RTN": 2
+  },
+  "missing_labels_after_transition_grace": {
+    "W03": 2
+  },
+  "room_transition_grace_s": 1.0,
+  "exploration": [
+    {
+      "state": "complete",
+      "reason": "no_reachable_frontiers",
+      "visited_frontiers": [
+        [
+          0.04999999999999982,
+          0.5499999999999998
+        ],
+        [
+          0.05000000000000071,
+          0.9500000000000002
+        ],
+        [
+          -1.0499999999999998,
+          -1.5500000000000003
+        ],
+        [
+          -0.75,
+          -1.85
+        ],
+        [
+          -0.6500000000000004,
+          -2.25
+        ],
+        [
+          -0.9500000000000002,
+          -2.5499999999999994
+        ],
+        [
+          -0.9500000000000002,
+          -2.95
+        ],
+        [
+          -1.25,
+          -3.25
+        ],
+        [
+          -1.9500000000000002,
+          -3.35
+        ],
+        [
+          -2.45,
+          -3.45
+        ],
+        [
+          -3.55,
+          -0.6499999999999995
+        ],
+        [
+          -4.65,
+          -2.05
+        ],
+        [
+          -4.249999999999999,
+          -4.15
+        ],
+        [
+          -4.75,
+          -4.050000000000001
+        ],
+        [
+          -6.949999999999999,
+          -4.55
+        ],
+        [
+          -7.35,
+          -4.45
+        ],
+        [
+          -7.75,
+          -4.45
+        ],
+        [
+          -7.55,
+          -2.55
+        ],
+        [
+          -7.85,
+          -2.1500000000000004
+        ],
+        [
+          -6.449999999999999,
+          -3.45
+        ],
+        [
+          -4.55,
+          2.3500000000000005
+        ],
+        [
+          -4.85,
+          3.250000000000001
+        ],
+        [
+          -5.049999999999999,
+          4.250000000000001
+        ],
+        [
+          -5.1499999999999995,
+          4.650000000000001
+        ],
+        [
+          -7.6499999999999995,
+          2.6499999999999995
+        ],
+        [
+          -7.75,
+          4.250000000000001
+        ],
+        [
+          -7.75,
+          4.650000000000001
+        ],
+        [
+          0.05000000000000071,
+          4.05
+        ],
+        [
+          3.3500000000000014,
+          -0.04999999999999982
+        ],
+        [
+          3.8500000000000014,
+          -1.1499999999999995
+        ],
+        [
+          4.15,
+          -1.5499999999999998
+        ],
+        [
+          3.8500000000000014,
+          -1.8499999999999996
+        ],
+        [
+          3.450000000000001,
+          -1.6500000000000004
+        ],
+        [
+          2.5500000000000007,
+          -3.25
+        ],
+        [
+          6.550000000000001,
+          0.15000000000000036
+        ],
+        [
+          7.050000000000001,
+          -0.5499999999999998
+        ],
+        [
+          7.15,
+          -1.4500000000000002
+        ],
+        [
+          6.950000000000001,
+          -1.9500000000000002
+        ],
+        [
+          8.15,
+          -3.35
+        ],
+        [
+          8.65,
+          -3.45
+        ],
+        [
+          10.35,
+          -0.04999999999999982
+        ],
+        [
+          10.750000000000002,
+          -0.14999999999999947
+        ],
+        [
+          11.050000000000002,
+          -0.4500000000000002
+        ],
+        [
+          11.15,
+          -1.3499999999999996
+        ],
+        [
+          11.450000000000001,
+          -1.6500000000000004
+        ],
+        [
+          11.050000000000002,
+          -1.8499999999999996
+        ],
+        [
+          11.550000000000002,
+          -2.05
+        ],
+        [
+          10.250000000000002,
+          -3.45
+        ],
+        [
+          9.85,
+          -3.45
+        ],
+        [
+          14.350000000000003,
+          0.04999999999999982
+        ],
+        [
+          14.750000000000002,
+          -0.14999999999999947
+        ],
+        [
+          15.050000000000002,
+          -0.4500000000000002
+        ],
+        [
+          15.350000000000003,
+          -2.05
+        ],
+        [
+          15.450000000000001,
+          -2.45
+        ],
+        [
+          15.450000000000001,
+          -2.95
+        ],
+        [
+          15.550000000000002,
+          -3.35
+        ],
+        [
+          15.850000000000003,
+          -3.75
+        ],
+        [
+          16.25,
+          -3.85
+        ],
+        [
+          16.65,
+          -3.75
+        ],
+        [
+          16.85,
+          -3.15
+        ],
+        [
+          14.250000000000002,
+          -3.45
+        ],
+        [
+          14.550000000000002,
+          -3.75
+        ],
+        [
+          13.850000000000003,
+          -3.55
+        ],
+        [
+          10.750000000000002,
+          1.8500000000000005
+        ],
+        [
+          8.050000000000002,
+          1.9500000000000002
+        ],
+        [
+          8.85,
+          2.45
+        ],
+        [
+          5.65,
+          4.55
+        ],
+        [
+          3.7500000000000018,
+          3.750000000000001
+        ],
+        [
+          1.5500000000000007,
+          4.750000000000001
+        ],
+        [
+          0.15000000000000036,
+          4.55
+        ],
+        [
+          -2.3499999999999996,
+          2.6499999999999995
+        ],
+        [
+          -1.9499999999999993,
+          4.150000000000001
+        ],
+        [
+          -5.85,
+          -0.34999999999999964
+        ],
+        [
+          8.550000000000002,
+          -2.25
+        ],
+        [
+          13.15,
+          4.250000000000001
+        ],
+        [
+          9.950000000000001,
+          -3.85
+        ],
+        [
+          9.550000000000002,
+          -3.75
+        ],
+        [
+          13.65,
+          -2.05
+        ],
+        [
+          15.050000000000002,
+          -3.55
+        ]
+      ],
+      "detail": null,
+      "failed_frontiers": [
+        [
+          -7.949999999999999,
+          -3.45
+        ],
+        [
+          7.450000000000001,
+          -2.1500000000000004
+        ],
+        [
+          14.65,
+          3.6500000000000012
+        ]
+      ],
+      "elapsed_s": 2455.904,
+      "invalidated_goals": 19,
+      "refresh_failures": 0,
+      "scan_reversals": 8,
+      "overall_progress_time_s": 2431.904,
+      "disconnected_goals": [
+        [
+          14.65,
+          3.6500000000000012
+        ]
+      ],
+      "route_recovery_viewpoints": [
+        [
+          11.528482208633365,
+          -3.256502142449272
+        ],
+        [
+          12.779454021352523,
+          -3.2409256854426505
+        ],
+        [
+          1.204244271115354,
+          0.2296251464652308
+        ],
+        [
+          5.621878822172353,
+          -3.4220766718669187
+        ],
+        [
+          7.776113511623296,
+          -2.2649269962853413
+        ]
+      ],
+      "body_route_attempts": [
+        [
+          13.65,
+          -2.05
+        ],
+        [
+          15.050000000000002,
+          -3.55
+        ],
+        [
+          14.65,
+          3.6500000000000012
+        ]
+      ],
+      "partial_scan_viewpoints": [],
+      "partial_scans": 0,
+      "body_routes": false,
+      "margin_limited_frontiers": [
+        [
+          14.65,
+          3.6500000000000012
+        ]
+      ],
+      "goal_retries": [],
+      "handoff_staging_position_m": null,
+      "footprint_passage_steps": 8474,
+      "map_ray_cache": {
+        "hits": 1868732,
+        "misses": 372722,
+        "coordinate_bytes": 140906720,
+        "coordinate_byte_budget": 268435456
+      },
+      "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+    }
+  ],
+  "mission_states": [
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "complete",
+      "reason": null
+    }
+  ],
+  "scope": "Single full-world operational attempt; room visits do not prove every square metre was mapped. No all-area coverage certification."
+}

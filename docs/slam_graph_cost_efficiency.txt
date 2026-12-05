@@ -1,0 +1,33 @@
+SLAM graph trial-cost efficiency -- 2026-12-02
+
+Problem
+Each damping trial in PoseGraph.optimise rebuilt a Hessian and gradient only
+to read the third return value, its Huber objective. Neither the trial system
+nor its gradient was used. This repeated dense/sparse assembly unnecessarily.
+
+Change
+PoseGraph.cost evaluates the same residuals, information matrices, wrapped
+angles and Huber objective in the same edge order without Jacobians, Hessian
+blocks, sparse conversion or gradient construction. Only trial acceptance
+uses the cheaper path. Normal linearisation, solve, damping values, pose-zero
+anchor, stopping rules and covariance calculation remain unchanged.
+
+Correctness
+Targeted tests verify exact objective equality to full assembly for correlated
+and rank-deficient constraints, Huber outliers, modified trial poses, dense
+and sparse paths, empty and fixed single-pose graphs. Optimised poses match
+the old full-trial-assembly behaviour exactly at 12 and 205 poses.
+Full project regression: 497 tests passed in 40.221 s.
+
+Timing scope
+Synthetic 1000-pose graph with noisy initial estimates and loop constraints.
+Nine interleaved trial-cost samples: old .0389222 s, new .0098298 s, 3.96x.
+Three interleaved 3-iteration solves: old .2595468 s, new .1753124 s, 1.48x
+(32.45 percent less time). Final optimised poses match exactly.
+This is a component benchmark, not an end-to-end mission speedup claim.
+It is not a replacement for physical localisation and exploration acceptance.
+
+Deployment scope
+Source checkout updated only. Active reduced_factory31_clearance_fast_retry
+keeps its original source pins and does not include this subsequent change.
+No runtime files in the active run were replaced. No changes pushed.

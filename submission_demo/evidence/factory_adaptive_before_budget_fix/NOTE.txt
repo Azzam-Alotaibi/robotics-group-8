@@ -1,0 +1,18 @@
+Factory adaptive run with the pre-fix runtime (fixed 90 s budget per best-effort point).
+
+Result: all 15 gates passed, 0 contacts, 0.049 m return error, 161/161 points,
+but only 1 of 2 hidden hotspots confirmed (hotspot_score.json).
+
+Cause, from logs/inspection_*.json and the truth trace:
+- Grid point (5.75, 1.85) read 23.1 C here (25.1 C in the route run at the
+  same target with a different heading), so hotspot B was not confirmed by
+  the lattice.
+- Refinement proposed cell (138, 77) = (5.15, 1.55) m, 0.11 m from the true
+  hotspot centre, 6.75 m from the robot. The fixed 90 s budget expired with the
+  robot 0.79 m short (truth at t = 8143.4 s; it set off 6.75 m away at t = 8089 s).
+- Refinement round 2 chose the same cell again and dropped it at once.
+
+Fix (integration/inspection.py, scripts/test_extra_point_allowance.py):
+allowance = 90 s + 2 x route length / linear speed, fixed when the robot sets
+off; abandoned cells are never proposed again. The ten three-room seed runs
+abandoned no point, so their results are unaffected by the change.

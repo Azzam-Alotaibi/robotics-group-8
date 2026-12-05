@@ -59,6 +59,11 @@ def save_run(slam, directory, resolution=0.1, source=None):
     summary = {
         'source': str(source) if source is not None else None,
         'local_tracking_reanchors': slam.reanchors,
+        'tracking_submap_keyframes': slam.submap_keyframes,
+        'tracking_submap_matches': slam.submap_matches,
+        'observability_ratio': slam.observability_ratio,
+        'optimise_every_keyframes': slam.optimise_every_keyframes,
+        'online_graph_optimisations': slam.online_optimisations,
         'frame': 'map', 'frame_origin': 'robot pose at first recorded observation',
         'samples': slam.samples, 'keyframes': len(records),
         'mapped_keyframes': sum(frame.mapped for frame in slam.keyframes),
@@ -76,8 +81,6 @@ def save_run(slam, directory, resolution=0.1, source=None):
         'partial_scan_matches': sum(frame.status=='matched_partial' for frame in slam.keyframes),
         'manhattan_heading': (slam.heading_prior.summary()
                               if getattr(slam, 'heading_prior', None) is not None else None),
-        'wide_loop_search': ({'wide_loops': slam.wide_loops, 'ambiguous_matches': slam.ambiguous_loops}
-                             if getattr(slam, 'loop_search', None) is not None else None),
         'lidar': {'ray_angles_rad': slam.lidar.angles.tolist(),
                   'sensor_pose_robot': slam.lidar.sensor_pose.tolist(),
                   'min_range_m': slam.lidar.min_range, 'max_range_m': slam.lidar.max_range},

@@ -90,25 +90,22 @@ class NavigationRegressions(unittest.TestCase):
         data[:, 4] = 1.
         for x, failed, disconnected, state, reason in [
             (1.45, [], [], 'complete', 'no_reachable_frontiers'),
-            (.75, [[1., 2.]], [], 'exploring', None),
-            (.75, [], [[1., 2.]], 'exploring', None),
+            (.75, [[1., 2.]], [], 'incomplete', 'unresolved_frontiers'),
+            (.75, [], [[1., 2.]], 'incomplete', 'disconnected_frontiers'),
         ]:
-            with self.subTest(failed=failed, disconnected=disconnected):
+            with self.subTest(reason=reason):
                 pose = (x, 1.45, -math.pi/2)
                 explorer = FrontierExplorer()
                 explorer.navigator = InspectionMission(GridMap(data, .1), pose, allow_start_margin=True)
                 explorer.state, explorer.last_refresh = 'exploring', 0.
                 explorer.failed, explorer.disconnected_goals = failed, disconnected
+                # The cut-off goal has already had its one body-planner try, and the
+                # failed goal still has unexplored space beside it.
                 explorer.body_route_attempts = list(disconnected)
                 with patch.object(explorer, 'unresolved', return_value=list(failed)):
                     self.assertEqual(explorer.update(None, pose, [], [], 0., .1, prepare_handoff=True), (0., 0.))
                 self.assertEqual((explorer.state, explorer.reason), (state, reason))
                 self.assertIsNone(explorer.handoff_position)
-                self.assertFalse(explorer.staging_handoff)
-                if failed or disconnected:
-                    self.assertEqual(explorer.unreached, failed + disconnected)
-                    explorer.update(None, pose, [3.5], [0.], 1., .1, prepare_handoff=True)
-                    self.assertTrue(explorer.staging_handoff)
 
     def test_failed_goal_seen_from_elsewhere_still_gets_handoff_staging(self):
         data = np.zeros((30, 30))

@@ -1,0 +1,51 @@
+Selected factory opposite-turn recovery -- 2026-12-02
+
+Second complete attempt
+factory_selected_search_fixed_full passed the original 3165.184 s failure
+time but ended at 3233.792 s, incomplete/disconnected_frontiers. The raw
+search truncation repair remained effective: a 203-cell raw route exists.
+Zero physical contacts, 17/22 region interiors visited, all six marked rooms
+physically entered and observed. No map handoff or inspection occurred.
+Keep this result as failed; passing the earlier timestamp is not acceptance.
+
+New recorded blocking state
+Pose (14.69650797,-0.74458148,1.59034288). Two already overlapping occupied
+map cells have probability 0.802184 and padded-body overlap 26.9/16.6 mm.
+Existing margin exits still apply. The +0.3 rad/s turn is map-invalid while
+-0.3 rad/s passes both full-body map checks and recorded live sensor guard.
+The fallback used to try only the preferred positive turn, so it returned
+zero even though a safe opposite observation turn was available. The goal
+was later abandoned after its progress deadline, producing the final failure.
+
+Repair
+FrontierExplorer.observed_scan_turn tries the preferred direction, then its
+opposite, using the same map, footprint, margin rules and live guard. It
+retains an accepted direction as the next preference to avoid alternating
+merely because the old preference is checked first. No map cells are
+cleared. The global/per-target encoder-motion deadlines remain in force.
+This changes only the fallback observation turn, not initial scan coverage.
+
+Regression tests
+Retained sensor-only fixture selected_factory_opposite_turn.json.gz.
+Tests exercise the actual explorer update at the recorded pose, persistent
+negative preference, a live-guard veto, and refusal of unobserved overlap.
+Full regression: 522 tests passed in 39.490 wall seconds.
+
+Physical checkpoint test
+factory_selected_opposite_turn_probe restores the second failed physical
+checkpoint. The explorer consumes the saved estimated occupancy map, encoder
+motion and fresh high/low lidar and sonar, never simulator truth. It starts
+with -0.3 rad/s, performs a short reverse only while rear_clear permits it,
+then follows its validated body route to the next local target. Reached
+(12.65,-0.05) within the test's 0.12 m tolerance at 42.016 simulated seconds;
+final encoder-map target error 0.118459 m, zero physical contacts. Scope is
+local recovery only; not full SLAM, sampling, return or room-label acceptance.
+
+Separate return-risk preflight
+Exact replay of the previous 3165.088 s sensor log reproduced all 24,720
+poses with zero delta. Its final graph solve still left no conservative
+circular route to the entrance, despite a 181-cell raw guide. This is a risk
+in that old map, not a verdict on future observations or the current candidate.
+Do not replace the admission gate with an unvalidated raw centreline route.
+
+Full fresh verification remains necessary. No changes pushed.

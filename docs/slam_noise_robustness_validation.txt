@@ -1,0 +1,91 @@
+SLAM noise robustness candidate -- 2026-12-02
+
+Implemented changes
+- Default relative singular-value threshold: 0.01 -> 0.1 in Slam and icp.
+  Explicit observability_ratio / min_singular_ratio overrides remain supported.
+- Retain geometric information matrices for accepted scans and loops, including
+  correlations and weak directions. Correlated point contributions are averaged.
+- Record the effective ratio in the saved SLAM summary.
+- Add noisy-corridor regressions across rotations and random seeds.
+- No safety margins or completion criteria were relaxed.
+
+Regression
+python -m unittest discover -s scripts -p "test_*.py"
+487 tests passed in 45.062 s. New tests include 48 corridor noise,
+orientation and seed combinations, weak-axis motion, lateral accuracy,
+information rank/PSD, full-rank corner information correlations, bounded optional
+graph solves, and isolation/pinning of the experiment configuration.
+
+Paired recorded-stream replays
+Identical ranges, encoders, timestamps and settings within each pair; only
+estimator source differs. Truth is read after estimates are produced.
+Loop closure is disabled. Cutoff: 199.968 seconds. These are not physical passes.
+
+Recording                              Frames  Before RMSE    Candidate RMSE
+three_room_slam_baseline                5       0.024201 m     0.018775 m
+three_room_slam_verified_candidate      5       0.021323 m     0.021829 m
+three_room_slam_low_noise_mapping       5       0.304735 m     0.031783 m
+dec02_layout1_beam_rescue               1       2.273563 m     0.025391 m
+dec02_layout2_body_start                1       1.712281 m     0.028326 m
+dec02_full_factory_retry                1       0.229753 m     0.019542 m
+
+Controlled parallel-wall stress test
+50 seeds per Cartesian point-noise level, fixed motion/encoder prediction.
+5 mm noise: maximum extra corridor-axis correction 0.158280 -> 0.000553 m.
+15 mm noise: 0.192947 -> 0.030049 m. Existing encoder error remains unobservable.
+This is synthetic coordinate noise, not the Webots range-noise model.
+
+Physical acceptance
+Isolated pinned projects preserve the previously passed runtime.
+three_room_robust_slam_clean: ACCEPTED and independently rechecked. 36/36 mandatory
+points, three rooms and six markers, zero physical contacts, mapping position
+RMSE 0.016402 m, inspection position RMSE 0.066990 m, audit physical return error
+0.034479 m. Mission end 722.944 sim seconds; launcher wall time 569.623 s.
+This run has no added odometry/LiDAR noise, thermal noise enabled, seed 0,
+uniform sampling, and optional online graph refinement disabled.
+three_room_robust_slam_low_noise: NOT ACCEPTED. unresolved_frontiers at 356.384 s,
+zero contacts, mapping position RMSE 0.154877 m, 12 reanchors, 151/222 mapped
+keyframes; no inspection handoff. Better replay precision is not full acceptance.
+
+Experiments not adopted
+- Complete weak-axis locking improved synthetic walls but worsened the recorded
+  noisy prefix from 0.031783 to 0.113852 m; withdrawn.
+- Submap voxel centroids worsened the failed stream from 0.154111 to 0.207566 m.
+- Normal support sizes 12/20/30 did not repair the failed stream's heading drift.
+- Timed stationary keyframes remain an offline probe and are not implemented.
+- Optional bounded periodic graph optimisation is implemented, disabled by
+  default. Set slam.optimise_every_keyframes=20 or the scene runner's
+  --graph-interval 20 to request a maximum of three solver iterations every
+  twenty new keyframes. Non-keyframe scans never repeat the solve. It consumes
+  existing sensor-derived constraints only and fixes the first pose as before.
+  This setting improved the failed recording's position RMSE from 0.154111 to
+  0.086766 m offline, but did not remove its heading error and costs more CPU.
+  The separate three_room_graph_slam_low_noise attempt PASSED all 15 acceptance
+  gates and an independent recheck: 41/41 mandatory points with three readings,
+  three physical room visits with correct labels, six confirmed signs, zero
+  contacts, physical return error 0.141235 m. Mapping position RMSE 0.049041 m;
+  inspection position RMSE 0.090332 m. End 756.736 sim seconds; wall time
+  615.513 s. Online graph solves: 21. This is layout 0, seed 0, uniform sampling,
+  low odometry/LiDAR noise (noise seed 1), and enabled thermal noise.
+  Source manifest unchanged, normal exit, no missing mandatory points.
+  The clean pass above disabled this optional graph setting; these two runs are
+  operational checks with explicitly different configurations, not a controlled
+  cross-noise performance comparison. This setting remains opt-in.
+
+Reproduce the noisy graph candidate with the scene runner in a new directory:
+python scripts/run_three_room_demo.py --output NEW_PROJECT_DIRECTORY --noise low --graph-interval 20 --webots WEBOTS_EXECUTABLE
+Use a new output directory for each run. The saved accepted runtime is
+three_room_graph_slam_low_noise/worlds/experiment.wbt in the task work directory.
+Both accepted runs have rechecked-acceptance.json alongside their other outputs.
+
+Evidence (relative to the task work directory)
+dec01_perf_audit/slam-robustness-paired-replays.json
+dec01_perf_audit/slam-robustness-heldout-replays.json
+dec02_slam_before/ -- retained pre-change estimator and original review results
+slam_robustness_compare.py -- separate imports of retained/current estimators
+run_three_room_robustness.py -- new isolated physical runs and independent audit
+
+Limitations
+Pairwise local loop verification remains ambiguous in identical rooms.
+Geometric information is not calibrated statistical confidence. Both-policy,
+all-layout and noisy full-mission success are not established. Not pushed.

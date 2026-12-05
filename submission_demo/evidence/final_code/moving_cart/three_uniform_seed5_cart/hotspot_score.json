@@ -1,0 +1,49 @@
+{
+ "strategy": "uniform",
+ "true_hotspots": [
+  [
+   1.61,
+   -2.78,
+   0.58
+  ],
+  [
+   2.85,
+   3.75,
+   0.58
+  ]
+ ],
+ "refine_rounds_used": 0,
+ "refinement_cells": 0,
+ "estimated_distance_m": 107.7,
+ "matches": [
+  {
+   "reported": [
+    1.14,
+    -2.94
+   ],
+   "nearest_true": 0,
+   "dist_outside_hot_region_m": 0,
+   "match": true
+  },
+  {
+   "reported": [
+    1.94,
+    -2.95
+   ],
+   "nearest_true": 0,
+   "dist_outside_hot_region_m": 0,
+   "match": true
+  },
+  {
+   "reported": [
+    2.78,
+    3.53
+   ],
+   "nearest_true": 1,
+   "dist_outside_hot_region_m": 0,
+   "match": true
+  }
+ ],
+ "recall": "2/2",
+ "false_positive_clusters": 0
+}

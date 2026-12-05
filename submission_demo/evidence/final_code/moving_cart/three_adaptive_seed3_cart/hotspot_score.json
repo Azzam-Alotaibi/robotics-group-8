@@ -1,0 +1,40 @@
+{
+ "strategy": "adaptive",
+ "true_hotspots": [
+  [
+   1.61,
+   -2.78,
+   0.58
+  ],
+  [
+   2.85,
+   3.75,
+   0.58
+  ]
+ ],
+ "refine_rounds_used": 0,
+ "refinement_cells": 0,
+ "estimated_distance_m": 105.5,
+ "matches": [
+  {
+   "reported": [
+    1.93,
+    -3.05
+   ],
+   "nearest_true": 0,
+   "dist_outside_hot_region_m": 0,
+   "match": true
+  },
+  {
+   "reported": [
+    1.95,
+    4.15
+   ],
+   "nearest_true": 1,
+   "dist_outside_hot_region_m": 0.4,
+   "match": false
+  }
+ ],
+ "recall": "1/2",
+ "false_positive_clusters": 1
+}

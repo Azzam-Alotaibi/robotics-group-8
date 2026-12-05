@@ -1,0 +1,5 @@
+# Store every file byte-for-byte. run_demo.py and test_delivery.py verify
+# SHA-256 pins of the template; Git end-of-line conversion (core.autocrlf)
+# would otherwise change the bytes on a macOS/Linux checkout and make the
+# launcher refuse to start with "Pinned template was modified".
+* -text

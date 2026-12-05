@@ -1,0 +1,583 @@
+{
+  "accepted": true,
+  "gates": {
+    "mission_complete": true,
+    "mandatory_samples_complete": true,
+    "valid_three_readings": true,
+    "source_unchanged": true,
+    "physical_trace_complete": true,
+    "zero_physical_contacts": true,
+    "physical_return_below_035m": true,
+    "exploration_complete": true,
+    "stopped_map_handoff": true,
+    "all_marked_rooms_observed": true,
+    "all_installed_signs_confirmed": true,
+    "all_marked_rooms_physically_entered": true,
+    "all_marked_interiors_correctly_labelled": true,
+    "all_layout_room_interiors_visited": true,
+    "normal_observed_exit": true
+  },
+  "failed_checks": [],
+  "last_simulation_time_s": 7231.488,
+  "physical_return_error_m": 0.10456734547611134,
+  "collision_events": 0,
+  "mandatory": 147,
+  "missing_mandatory": [],
+  "required_marked_rooms": [
+    "RCV",
+    "REJ",
+    "RTN",
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "observed_doors": [
+    "RCV",
+    "REJ",
+    "RTN",
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "reported_entries": [
+    "RCV",
+    "REJ",
+    "RTN",
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "physical_room_visits": [
+    "MAL1",
+    "MAL2",
+    "MAL3",
+    "MAL4",
+    "MAL5",
+    "P01",
+    "P02",
+    "P03",
+    "P04",
+    "P05",
+    "RCV",
+    "REJ",
+    "RTN",
+    "SAM",
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "unvisited_layout_rooms": [],
+  "correct_interior_labels": {
+    "W01": 1622,
+    "REJ": 737,
+    "RCV": 857,
+    "W03": 1995,
+    "W02": 1674,
+    "RTN": 1013
+  },
+  "wrong_interior_labels": {},
+  "missing_interior_labels": {
+    "RCV": 1
+  },
+  "missing_labels_after_transition_grace": {},
+  "room_transition_grace_s": 1.0,
+  "exploration": [
+    {
+      "state": "complete",
+      "reason": "no_reachable_frontiers",
+      "visited_frontiers": [
+        [
+          0.04999999999999982,
+          0.34999999999999964
+        ],
+        [
+          0.05000000000000071,
+          0.75
+        ],
+        [
+          0.05000000000000071,
+          1.1500000000000004
+        ],
+        [
+          -0.14999999999999947,
+          4.25
+        ],
+        [
+          -0.04999999999999982,
+          4.6499999999999995
+        ],
+        [
+          -3.3499999999999996,
+          0.1499999999999999
+        ],
+        [
+          -4.75,
+          -2.1499999999999995
+        ],
+        [
+          -4.049999999999999,
+          -3.95
+        ],
+        [
+          -4.349999999999999,
+          -4.25
+        ],
+        [
+          -4.85,
+          -4.1499999999999995
+        ],
+        [
+          -0.8499999999999988,
+          -3.5499999999999994
+        ],
+        [
+          -2.049999999999999,
+          -3.3499999999999996
+        ],
+        [
+          -2.4499999999999993,
+          -3.3499999999999996
+        ],
+        [
+          -3.749999999999999,
+          3.450000000000001
+        ],
+        [
+          -5.35,
+          3.5500000000000007
+        ],
+        [
+          -5.249999999999999,
+          4.550000000000001
+        ],
+        [
+          -7.85,
+          2.450000000000001
+        ],
+        [
+          -8.15,
+          4.350000000000001
+        ],
+        [
+          -7.749999999999999,
+          4.750000000000002
+        ],
+        [
+          -6.15,
+          -0.34999999999999964
+        ],
+        [
+          -7.450000000000001,
+          -2.4499999999999993
+        ],
+        [
+          -7.85,
+          -2.3499999999999996
+        ],
+        [
+          -7.35,
+          -4.6499999999999995
+        ],
+        [
+          -7.85,
+          -4.55
+        ],
+        [
+          -6.550000000000001,
+          -1.2499999999999991
+        ],
+        [
+          3.3499999999999996,
+          -0.2499999999999991
+        ],
+        [
+          2.950000000000001,
+          -1.4499999999999993
+        ],
+        [
+          3.1500000000000004,
+          -1.8499999999999996
+        ],
+        [
+          2.6500000000000004,
+          -2.3499999999999996
+        ],
+        [
+          3.1500000000000004,
+          -2.3499999999999996
+        ],
+        [
+          3.5500000000000007,
+          -2.2499999999999996
+        ],
+        [
+          6.450000000000001,
+          -0.2499999999999991
+        ],
+        [
+          6.750000000000002,
+          -0.5499999999999989
+        ],
+        [
+          7.250000000000002,
+          1.3500000000000005
+        ],
+        [
+          9.950000000000001,
+          0.05000000000000071
+        ],
+        [
+          10.35,
+          -0.34999999999999964
+        ],
+        [
+          10.750000000000002,
+          -0.5499999999999989
+        ],
+        [
+          11.050000000000002,
+          -1.5499999999999998
+        ],
+        [
+          10.750000000000002,
+          -1.8499999999999996
+        ],
+        [
+          11.15,
+          -2.0499999999999994
+        ],
+        [
+          10.85,
+          -2.3499999999999996
+        ],
+        [
+          14.15,
+          -0.2499999999999991
+        ],
+        [
+          14.550000000000002,
+          -0.2499999999999991
+        ],
+        [
+          14.750000000000002,
+          -0.6499999999999995
+        ],
+        [
+          15.050000000000002,
+          -1.5499999999999998
+        ],
+        [
+          14.750000000000002,
+          -1.8499999999999996
+        ],
+        [
+          15.250000000000002,
+          -2.1499999999999995
+        ],
+        [
+          15.15,
+          -2.6499999999999995
+        ],
+        [
+          15.15,
+          -3.1499999999999995
+        ],
+        [
+          15.250000000000002,
+          -3.5499999999999994
+        ],
+        [
+          15.550000000000002,
+          -4.05
+        ],
+        [
+          15.950000000000001,
+          -4.1499999999999995
+        ],
+        [
+          16.35,
+          -4.1499999999999995
+        ],
+        [
+          16.550000000000004,
+          -3.2499999999999996
+        ],
+        [
+          15.15,
+          -3.9499999999999993
+        ],
+        [
+          13.85,
+          -3.8499999999999996
+        ],
+        [
+          13.450000000000001,
+          -3.7499999999999996
+        ],
+        [
+          7.950000000000001,
+          -3.7499999999999996
+        ],
+        [
+          8.35,
+          -3.6499999999999995
+        ],
+        [
+          10.250000000000002,
+          1.6500000000000004
+        ],
+        [
+          9.550000000000002,
+          3.450000000000001
+        ],
+        [
+          4.450000000000001,
+          -1.7499999999999996
+        ],
+        [
+          1.75,
+          -1.9499999999999993
+        ],
+        [
+          1.450000000000001,
+          -2.25
+        ],
+        [
+          0.5500000000000007,
+          -1.75
+        ],
+        [
+          1.450000000000001,
+          -3.6500000000000004
+        ],
+        [
+          3.5500000000000007,
+          3.3500000000000005
+        ],
+        [
+          -2.55,
+          2.1500000000000012
+        ],
+        [
+          -2.0500000000000007,
+          3.6500000000000012
+        ],
+        [
+          12.950000000000001,
+          4.250000000000001
+        ],
+        [
+          7.250000000000002,
+          4.750000000000001
+        ],
+        [
+          8.450000000000001,
+          -2.05
+        ],
+        [
+          9.450000000000001,
+          -1.8499999999999996
+        ],
+        [
+          13.450000000000001,
+          -1.6499999999999995
+        ],
+        [
+          8.450000000000001,
+          4.250000000000001
+        ],
+        [
+          9.35,
+          4.050000000000002
+        ]
+      ],
+      "detail": null,
+      "failed_frontiers": [
+        [
+          -7.95,
+          -1.2499999999999991
+        ],
+        [
+          -2.55,
+          -1.75
+        ]
+      ],
+      "elapsed_s": 3472.448,
+      "invalidated_goals": 16,
+      "refresh_failures": 0,
+      "scan_reversals": 0,
+      "overall_progress_time_s": 3462.368,
+      "disconnected_goals": [
+        [
+          -2.55,
+          -1.75
+        ]
+      ],
+      "route_recovery_viewpoints": [
+        [
+          12.38409126306403,
+          -3.5201476202699364
+        ],
+        [
+          6.049309217227128,
+          0.8482217920681507
+        ],
+        [
+          5.646140305833433,
+          -3.569497734716126
+        ],
+        [
+          4.169369418915603,
+          -2.064033340604082
+        ],
+        [
+          0.5523542292063052,
+          -2.873829545166353
+        ]
+      ],
+      "body_route_attempts": [
+        [
+          1.75,
+          -1.9499999999999993
+        ],
+        [
+          0.5500000000000007,
+          -1.75
+        ],
+        [
+          9.450000000000001,
+          -1.8499999999999996
+        ],
+        [
+          13.450000000000001,
+          -1.6499999999999995
+        ],
+        [
+          8.450000000000001,
+          4.250000000000001
+        ],
+        [
+          9.35,
+          4.050000000000002
+        ],
+        [
+          -2.55,
+          -1.75
+        ],
+        [
+          2.450000000000001,
+          4.750000000000001
+        ]
+      ],
+      "partial_scan_viewpoints": [],
+      "partial_scans": 0,
+      "body_routes": false,
+      "margin_limited_frontiers": [
+        [
+          -2.55,
+          -1.75
+        ]
+      ],
+      "goal_retries": [
+        [
+          9.45,
+          -3.65,
+          1
+        ],
+        [
+          10.05,
+          -3.95,
+          1
+        ]
+      ],
+      "handoff_staging_position_m": null,
+      "footprint_passage_steps": 31958,
+      "map_ray_cache": {
+        "hits": 3708229,
+        "misses": 361321,
+        "coordinate_bytes": 169005776,
+        "coordinate_byte_budget": 268435456
+      },
+      "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+    }
+  ],
+  "mission_states": [
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "paused_localisation",
+      "reason": "localisation_unreliable: pose_correction_unavailable"
+    },
+    {
+      "state": "complete",
+      "reason": null
+    }
+  ],
+  "scope": "Single full-world operational attempt; room visits do not prove every square metre was mapped. No all-area coverage certification."
+}

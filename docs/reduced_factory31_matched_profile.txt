@@ -1,0 +1,70 @@
+31-region factory: accepted three-room runtime profile -- 2026-12-02
+
+User request: use the operating attributes of the passed three-room test for
+the existing larger reduced factory. The retained physical world is unchanged:
+28 x 28 metres, 31 regions, six marked storage/quarantine rooms, twelve signs.
+The robot geometry, doors, walls, shelves and other scene colliders are unchanged.
+
+Reference: three_room_graph_slam_low_noise/config/inspection.json in the task work
+directory, an independently accepted 41/41-point, zero-contact full mission.
+Reference bytes SHA256: ccf849648b8c706978793c608bb0a8963621ddacafdfc2cba06f33aa774cefbe.
+All JSON settings match that reference exactly except tracking_window_m=12.
+This one map-size adaptation prevents a 28 m map at 0.1 m resolution from
+exceeding the same two-million-state Grid Markov budget. It uses the existing
+WindowMarkov, transfers its belief and preserves the original measurement model.
+
+Matched settings
+- Scan period 0.128 s; map cells 0.1 m; keyframe budget 5000.
+- Keyframes at 0.16 m / 0.16 rad; five-frame local submap; reanchor interval 5.
+- Manhattan heading prior; online graph refinement every 20 keyframes.
+- Travel 0.24 m/s; angular speed 0.6 rad/s in both phases.
+- Sampling spacing 0.8 m, safety radius 0.32 m, three readings at 0.25 s.
+- Threshold 25 C; sensor sigma 0.2 m; 36 heading bins; 24 measurement beams.
+- Beam support rescue enabled. No factory-only likelihood tuning retained.
+- Low odometry/LiDAR noise, seed 1; thermal measurement noise 0.1 C.
+- Same 1800 s exploration and 2700 s inspection budgets; observer limit 4530 s.
+Factory hotspot locations and the scaled six-room field are retained; small-scene
+hotspot coordinates were not copied into the larger physical world.
+
+Files and backup (relative to task work directory)
+reduced_factory_31/worlds/experiment.wbt -- original user-facing project, updated.
+reduced_factory_31_before_matched_profile/ -- complete pre-change backup.
+reduced_factory31_matched_demo/ -- isolated validation copy, same updated model.
+Active controller config: config/inspection_reduced_factory.json.
+The generic and full-size factory configs remain separate. The builder now
+activates the matched profile automatically for --reduce-rooms; unreduced
+half-size factory builds continue to use their factory profile.
+
+Verification before launch
+- Existing pinned files checked for unrecorded user edits before replacement.
+- Physical world checked against the retained world; only controller config
+  filename changed. Region metadata and marker table were byte-identical.
+- Matched profile compared as a full JSON object with the accepted reference.
+- Source manifests refreshed; obsolete smoke record renamed previous-profile.
+- Ten geometry/profile/window-capacity tests passed in 6.323 s.
+- Full project regression: 489 tests passed in 39.918 s.
+
+Acceptance status
+The previous 0.2 m factory-profile attempt ended at 583.712 s with
+disconnected_frontiers, zero contacts, no inspection handoff. It is not a pass.
+The matched-profile attempt was started separately (port 1974, helper PID 27432).
+It finished after 1234.999 wall seconds at 1803.296 simulated seconds, failed:
+exploration_timeout at the copied 1800-second exploration budget. It travelled
+160.58 m with zero contacts, entered six regions (ADM, RCV, RTN, SPR, REJ, W01),
+and never reached inspection. Mapping position RMSE was 0.1961 m. This is not
+a successful mission. Copying settings is not proof that the larger layout passes.
+The 0.1 m conservative circular static projection
+connects 11/31 regions; orientation-aware body recovery still needs validation.
+Trajectory diagnosis: each five-minute interval covered 19.95--33.60 m;
+W01 was first entered at 1700.10 s. This supports continued progress rather
+than a persistent frozen guard, but does not prove eventual completion.
+An isolated follow-up, reduced_factory31_extended_demo, changes only exploration
+and inspection time budgets to 10800 and 5400 s, and observer limit to 16230 s.
+All robot, sensing, SLAM, localisation, sampling and safety settings are identical.
+The original user-facing matched project keeps its requested copied settings.
+The extended run is pending; no acceptance gate has been relaxed.
+
+To prepare a fresh copy from the checkout:
+python tools/make_half_size_factory.py --reduce-rooms --output NEW_PROJECT_DIRECTORY
+Open the generated worlds/experiment.wbt in Webots R2025a. Do not reuse old maps.
+No changes have been pushed.

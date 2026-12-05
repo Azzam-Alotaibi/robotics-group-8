@@ -37,6 +37,21 @@ class PoseGraph:
                                np.diag(1 / np.asarray(sigma) ** 2) if information is None else
                                np.asarray(information,dtype=float), kind))
 
+    def cost(self, poses=None):
+        """Evaluate the same Huber objective without assembling a new system."""
+        poses = self.poses if poses is None else poses
+        cost = 0.0
+        for edge in self.edges:
+            first, second = poses[edge.first], poses[edge.second]
+            ri, rz = rotation(first[2]).T, rotation(edge.measurement[2]).T
+            local_delta = ri @ (second[:2] - first[:2])
+            error = np.r_[rz @ (local_delta - edge.measurement[:2]),
+                          wrap_angle(second[2] - first[2] - edge.measurement[2])]
+            norm = float(np.sqrt(max(0, error @ edge.information @ error)))
+            delta = 3.0
+            cost += norm ** 2 if norm <= delta else 2 * delta * norm - delta ** 2
+        return cost
+
     def linearise(self, poses=None, sparse=False):
         """Fix pose zero to remove the graph's unconstrained global translation and rotation."""
         poses = self.poses if poses is None else poses
@@ -91,7 +106,7 @@ class PoseGraph:
                     moved = pose + step[3 * i:3 * i + 3]
                     moved[2] = wrap_angle(moved[2])
                     trial.append(moved)
-                if self.linearise(trial, sparse=sparse)[2] <= cost + 1e-10:
+                if self.cost(trial) <= cost + 1e-10:
                     self.poses = trial
                     accepted = True
                     break

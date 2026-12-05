@@ -1,0 +1,140 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx,booktabs,amsmath,siunitx,hyperref,xcolor}
+\input{results.tex}
+\begin{document}
+\title{Autonomous Temperature-Hotspot Inspection of a Pharmaceutical Plant with LiDAR SLAM, Grid Markov Localisation and ArUco Room Identification}
+\author{\IEEEauthorblockN{Robotics Group 8 \textcolor{red}{[author names to be completed]}}
+\IEEEauthorblockA{Intelligent Robotics, School of Computer Science}}
+\maketitle
+
+\begin{abstract}
+We present a Webots simulation of a Pioneer~3-DX that inspects an initially unknown storage or production facility for temperature hotspots. The robot builds a map with a LiDAR pose-graph SLAM written by the team, freezes it, re-localises with a Grid Markov filter, identifies rooms from ArUco door signs, samples a hidden temperature field three times at every point of a 0.8\,m lattice, and returns to the entrance. Success is judged by an independent fifteen-gate audit that uses simulator truth only offline. In a three-room scene the system passed \CandPass{} of 10 runs over five noise seeds and two policies; in a 17-region pharmaceutical plant it completed full missions with zero contacts. SLAM reduces position error from \SI{7.55}{m} (odometry) to \SI{0.21}{m} in the plant.
+\end{abstract}
+
+\section{Introduction and Objectives}
+Temperature excursions in medicine storage must be found quickly, but fixed sensors are sparse. The objective was a robot that, starting with no map, (i) builds an occupancy map with its own SLAM, (ii) localises on the frozen map, (iii) navigates without contacting shelves or equipment, (iv) recognises marked rooms, (v) measures temperature on a coverage lattice and reports hotspots, and (vi) returns within \SI{0.35}{m} of the entrance. The main challenges were repetitive shelving (scan-matching ambiguity), narrow airlocks relative to the robot body, low equipment invisible to the main LiDAR, and keeping every claim checkable against independent physical evidence.
+
+\section{System Architecture}
+\textbf{Platform.} Webots R2025a~\cite{webots}, Pioneer~3-DX with wheel encoders (low noise model), a Hokuyo URG-04LX ($240^\circ$, 667 beams, \SI{0.40}{m} above the floor), a $360^\circ$ safety LiDAR at \SI{0.26}{m}, 16 sonars, and a $640\times480$ camera. An environment supervisor sends only noisy temperature readings ($\sigma=\SI{0.1}{\celsius}$) to the robot and logs true pose and body contacts for evaluation; the robot controller is not a supervisor and never receives truth.
+\textbf{Software.} One Python controller runs: SLAM $\rightarrow$ frontier exploration $\rightarrow$ stopped map hand-off $\rightarrow$ Grid Markov localisation $\rightarrow$ inspection mission $\rightarrow$ return. An independent motion guard checks every command against live LiDAR/sonar returns with a padded two-disc body model. All estimation, planning and perception modules are our own code (no ROS, Nav2 or slam\_toolbox); OpenCV is used only for ArUco decoding and pose (PnP).
+\textbf{Scenes.} (a) Three marked storage rooms with three-level racks off one corridor (six signs). (b) A 17-region plant (Fig.~\ref{fig:plant}): five production rooms entered through material airlocks, three racked warehouses, sampling, receiving, returns and rejection rooms; six marked rooms with 12 signs.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{factory_map.png}
+\caption{Plant scene: occupancy map learned by SLAM in an accepted run, with true room boundaries (dashed), doors (red) and entrance (star).}\label{fig:plant}
+\end{figure}
+
+\section{Technical Methodology}
+\subsection{LiDAR pose-graph SLAM}
+Keyframes are taken every \SI{0.16}{m} or \SI{0.16}{rad}. Each scan is registered with point-to-line ICP~\cite{censi} (local normals, gate \SI{0.35}{m}, overlap $\ge0.55$, RMSE $\le\SI{4}{cm}$) and rejected if the information matrix is degenerate (singular-value ratio $<0.1$), e.g.\ along a featureless corridor. Accepted matches, odometry edges with motion-scaled covariance, and a Manhattan heading prior~\cite{manhattan} (walls aligned to two orthogonal axes, applied only when the concentration of scan normals exceeds 0.85) form a pose graph~\cite{grisetti} solved by damped Gauss--Newton with a Huber loss~\cite{huber} (sparse solver above 200 poses), every 20 keyframes online. With poses $\mathbf{x}_i\in SE(2)$ and relative measurements $\mathbf{z}_{ij}$ (odometry, ICP, loop closures), the optimiser minimises
+\begin{equation}
+F(\mathbf{x})=\sum_{(i,j)}\rho_\delta\!\left(\mathbf{e}_{ij}^\top\boldsymbol{\Omega}_{ij}\mathbf{e}_{ij}\right)+\sum_i w_M\,\phi(\theta_i),
+\end{equation}
+with $\mathbf{e}_{ij}=\mathbf{z}_{ij}\ominus(\mathbf{x}_j\ominus\mathbf{x}_i)$,
+where $\rho_\delta$ is the Huber function, $\boldsymbol{\Omega}_{ij}$ the inverse covariance from ICP or odometry, and $\phi$ the wrapped distance of $\theta_i$ to the nearest Manhattan axis. Loop closures are verified by forward and reverse ICP with cycle error $<\SI{4}{cm}$. The map is a \SI{0.1}{m} occupancy grid ray-cast from the optimised trajectory, with a second layer from the safety LiDAR for navigation.
+
+\subsection{Exploration and navigation}
+Frontier goals~\cite{yamauchi} are ranked by distance$/\sqrt{\text{gain}}$ and reached with A*~\cite{astar} on a map inflated by the \SI{0.32}{m} robot radius. In the plant we keep this margin during exploration; gaps that only the exact body could pass receive at most three one-off body-route attempts (SE(2) search with the padded footprint) and are then reported, not entered repeatedly. Before finishing, the robot returns to the component that contains the entrance. A 90-s encoder watchdog ends any mission that makes no motion.
+
+\subsection{Map freeze and Grid Markov localisation}
+The robot stops, the graph is optimised once more and the map is frozen. A histogram (Grid Markov) filter~\cite{fox,thrun} over $x,y$ (\SI{0.1}{m}) and 36 headings predicts with encoder motion (a Gaussian blur scaled by distance travelled) and corrects with a likelihood field on 24 primary-LiDAR beams:
+\begin{equation}
+\mathrm{bel}_t(\mathbf{s})\propto\prod_{k=1}^{24}\exp\!\left(-\frac{d(\mathbf{s}\oplus\mathbf{r}_k)^2}{2\sigma^2}\right)\overline{\mathrm{bel}}_t(\mathbf{s}),\qquad\sigma=\SI{0.2}{m},
+\end{equation}
+where $d(\cdot)$ is the distance from a beam endpoint to the nearest occupied cell. The pose estimate is the mode, refined by local averaging. A health monitor pauses motion if corrections stop and resumes only after stable corrections.
+
+\subsection{ArUco room identification}
+ArUco signs~\cite{aruco} are decoded from the camera and placed in the map with the estimated pose. A sign is confirmed by three sightings, or by two that agree within \SI{0.15}{m} and $20^\circ$; pairs of a room's signs define its doorway, and the room label changes only on a crossing of that line. When a door is confirmed late, the stored pose trail is replayed so an earlier entry is still recognised.
+
+\subsection{Inspection policies}
+Candidates are the cells of a \SI{0.8}{m} lattice inside the inflated reachable region; each is a mandatory stop with three readings at \SI{4}{Hz}. \emph{Uniform} visits them in boustrophedon order~\cite{choset}; \emph{route} always takes the nearest point by drivable route; \emph{adaptive} weights route distance by measured warmth and, after the lattice, adds up to two rounds of points where a Gaussian-process~\cite{gpml} temperature map says a hotspot may exist but no reading confirmed it. The GP has a constant mean at the median reading $\bar T$ and a squared-exponential kernel $k(\mathbf{p},\mathbf{q})=\sigma_f^2\exp(-\lVert\mathbf{p}-\mathbf{q}\rVert^2/2\ell^2)$; $\ell$ and $\sigma_f$ are fitted by marginal likelihood, and a cell is a refinement candidate when $\mu(\mathbf{p})+2\sigma(\mathbf{p})\ge\SI{25}{\celsius}$ and it is \SIrange{0.2}{0.6}{m} from every existing stop. Each refinement point has a time allowance of \SI{90}{s} plus twice its route drive time; a point given up on is never proposed again. A hotspot is reported only from three readings all above \SI{25}{\celsius}.
+
+\subsection{Safety and recovery behaviours}
+Five mechanisms keep the robot moving without relaxing the safety margin, each added after a recorded failure (Section~\ref{sec:failures}). (1) A \emph{motion guard} simulates up to about \SI{0.6}{s} of each command, including braking, against live returns and stops it if the padded body would come within its clearance. (2) If the robot finds itself inside the inflation margin, an \emph{escape search} looks for the nearest known-free cell within \SI{0.6}{m} whose path never becomes tighter than the start. (3) In a pocket where both in-place turns and forward motion fail the full-body map check, the robot \emph{backs off} straight at \SI{0.06}{m/s} if the rear sonars report clear. (4) A map refresh that cannot place the robot in known-free space keeps the previous navigation helper and is retried for up to \SI{20}{s}. (5) Before the hand-off the robot moves to a spot where its padded body fits at every heading, so inspection never starts beside a rack.
+
+\section{Implementation and Evaluation Protocol}
+Every launch copies a hash-pinned template, writes a fresh project, and after the run applies an independent audit with fifteen gates: source unchanged, complete truth trace, zero body contacts, true return error $<\SI{0.35}{m}$, exploration complete, stopped hand-off, all signs confirmed, all marked rooms observed and entered, every marked-room interior sample correctly labelled, every layout room entered, all mandatory points sampled with three finite readings, mission complete, normal exit. Hotspot recall uses the hidden field (regions above threshold reachable by the robot) with a \SI{0.35}{m} matching tolerance; a reported hotspot outside every tolerance disc is a false positive.
+
+\textbf{Noise.} All runs use the ``low'' setting. Each wheel's displacement $\Delta s$ receives $\mathcal{N}(0,(0.01\sqrt{|\Delta s|})^2)$, so error grows with distance rather than with the time step; each LiDAR range $r$ receives $\mathcal{N}(0,(0.005\,r)^2)$; each temperature reading $\mathcal{N}(0,0.1^2)$\,\si{\celsius}. A seed fixes all three random streams, so a run can be repeated exactly on the same platform. Over a plant mission, odometry alone drifts to \SI{7.55}{m} RMSE, so the noise is far from negligible.
+
+\textbf{Platforms.} Three-room and cart runs used Ubuntu (2 cores, software rendering); the six final plant runs ran in parallel on a 16-thread Windows 11 PC. Library versions differ (numpy 2.5.3/2.5.5, OpenCV 5.0/5.1), so a seed reproduces exactly only on its own platform.
+
+\begin{table*}[t]\centering\caption{Failures found by full missions, their causes and fixes.}\label{tab:failures}
+\small\begin{tabular}{@{}p{4.2cm}p{7.6cm}p{4.6cm}@{}}\toprule
+Observed failure & Root cause (from logs) & Fix\\\midrule
+Production rooms never sampled & \SI{0.75}{m} doors narrower than the inflated planner width & Doors widened to \SI{1.2}{m} (scene)\\
+Contact in a production room & \SI{0.24}{m} plinth below both LiDAR planes & Plinths raised to \SI{0.36}{m} (scene)\\
+Robot wedged behind a pallet & Body-only route into a \SI{0.55}{m} slot & Keep the margin; at most three body attempts\\
+Room left unlabelled (Linux) & Door sign seen in only two frames & Two agreeing sightings; replay of pose trail\\
+Mapping stopped at \SI{3438}{s} & 5000-keyframe limit & Limit 12\,000\\
+Plant adaptive: 1/2 hotspots & Fixed \SI{90}{s} budget ran out \SI{0.79}{m} short of a point \SI{6.75}{m} away; same cell re-proposed & \SI{90}{s} + 2$\times$ drive time; no repeats\\
+Cart run: 36/37 points & Escape search required each step clearer than the last in a 0.28--\SI{0.30}{m} band & Never tighter than the start\\
+Plant seed 2: exploration ended & One rejected map refresh in a narrow aisle & Keep last helper, retry \SI{20}{s}\\
+Plant seed 3: inspection timed out & Hand-off staging skipped in margin mode; start \SI{0.27}{m} from a rack & Stage once cut-off views are reported\\
+Plant seed 1: no motion for \SI{90}{s} & \SI{0.28}{m} from a wall, both turns and forward blocked, never reversed & Back off straight when rear is clear\\\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Experimental Results and Analysis}
+\subsection{SLAM against an odometry baseline and ablations}
+Fig.~\ref{fig:slam}(a) compares position error against truth. SLAM and Grid Markov reduce error by 75--98\%; in the plant, odometry alone drifts to \SI{7.5}{m} RMSE. Open-loop replays of recorded sensor data (bit-identical to the online estimator) isolate design choices (Fig.~\ref{fig:slam}b): removing the Manhattan prior triples mapping error, and a single-keyframe reference outperformed a five-frame submap (\SI{0.035}{m} vs \SI{0.056}{m}; plant \SI{0.140}{m} vs \SI{0.380}{m}), which we adopted for the plant.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_slam_baseline_ablation.png}
+\caption{(a) Position RMSE of the estimator vs wheel odometry. (b) Mapping RMSE of SLAM variants replayed on one recorded three-room run.}\label{fig:slam}
+\end{figure}
+
+\subsection{Repeatability over noise seeds (three-room scene)}
+Table~\ref{tab:seeds} reports five encoder/LiDAR/temperature noise seeds per policy; both policies share the learned map within a seed, so the comparison is paired. \SeedFinding
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_policy_seeds.png}
+\caption{Uniform vs adaptive sampling over five paired noise seeds.}\label{fig:policy}
+\end{figure}
+
+\begin{table}[t]\centering\caption{Three-room scene, five noise seeds per policy (mean $\pm$ s.d. over accepted runs).}\label{tab:seeds}
+\SeedTable
+\end{table}
+
+\subsection{Pharmaceutical plant}
+\begin{table}[t]\centering\caption{Plant scene, final code, three noise seeds per policy.}\label{tab:plant}
+\PlantTable
+\end{table}
+\FactoryFinding
+
+\subsection{Unmapped moving obstacle}
+\begin{table}[t]\centering\caption{Three rooms with an unmapped moving cart, five seeds per policy.}\label{tab:cart}
+\CartTable
+\end{table}
+\CartFinding
+
+\subsection{Failures that shaped the design}\label{sec:failures}
+Table~\ref{tab:failures} lists every failure that changed the design, in the order found. Each was diagnosed from the logs, fixed, covered by a regression test built from the failing data (570 tests in total), and followed by fresh runs. The scene changes (first two rows) are disclosed as limitations; the rest are algorithmic.
+
+
+
+\section{Discussion}
+\textbf{Route order versus adaptive sampling.} Over the same seeds, adaptive found every hotspot in both scenes (10/10 three-room, 6/6 plant) while uniform missed 2 of 10 three-room hotspots and route order 1 of 6 plant hotspots. The misses share a cause: the hot region (radius \SI{0.48}{m}) can fall between lattice points \SI{0.8}{m} apart, so a single stop at its edge reads just below threshold. Refinement targets exactly that case. The price is driving: in the three-room study adaptive needed $60.5\pm5.2$\,m to full recall against $87.8\pm12.0$\,m for uniform on the seeds where both reached it, but in the plant its warmth weighting gave longer tours than route order on two of three seeds. With five and three seeds these are observations, not significance tests.
+
+\textbf{Accuracy is set by the map.} Inspection localisation tracked map quality: seed~1 of the plant produced the poorest map (\SI{0.284}{m} RMSE) and the largest localisation error (\SI{0.12}{m}), yet every point was still reached and both policies ended within \SI{0.05}{m} of the entrance, because the localiser is consistent with its own map even where the map is globally bent. The one mislocated three-room hotspot (cart, seed~3) occurred on the seed with the poorest three-room map.
+
+\textbf{Threats to validity.} The audit was written by the same team, so its design choices matter: it skips samples within \SI{0.35}{m} of walls to avoid disputes at doorways, which is also why a \SI{0.26}{s} relabelling lag failed a gate (Section~\ref{sec:failures} and the plant results); we report that failure rather than amend the audit after the fact. Truth is used only by the supervisor and the audit; the controller never receives it, and the audit checks that the controller source is unchanged from the pinned template. Every fix followed a failure; to limit tuning to the test, each was justified from logs and followed by fresh runs.
+
+\section{Conclusions and Limitations}
+With all core algorithms implemented by the team, the system met every objective under independent, truth-based checks in 25 of 26 final-code missions across both scenes; the exception failed only the room-label timing gate. The main limitations are as follows. \emph{Evidence}: three-room results cover five noise seeds in one layout; the plant has three seeds per policy; all noise is the ``low'' setting (odometry $\sigma=0.01\sqrt{d}$ per wheel, LiDAR $\sigma=0.005\,r$, temperature $\sigma=\SI{0.1}{\celsius}$), so robustness to larger noise is untested; neither scene supports a statistical claim, and adaptive is not shown to be generally better than uniform. \emph{Scene}: the plant geometry was adapted to the robot's safety margin (0.75-m doors widened to \SI{1.2}{m}, closets removed, plinths raised), so the original layout remains impassable for this robot. \emph{Methods}: the Manhattan prior assumes orthogonal walls; no loop closure was triggered in the three-room scene; refinement points are best-effort, and a marginal hotspot can depend on the sensor heading at one stop. \emph{Platform}: runs were verified on Windows and Linux, not macOS; library versions differed, so runs are not bit-identical across platforms; a plant mission takes 2--4.5 wall hours. Future work: higher noise, more layouts, loop closure robust to repeated racks.
+
+\begin{thebibliography}{99}\small
+\bibitem{webots} O.~Michel, ``Webots: Professional mobile robot simulation,'' \emph{Int. J. Advanced Robotic Systems}, vol.~1, no.~1, pp.~39--42, 2004.
+\bibitem{censi} A.~Censi, ``An ICP variant using a point-to-line metric,'' in \emph{Proc. IEEE ICRA}, 2008, pp.~19--25.
+\bibitem{manhattan} J.~M. Coughlan and A.~L. Yuille, ``Manhattan world: Compass direction from a single image by Bayesian inference,'' in \emph{Proc. IEEE ICCV}, 1999, pp.~941--947.
+\bibitem{grisetti} G.~Grisetti, R.~K\"ummerle, C.~Stachniss, and W.~Burgard, ``A tutorial on graph-based SLAM,'' \emph{IEEE Intell. Transp. Syst. Mag.}, vol.~2, no.~4, pp.~31--43, 2010.
+\bibitem{huber} P.~J. Huber, ``Robust estimation of a location parameter,'' \emph{Ann. Math. Statist.}, vol.~35, no.~1, pp.~73--101, 1964.
+\bibitem{yamauchi} B.~Yamauchi, ``A frontier-based approach for autonomous exploration,'' in \emph{Proc. IEEE CIRA}, 1997, pp.~146--151.
+\bibitem{astar} P.~E. Hart, N.~J. Nilsson, and B.~Raphael, ``A formal basis for the heuristic determination of minimum cost paths,'' \emph{IEEE Trans. Syst. Sci. Cybern.}, vol.~4, no.~2, pp.~100--107, 1968.
+\bibitem{fox} D.~Fox, W.~Burgard, and S.~Thrun, ``Markov localization for mobile robots in dynamic environments,'' \emph{J. Artif. Intell. Res.}, vol.~11, pp.~391--427, 1999.
+\bibitem{thrun} S.~Thrun, W.~Burgard, and D.~Fox, \emph{Probabilistic Robotics}. Cambridge, MA: MIT Press, 2005.
+\bibitem{aruco} S.~Garrido-Jurado, R.~Mu\~noz-Salinas, F.~J. Madrid-Cuevas, and M.~J. Mar\'in-Jim\'enez, ``Automatic generation and detection of highly reliable fiducial markers under occlusion,'' \emph{Pattern Recognit.}, vol.~47, no.~6, pp.~2280--2292, 2014.
+\bibitem{choset} H.~Choset, ``Coverage for robotics -- A survey of recent results,'' \emph{Ann. Math. Artif. Intell.}, vol.~31, pp.~113--126, 2001.
+\bibitem{gpml} C.~E. Rasmussen and C.~K.~I. Williams, \emph{Gaussian Processes for Machine Learning}. Cambridge, MA: MIT Press, 2006.
+\end{thebibliography}
+\end{document}

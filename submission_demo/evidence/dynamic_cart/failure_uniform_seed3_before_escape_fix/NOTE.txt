@@ -1,0 +1,17 @@
+Moving cart, uniform, seed 3, code before the escape fix. FAILED the audit:
+mission_complete, mandatory_samples_complete, physical_return_below_035m
+(36/37 points, 0 contacts, 4.27 m from the entrance).
+
+The cart was more than 3 m away at the end. Cause, from logs/robot_data and the
+frozen map (reproduced in scripts/test_escape_band.py):
+- Driving along a wall towards its last point, the robot entered a band where
+  every cell has 0.28-0.30 m clearance, below the 0.32 m inflation radius.
+- A localisation pause stopped it at cell (27, 87), clearance 0.28 m.
+- The escape search required every step to be at least as clear as the
+  previous one. The only exit runs 0.28 -> 0.30 -> 0.32 -> 0.30 -> 0.32 -> 0.36,
+  so no exit and no route existed; after 15 s the mission ended incomplete.
+
+Fix (integration/inspection.py): keep the strict search; if it finds nothing,
+search again keeping every step at least as clear as the start, which is the
+rule the code's own comment states. Where the strict search succeeds the
+result is unchanged. All three-room and plant evidence was re-run afterwards.

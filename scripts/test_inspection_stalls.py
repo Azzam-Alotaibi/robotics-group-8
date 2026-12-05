@@ -126,57 +126,6 @@ class BudgetTests(unittest.TestCase):
         self.assertFalse(overdue)
         self.assertEqual(self.m.extra_spent, {})
 
-class LoneVetoTests(unittest.TestCase):
-    """A single guard veto with the route still open keeps the target."""
-
-    def setup(self):
-        m = mission()
-        a, b = m.remaining[0], m.remaining[1]
-        m.remaining = [a, b]
-        m.target = a
-        return m, a, b
-
-    def run_step(self, m, now):
-        with patch.object(m, 'passage_candidates', return_value=[]), \
-             patch.object(m.passage, 'clearance_turn', return_value=None), \
-             patch.object(m, 'holding_path', return_value=[]):
-            m.guard_blocked = True
-            m.update(POSE, [], [], 20.0, now)
-
-    def test_lone_veto_keeps_the_target(self):
-        m, a, _ = self.setup()
-        self.run_step(m, 1.0)
-        self.assertEqual(m.target, a)
-        self.assertEqual(m.target_deferrals, 0)
-        self.assertEqual(m.deferral_counts.get(a, 0), 0)
-        self.assertEqual(m.kept_after_veto, 1)
-
-    def test_second_veto_soon_after_defers_as_before(self):
-        m, a, b = self.setup()
-        self.run_step(m, 1.0)
-        self.run_step(m, 1.5)
-        self.assertEqual(m.target, b)
-        self.assertEqual(m.deferral_counts[a], 1)
-
-    def test_vetoes_far_apart_each_keep_the_target(self):
-        m, a, _ = self.setup()
-        for now in (1.0, 4.0, 7.0):
-            self.run_step(m, now)
-        self.assertEqual(m.target, a)
-        self.assertEqual(m.target_deferrals, 0)
-
-    def test_lone_veto_with_the_route_blocked_still_defers(self):
-        m, a, b = self.setup()
-        real_plan = m.plan
-        # live obstacles close the route to a; the static map still has one
-        m.dynamic = {(0, 0): 100.}
-        with patch.object(m, 'plan', side_effect=lambda s, g, d: [] if (g == a and d) else real_plan(s, g, d)), \
-             patch.object(m, 'observe_obstacles'):
-            self.run_step(m, 1.0)
-        self.assertEqual(m.target, b)
-        self.assertEqual(m.deferral_counts[a], 1)
-
-
 class DeferralLimitTests(unittest.TestCase):
     def test_two_blocked_points_stop_taking_turns(self):
         m = mission()
@@ -187,149 +136,35 @@ class DeferralLimitTests(unittest.TestCase):
             m.update(POSE, [math.hypot(dx, dy)], [math.atan2(dy, dx)], 20.0, 1.0 + 2.0 * step)
         self.assertEqual(m.deferral_counts[a], 3)
         self.assertEqual(m.deferral_counts[b], 3)
-        # Both wait at the back of the queue; neither is dropped yet.
-        self.assertEqual(m.parked, [a, b])
         self.assertEqual(m.abandoned, [])
-        self.assertIn(a, m.remaining)
-        self.assertIn(b, m.remaining)
+        self.assertIn(a,m.remaining)
+        self.assertIn(b,m.remaining)
         self.assertNotIn(m.target, (a, b))
 
-    def test_parked_points_wait_until_the_rest_are_done(self):
-        m = mission()
-        a, b = m.remaining[0], m.remaining[1]
-        m.parked = [a]
-        m.remaining = [a, b]
-        self.assertEqual(m.choose_target(POSE), b)
-        m.remaining = [a]
-        self.assertEqual(m.choose_target(POSE), a)
+    def test_mandatory_points_survive_repeated_deferrals(self):
+        m=mission();cell=m.remaining[0]
+        for now in range(10):
+            m.count_deferral(cell,float(now))
+        self.assertIn(cell,m.remaining)
+        self.assertEqual(m.abandoned,[])
+        self.assertIn(cell,m.candidates)
+        self.assertEqual(m.blocked_candidates[cell],39.)
+        with self.assertRaises(ValueError):
+            m.give_up_point(cell)
 
-    def test_stuck_parked_point_is_dropped_not_the_mission(self):
-        m = mission()
-        a = m.remaining[0]
-        m.parked = [a]
-        m.remaining = [a]
-        m.target = a
-        m.progress_time = 0.0
-        self.assertTrue(m.no_progress(31.0))
-        self.assertEqual(m.state, 'inspecting')
-        self.assertEqual(m.abandoned, [a])
-        self.assertEqual(m.remaining, [])
-        self.assertIsNone(m.target)
+    def test_optional_point_may_be_abandoned_after_its_deferral_limit(self):
+        m=mission();cell=m.remaining[0];m.extra_points.add(cell)
+        for now in range(3):
+            m.count_deferral(cell,float(now))
+        self.assertNotIn(cell,m.remaining)
+        self.assertEqual(m.abandoned,[cell])
 
-    def test_stuck_ordinary_point_still_ends_the_mission(self):
-        m = mission()
-        m.target = m.remaining[0]
-        m.progress_time = 0.0
-        self.assertTrue(m.no_progress(31.0))
-        self.assertEqual((m.state, m.reason), ('incomplete', 'no_navigation_progress'))
-
-    def test_blocked_last_parked_point_is_dropped_after_a_wait(self):
-        m = mission()
-        a = m.remaining[0]
-        m.parked = [a]
-        m.remaining = [a]
-        m.target = a
-        dx, dy = m.xy(a) - np.array(POSE[:2])
-        ranges, angles = [math.hypot(dx, dy)], [math.atan2(dy, dx)]
-        with patch.object(m, 'passage_candidates', return_value=[]), \
-             patch.object(m.passage, 'clearance_turn', return_value=None), \
-             patch.object(m, 'holding_path', return_value=[]):
-            for step in range(30):
-                m.update(POSE, ranges, angles, 20.0, 1.0 + step)
-                if a not in m.remaining:
-                    break
-        self.assertEqual(m.abandoned, [a])
-        self.assertNotEqual(m.state, 'incomplete')
-
-    def test_point_is_given_up_only_after_a_second_round(self):
-        m = mission()
-        a = m.remaining[0]
-        m.remaining = [a]
-        for _ in range(m.max_point_deferrals):
-            m.count_deferral(a)
-        self.assertEqual(m.parked, [a])
-        self.assertIn(a, m.remaining)
-        for _ in range(m.max_point_deferrals):
-            m.count_deferral(a)
-        self.assertEqual(m.abandoned, [a])
-        self.assertNotIn(a, m.remaining)
-        self.assertEqual(m.parked, [])
-
-    def test_deferred_point_is_kept_while_fresh_points_wait(self):
-        m = mission()
-        a = m.remaining[0]
-        for _ in range(4 * m.max_point_deferrals):
-            m.count_deferral(a)
-        self.assertEqual(m.abandoned, [])
-        self.assertEqual(m.parked, [a])
-        self.assertIn(a, m.remaining)
-
-    def test_deferred_point_goes_once_only_parked_points_are_left(self):
-        m = mission()
-        a, b = m.remaining[0], m.remaining[1]
-        m.remaining = [a, b]
-        m.parked = [b]
-        for _ in range(2 * m.max_point_deferrals):
-            m.count_deferral(a)
-        self.assertEqual(m.abandoned, [a])
-
-    def test_stuck_parked_point_waits_while_fresh_points_are_left(self):
-        # final2_noise: a parked W03 point was given up after one wait while
-        # most of the factory was still to do, failing the mandatory check
-        m = mission()
-        a, b = m.remaining[0], m.remaining[1]
-        m.parked = [a]
-        m.target = a
-        m.last_pose = POSE
-        m.progress_time = 0.0
-        self.assertTrue(m.no_progress(31.0))
-        self.assertEqual(m.state, 'inspecting')
-        self.assertEqual(m.abandoned, [])
-        self.assertIn(a, m.remaining)
-        self.assertIn(a, m.parked)
-        self.assertNotEqual(m.target, a)
-        self.assertIsNotNone(m.target)
-
-    def test_blocked_parked_point_waits_while_fresh_points_are_left(self):
-        m = mission()
-        a = m.remaining[0]
-        m.parked = [a]
-        m.target = a
-        # the ordinary deferral budget is used up, so only the parked wait applies
-        m.deferrals_since_sample = len(m.remaining)
-        dx, dy = m.xy(a) - np.array(POSE[:2])
-        ranges, angles = [math.hypot(dx, dy)], [math.atan2(dy, dx)]
-        with patch.object(m, 'passage_candidates', return_value=[]), \
-             patch.object(m.passage, 'clearance_turn', return_value=None), \
-             patch.object(m, 'holding_path', return_value=[]), \
-             patch.object(m, 'choose_target', side_effect=lambda pose, cells=None: a if cells is None else cells[0]):
-            for step in range(30):
-                m.update(POSE, ranges, angles, 20.0, 1.0 + step)
-                if m.target != a:
-                    break
-        self.assertNotEqual(m.target, a)
-        self.assertEqual(m.abandoned, [])
-        self.assertIn(a, m.remaining)
-        self.assertNotEqual(m.state, 'incomplete')
-
-    def test_last_parked_points_each_get_one_more_turn(self):
-        m = mission()
-        a, b = m.remaining[0], m.remaining[1]
-        m.remaining = [a, b]
-        m.parked = [a, b]
-        m.last_pose = POSE
-        m.target = a
-        m.progress_time = 0.0
-        m.no_progress(31.0)
-        self.assertEqual(m.abandoned, [])
-        self.assertEqual(m.target, b)
-        m.progress_time = 31.0
-        m.no_progress(62.0)
-        self.assertEqual(m.abandoned, [])
-        self.assertEqual(m.target, a)
-        m.progress_time = 62.0
-        m.no_progress(93.0)
-        self.assertEqual(m.abandoned, [a])
+    def test_uniform_visits_available_work_before_temporarily_blocked_point(self):
+        m=mission();first,second=m.remaining[:2]
+        m.blocked_candidates[first]=30.
+        self.assertEqual(m.choose_target(POSE),second)
+        m.blocked_candidates.clear()
+        self.assertEqual(m.choose_target(POSE),first)
 
 
 if __name__ == '__main__':

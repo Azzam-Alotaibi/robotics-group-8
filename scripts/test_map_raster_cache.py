@@ -67,6 +67,17 @@ class MapRasterCacheTests(unittest.TestCase):
         self.slam.keyframes[0].mapped=False
         self.check_map(cache)
 
+    def test_map_origin_expansion_reuses_unchanged_relative_rays(self):
+        self.slam.graph.poses[0] = np.array([-.713, .913, .1])
+        cache=RasterCache()
+        before=self.check_map(cache)
+        hits_before=cache.hits
+        self.add()
+        self.slam.graph.poses[-1]=np.array([-10.137, -9.323, .2])
+        expanded=self.check_map(cache)
+        self.assertNotEqual(before['origin_xy_m'],expanded['origin_xy_m'])
+        self.assertGreaterEqual(cache.hits-hits_before,2)
+
     def test_primary_and_low_layers_remain_separate(self):
         cache=RasterCache()
         self.slam.keyframes[0].ranges[:]=3.5

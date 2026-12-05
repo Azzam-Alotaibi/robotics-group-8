@@ -6,8 +6,7 @@
   "slam": {"translation_step": 0.3, "rotation_step": 0.16, "allow_degenerate": true,
            "allow_odometry_mapping": true, "reanchor_after_keyframes": 5,
            "observability_ratio": 0.1,
-           "manhattan_heading": {"persist_spread_deg": 5},
-           "loop_search": true},
+           "manhattan_heading": true},
   "tracking_window_m": 24,
   "exploration": {"timeout_s": 14400, "refresh_s": 8, "radius_m": 0.32, "cache_map_rays": true,
                   "map_cache_bytes": 1073741824,
@@ -20,7 +19,6 @@
   "filter": {"beam_skip": true, "beam_support_rescue": true, "heading_bins": 36, "sensor_sigma_m": 0.2, "max_beams": 24,
              "robot_radius_m": 0.25, "max_states": 2000000,
              "surface_depth_m": 0.3, "evidence_weight": 0.1, "local_mean_m": 1.0,
-             "replace_still_scans": true,
-             "hold_weak_axis_m": 0.3, "hold_spread_cap_m": 1.0},
+             "replace_still_scans": true},
   "localisation_guard": {"max_position_std_m": 1.6}
 }

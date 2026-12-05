@@ -44,7 +44,7 @@ class ResolvedGoalTests(unittest.TestCase):
         self.assertEqual((found.state, found.reason), ('complete', 'no_reachable_frontiers'))
         self.assertEqual(found.summary(1.)['failed_frontiers'], [[6.1, 2.1]])
 
-    def test_failed_goal_beside_unseen_space_is_noted_then_mapping_finishes(self):
+    def test_failed_goal_beside_unseen_space_keeps_the_map_incomplete(self):
         found = explorer(unknown_patch=True)
         open_goals = goals(found)
         self.assertTrue(open_goals)
@@ -52,10 +52,8 @@ class ResolvedGoalTests(unittest.TestCase):
         self.assertEqual(goals(found), [])
         self.assertEqual(found.unresolved(POSE), open_goals)
         found.update(None, POSE, [], [], 1., odometry=POSE)
-        self.assertEqual(found.unreached, open_goals)
-        found.update(None, POSE, [], [], 2., odometry=POSE)
-        self.assertEqual((found.state, found.reason), ('complete', 'some_frontiers_unreached'))
-        
+        self.assertEqual((found.state, found.reason), ('incomplete', 'unresolved_frontiers'))
+
     def test_only_the_goals_next_to_what_is_left_are_unresolved(self):
         found = explorer(unknown_patch=True)
         open_goals = goals(found)

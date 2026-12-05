@@ -196,9 +196,23 @@ class MarkerMap:
     (a flat marker's pose has two near solutions), and the median ignores them.
     """
 
-    def __init__(self, min_hits=3):
+    def __init__(self, min_hits=3, agree_hits=2, agree_m=0.15, agree_deg=20.0):
         self.min_hits = min_hits
+        # A short pass can give only two frames of a sign. Two sightings that
+        # agree on position and facing are as strong as three loose ones; a
+        # one-off or a flipped-facing solution still cannot confirm a marker.
+        self.agree_hits = min(agree_hits, min_hits)
+        self.agree_m = agree_m
+        self.agree_rad = math.radians(agree_deg)
         self._obs = {}  # id -> list of (x, y, yaw) in the map frame
+
+    def _agrees(self, seen):
+        if len(seen) < self.agree_hits:
+            return False
+        xs, ys, yaws = zip(*seen)
+        spread = max(math.hypot(a - c, b - d) for a, b in zip(xs, ys) for c, d in zip(xs, ys))
+        turn = max(abs(math.atan2(math.sin(a - b), math.cos(a - b))) for a in yaws for b in yaws)
+        return spread <= self.agree_m and turn <= self.agree_rad
 
     def add(self, obs, pose):
         px, py, pth = pose
@@ -210,7 +224,7 @@ class MarkerMap:
     def confirmed(self):
         res = {}
         for mid, seen in self._obs.items():
-            if len(seen) < self.min_hits:
+            if len(seen) < self.min_hits and not self._agrees(seen):
                 continue
             xs, ys, yaws = zip(*seen)
             # median angle around the mean direction, so it doesn't break at +-pi
@@ -279,7 +293,6 @@ class RoomLocator:
             raise ValueError('exit_band must be finite and between zero and band')
         self._sides = {}           # (id, id) -> [side, crossed since then]
         self._last = None
-        self._parent = {}
         self.current = None
 
     @staticmethod
@@ -317,14 +330,6 @@ class RoomLocator:
                               (ux, uy, span), normal))
         return doors
 
-    def outer_room(self, room, doors, x, y):
-        # back to the room it was entered from, unless the robot is already outside that room's door
-        outer = self._parent.get(room)
-        for key, r, (cx, cy), _, (fx, fy) in doors:
-            if r == outer and (x - cx) * fx + (y - cy) * fy > 0:
-                return None
-        return outer
-
     def update(self, marker_map, pose):
         """Returns (entered, left) room codes for this update, either can be None."""
         x, y = pose[0], pose[1]
@@ -332,7 +337,7 @@ class RoomLocator:
         entered = left = None
         doors = self.doors(marker_map, self.max_span, self.max_facing_err)
         for key, room, (cx, cy), (ux, uy, span), (fx, fy) in doors:
-            s = float((x - cx) * fx + (y - cy) * fy)   # > 0 outside the room
+            s = float((x - cx) * fx + (y - cy) * fy)   # > 0 on the corridor side
             state = self._sides.get(key)
             if state is None:
                 # first time this door is known: note the side, 0 if too close to tell
@@ -349,20 +354,18 @@ class RoomLocator:
                     if abs(t) <= span / 2:
                         state[1] = True
             # Entry needs the full hysteresis band. Once a room is occupied,
-            # update its label promptly after a witnessed outward crossing;
-            # retaining it for the entry band mislabels readings just outside it.
+            # clear its label promptly after a witnessed outward crossing;
+            # retaining it for the entry band mislabels corridor readings.
             threshold = self.exit_band if self.current == room and s > 0 else self.band
             if abs(s) <= threshold:
                 continue
             side = 1 if s > 0 else -1
             if side != state[0] and state[0] != 0 and state[1]:
                 if side < 0:
-                    if self.current != room:
-                        self._parent[room] = self.current
                     entered = self.current = room
                 else:
                     left = room
-                    if self.current == room or self._parent.get(self.current) == room:
-                        self.current = self.outer_room(room, doors, x, y)
+                    if self.current == room:
+                        self.current = None
             state[0], state[1] = side, False
         return entered, left

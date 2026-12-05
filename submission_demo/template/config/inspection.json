@@ -1,0 +1,46 @@
+{
+  "scan_period_s": 0.128,
+  "map_resolution_m": 0.1,
+  "require_safety_lidar": true,
+  "max_keyframes": 5000,
+  "exploration": {
+    "cache_map_rays": true,
+    "linear_speed_m_s": 0.24,
+    "angular_speed_rad_s": 0.6,
+    "timeout_s": 1800,
+    "smooth_tracking": true,
+    "scan_sweep_rad": 2.2943953071795864
+  },
+  "slam": {
+    "translation_step": 0.16,
+    "rotation_step": 0.16,
+    "allow_degenerate": true,
+    "reanchor_after_keyframes": 5,
+    "manhattan_heading": true,
+    "submap_keyframes": 5,
+    "optimise_every_keyframes": 20
+  },
+  "inspection": {
+    "prefer_static_clearance": true,
+    "allow_start_margin": true,
+    "spacing_m": 0.8,
+    "radius_m": 0.32,
+    "threshold_c": 25.0,
+    "repeats": 3,
+    "sample_period_s": 0.25,
+    "timeout_s": 2700,
+    "linear_speed_m_s": 0.24,
+    "angular_speed_rad_s": 0.6,
+    "smooth_tracking": true,
+    "adaptive_refine_rounds": 2
+  },
+  "filter": {
+    "beam_skip": true,
+    "heading_bins": 36,
+    "sensor_sigma_m": 0.2,
+    "max_beams": 24,
+    "robot_radius_m": 0.25,
+    "max_states": 2000000,
+    "beam_support_rescue": true
+  }
+}

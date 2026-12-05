@@ -1,0 +1,13 @@
+Plant, route order, seed 1, with the first version of the margin-mode staging
+fix. FAILED: exploration ended at 3670 s with no_clear_handoff_position
+(0 contacts). The same seed passed before that change.
+
+Cause: enabling the staging branch in margin mode also enabled its strict
+check that the whole footprint lies on known-free cells. Seed 1 finishes in a
+spot that is usable (it passed all gates before) but fails that strict check,
+so the change itself caused this failure.
+
+Fix: in margin mode the branch only adds the optional move to a clear spot;
+the strict footprint check keeps its original scope
+(test_strict_footprint_rule_is_not_applied_to_a_margin_finish). All plant
+runs were repeated with this final version.

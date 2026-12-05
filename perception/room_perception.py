@@ -87,6 +87,10 @@ class RoomPerception:
         self.tracker = RoomTracker()
         self.map = MarkerMap(min_hits=self.min_hits)
         self.locator = RoomLocator(exit_band=0.05)
+        # Estimated poses in the current map frame, so a door confirmed after
+        # the robot crossed it can still explain that crossing (as below).
+        self._poses = []
+        self._confirmed_ids = frozenset()
 
     def describe(self):
         return (f"{self.robot}: camera {self.camera.getWidth()}x{self.camera.getHeight()} px, "
@@ -108,7 +112,12 @@ class RoomPerception:
         if pose is not None:
             for o in obs:
                 self.map.add(o, pose)
-            entered, left = self.locator.update(self.map.confirmed(), pose)
+            confirmed = self.map.confirmed()
+            self._poses.append(tuple(pose))
+            if frozenset(confirmed) != self._confirmed_ids:
+                entered, left = self._relocate(confirmed)
+            else:
+                entered, left = self.locator.update(confirmed, pose)
         new_room = self.tracker.update(obs)
         return PerceptionUpdate(time=now, observations=obs,
                                 new_door_room=new_room, door_room=self.tracker.current,
@@ -141,6 +150,21 @@ class RoomPerception:
             for observation in observations:
                 self.map.add(observation,item['pose'])
             self.tracker.update(observations)
-        confirmed = self.map.confirmed()
-        for item in history:
-            self.locator.update(confirmed,item['pose'])
+        self._poses = [tuple(item['pose']) for item in history]
+        self._relocate(self.map.confirmed())
+
+    def _relocate(self, confirmed):
+        """Replay the stored pose trail through the current confirmed doors.
+
+        Uses only estimated poses and camera-derived markers in one map frame.
+        Returns (entered, left) relative to the room before the replay.
+        """
+        before = self.locator.current
+        self.locator = RoomLocator(exit_band=0.05)
+        for pose in self._poses:
+            self.locator.update(confirmed, pose)
+        self._confirmed_ids = frozenset(confirmed)
+        after = self.locator.current
+        if after == before:
+            return None, None
+        return after, before

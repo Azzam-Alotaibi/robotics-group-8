@@ -1,0 +1,53 @@
+Selected factory raw-search truncation -- 2026-12-02
+
+Observed failure
+factory_selected_rooms_full ended normally at 3165.184 simulated seconds
+with incomplete/disconnected_frontiers. Zero physical contacts, 17/22
+region interiors visited, all six marked room interiors physically entered.
+No inspection or map handoff occurred. The original run and verdict remain
+unchanged; it is not a successful mission.
+
+Recorded-map reproduction
+Map size 263 x 123 at 0.1 m; 20,726 known-free cells. Final pose
+(13.4282343,-1.9611002,-1.5922915), frontier (-2.75,-1.95).
+Their cells (223,44) and (61,44) belong to the SAME four-connected known-free
+component. The retained failed raw_guide returns no route after its fixed
+10,000 heap-pop allowance, in 0.024756 wall seconds. Enlarging that allowance
+finds a 229-cell known-free route. This is not proof of drivable width by
+itself; it isolates a false search failure from a truly separated map.
+
+Repair
+raw_guide now settles each cell at most once and drains the finite search
+component instead of stopping at 10,000 heap pops. Stale heap entries no
+longer consume an arbitrary success allowance. The Euclidean heuristic is
+consistent because every cardinal edge costs at least one. Work is bounded
+by known-free cells in the finite map. Edge clearance costs, unknown-space
+rejection, full-body collision validation and live braking remain unchanged.
+The repaired saved-map replay finds 229 cells in 0.055681 wall seconds.
+Its first local segment also has a 19-waypoint full-body route using recorded
+high/low lidar and sonar. No oracle map or ground truth enters that search.
+
+Physical checkpoint test
+factory_selected_search_probe restores the observer's recorded physical
+checkpoint, then navigates using the saved estimated map pose, encoders and
+fresh sensors. Reaches local target (14.65,-0.15) at 36.416 simulated seconds,
+zero physical contacts, encoder/map target error 0.0684131 m.
+Scope: first local recovery segment only, not full return or mission proof.
+
+Test coverage
+scripts/fixtures/selected_factory_raw_search.json.gz retains the exact learned
+map, pose and goal, with source hash; contains no simulator truth.
+Tests validate all 229 route cells and cardinal transitions, unchanged map
+evidence, and continued refusal of a genuinely unknown-separated component.
+Complete regression suite: 518 tests passed in 39.176 wall seconds.
+
+Validation runner asset correction
+The previous local runner refreshed module directories with copytree, which
+overwrote the cropped scene's marker_ids.json with the original eleven-room
+table. This caused additional audit failures for rooms absent from the world.
+It did not cause disconnected_frontiers. New attempts refresh Python files
+only, preserve scene-specific JSON assets and verify exact installed sign IDs
+and retained room membership before launching. Previous results are retained.
+
+The canonical selected scene uses the new navigator. Fresh full-mission
+acceptance is required. No changes have been pushed.

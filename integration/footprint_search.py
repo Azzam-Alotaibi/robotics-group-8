@@ -32,18 +32,20 @@ def map_escape_limits(grid,center,yaw):
     cell=np.floor((np.asarray(center)-grid.origin)/grid.resolution).astype(int)
     if not (0<=cell[0]<grid.width and 0<=cell[1]<grid.height and grid.free[cell[1],cell[0]]):return {}
     return {cell:d for cell,d in (blocked_clearances(grid,center,yaw) or {}).items()
-            if grid.occupied[cell[1],cell[0]]}
+            if grid.data[cell[1],cell[0]]>=0}
 
 
 def known_footprint(grid,center,yaw,escape_limits=None):
-    """Reject new overlaps; an existing occupied margin may only be exited.
+    """Reject new overlaps; an existing observed margin may only be exited.
 
-    Unknown cells never receive an escape exemption. The frozen map is unchanged.
+    Intermediate occupancy evidence uses the same non-worsening exit rule
+    as occupied evidence. Unobserved (-1) cells never receive an exemption.
+    No cell is cleared or reclassified, and the live sensor guard still applies.
     """
     blocked=blocked_clearances(grid,center,yaw)
     if blocked is None:return False
     limits=escape_limits or {}
-    return all(grid.occupied[y,x] and (x,y) in limits and depth>=limits[x,y]-1e-9
+    return all(grid.data[y,x]>=0 and (x,y) in limits and depth>=limits[x,y]-1e-9
                for (x,y),depth in blocked.items())
 
 
@@ -82,43 +84,6 @@ def known_command(grid,pose,v,w,anchor,limits):
         limits_here=limits if math.dist((x,y),anchor[:2])<=.6 else None
         if not known_footprint(grid,(x,y),yaw,limits_here):return False
     return True
-
-
-def escape_command(grid,pose,v,w):
-    """A command that only backs the body out of cells it already overlaps.
-
-    known_command gives no way out once the body overlaps an unknown or
-    uncertain cell, so every command fails and the robot sits still. Here any
-    cell the body overlaps now may be left or kept at the same depth, but not
-    entered further, and no new cell may be touched. Search planning still
-    uses the stricter known_footprint."""
-    start=blocked_clearances(grid,pose[:2],pose[2])
-    if not start:return False
-    x,y,yaw=pose
-    for _ in range(10):
-        x+=v*math.cos(yaw+w*.025)*.05
-        y+=v*math.sin(yaw+w*.025)*.05;yaw+=w*.05
-        blocked=blocked_clearances(grid,(x,y),yaw)
-        if blocked is None or math.dist((x,y),pose[:2])>.6:return False
-        if any(cell not in start or depth<start[cell]-1e-9 for cell,depth in blocked.items()):
-            return False
-    return True
-
-
-def escape_move(grid,pose,v,w,limits,turn=.3):
-    """The wanted command if it backs out of an existing overlap, otherwise
-    the gentlest move that does.
-
-    Only for an overlap the occupied-cell escape limits do not cover; with no
-    overlap, or one they already handle, this stays (0, 0) as before."""
-    start=blocked_clearances(grid,pose[:2],pose[2])
-    if not (v or w) or not start or all(cell in limits for cell in start):return 0.,0.
-    turn=abs(w) or turn
-    side=1. if w>=0 else -1.
-    for command in ((v,w),(0.,side*turn),(0.,-side*turn),(-.05,0.),(.05,0.)):
-        if (command[0] or command[1]) and escape_command(grid,pose,*command):
-            return command
-    return 0.,0.
 
 
 def passage_command(grid, pose, ranges, angles, target, speed, return_path=False, angular_speed=.5,
@@ -230,6 +195,7 @@ class FootprintPassage:
         self.escape_origin=None
         self.map_limits={}
         self.turn_direction=None
+        self.clearance_direction=None
 
     def reset(self):
         self.path=[]
@@ -241,6 +207,7 @@ class FootprintPassage:
         self.escape_origin=None
         self.map_limits={}
         self.turn_direction=None
+        self.clearance_direction=None
 
     def clearance_turn(self,grid,pose,ranges,angles,angular_speed):
         """Make a bounded observed improvement when no complete pose route exists."""
@@ -262,7 +229,14 @@ class FootprintPassage:
             improved=float(pioneer_distances(c*points[:,0]+s*points[:,1],
                                               -s*points[:,0]+c*points[:,1]).min())-initial
             if improved>.001:choices.append((improved,w))
-        return (0.,max(choices)[1]) if choices else None
+        if not choices:return None
+        # Keep turning the way already chosen while it still improves
+        # clearance; re-picking the larger gain each step can alternate
+        # left/right and make no net progress in a tight corner.
+        kept=[w for _,w in choices if self.clearance_direction is not None and w*self.clearance_direction>0]
+        w=kept[0] if kept else max(choices)[1]
+        self.clearance_direction=1 if w>0 else -1
+        return (0.,w)
 
     def safe_command(self,grid,pose,ranges,angles,v,w):
         """Use the unchanged live guard and ten full-body map samples."""

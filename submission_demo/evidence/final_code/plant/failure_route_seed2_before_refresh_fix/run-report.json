@@ -1,0 +1,810 @@
+{
+  "scope": "Single observed Webots run; coverage is limited to the pinned scene and recorded trajectory",
+  "state": "incomplete",
+  "termination": {
+    "observer_result.json": {
+      "time_s": 2099.2,
+      "finished": false,
+      "physical_checkpoint": {
+        "translation": [
+          -8.483490371379343,
+          9.04329702815706,
+          0.09481509958037125
+        ],
+        "rotation": [
+          -0.017339776546277014,
+          -0.01510358817133875,
+          -0.9997355719257347,
+          1.7061880669084433
+        ]
+      }
+    },
+    "launcher_outcome.json": {
+      "status": "exited",
+      "command": [
+        "/opt/wb/webots/webots",
+        "--mode=fast",
+        "--stdout",
+        "--stderr",
+        "--port=2260",
+        "--batch",
+        "--minimize",
+        "--no-rendering",
+        "/home/claude/runs/final/factory_route_seed2/worlds/experiment.wbt"
+      ],
+      "wall_timeout_s": 21600,
+      "pid": 3996,
+      "returncode": 0,
+      "elapsed_wall_s": 3595.897177253002,
+      "observer_result_exists": true
+    }
+  },
+  "last_simulation_time_s": 2099.1040000000003,
+  "exploration": [
+    {
+      "state": "incomplete",
+      "reason": "no_clear_learned_start",
+      "visited_frontiers": [
+        [
+          0.05000000000000071,
+          0.5499999999999998
+        ],
+        [
+          0.05000000000000071,
+          0.9500000000000002
+        ],
+        [
+          -1.0499999999999998,
+          -1.5500000000000003
+        ],
+        [
+          -0.6500000000000004,
+          -2.1500000000000004
+        ],
+        [
+          -0.25,
+          -2.1500000000000004
+        ],
+        [
+          0.15000000000000036,
+          -2.0500000000000003
+        ],
+        [
+          0.5499999999999998,
+          -2.25
+        ],
+        [
+          -1.9500000000000002,
+          -3.2500000000000004
+        ],
+        [
+          -2.35,
+          -3.35
+        ],
+        [
+          -3.55,
+          -0.6500000000000004
+        ],
+        [
+          -4.75,
+          -2.0500000000000003
+        ],
+        [
+          -4.1499999999999995,
+          -4.05
+        ],
+        [
+          -4.549999999999999,
+          -4.15
+        ],
+        [
+          -4.949999999999999,
+          -3.8499999999999996
+        ],
+        [
+          -6.549999999999999,
+          -4.65
+        ],
+        [
+          -7.35,
+          -4.55
+        ],
+        [
+          -8.049999999999999,
+          -3.95
+        ],
+        [
+          -7.949999999999999,
+          -2.4499999999999997
+        ],
+        [
+          -8.049999999999999,
+          -1.3499999999999996
+        ],
+        [
+          -6.549999999999999,
+          -1.1499999999999995
+        ],
+        [
+          -4.549999999999999,
+          2.3500000000000005
+        ],
+        [
+          -4.85,
+          2.0500000000000007
+        ],
+        [
+          -6.449999999999999,
+          0.35000000000000053
+        ],
+        [
+          -6.15,
+          -0.14999999999999947
+        ],
+        [
+          -7.950000000000001,
+          3.450000000000001
+        ],
+        [
+          -7.8500000000000005,
+          4.25
+        ],
+        [
+          -7.8500000000000005,
+          4.75
+        ],
+        [
+          -5.3500000000000005,
+          4.65
+        ],
+        [
+          -0.15000000000000036,
+          4.050000000000001
+        ],
+        [
+          1.5500000000000007,
+          3.8499999999999996
+        ],
+        [
+          3.5500000000000007,
+          0.35000000000000053
+        ],
+        [
+          6.65,
+          -0.04999999999999982
+        ],
+        [
+          6.75,
+          -0.4499999999999993
+        ],
+        [
+          7.050000000000001,
+          -1.4500000000000002
+        ],
+        [
+          6.75,
+          -1.75
+        ],
+        [
+          6.65,
+          -2.15
+        ],
+        [
+          3.6500000000000004,
+          -3.4499999999999997
+        ],
+        [
+          2.1500000000000004,
+          -3.65
+        ],
+        [
+          1.75,
+          -3.7499999999999996
+        ],
+        [
+          10.149999999999999,
+          -0.14999999999999947
+        ],
+        [
+          10.850000000000001,
+          -0.6499999999999995
+        ],
+        [
+          10.95,
+          -1.4500000000000002
+        ],
+        [
+          10.850000000000001,
+          -1.8499999999999996
+        ],
+        [
+          10.45,
+          -2.05
+        ],
+        [
+          9.850000000000001,
+          -1.8499999999999996
+        ],
+        [
+          9.45,
+          -1.9499999999999997
+        ],
+        [
+          8.45,
+          -1.5499999999999998
+        ],
+        [
+          8.05,
+          1.8499999999999996
+        ],
+        [
+          5.35,
+          4.550000000000002
+        ],
+        [
+          12.25,
+          1.7500000000000009
+        ],
+        [
+          12.75,
+          2.6500000000000012
+        ],
+        [
+          9.55,
+          3.3500000000000005
+        ],
+        [
+          15.150000000000002,
+          -0.34999999999999964
+        ],
+        [
+          14.95,
+          -1.5499999999999998
+        ],
+        [
+          14.75,
+          -1.9500000000000002
+        ],
+        [
+          15.150000000000002,
+          -2.25
+        ],
+        [
+          15.150000000000002,
+          -2.95
+        ],
+        [
+          15.25,
+          -3.35
+        ],
+        [
+          15.25,
+          -3.7500000000000004
+        ],
+        [
+          15.650000000000002,
+          -3.85
+        ],
+        [
+          16.05,
+          -3.95
+        ],
+        [
+          16.45,
+          -3.85
+        ],
+        [
+          16.45,
+          -2.6500000000000004
+        ],
+        [
+          13.95,
+          -3.7500000000000004
+        ],
+        [
+          13.55,
+          -3.6500000000000004
+        ],
+        [
+          11.350000000000001,
+          -3.45
+        ],
+        [
+          12.150000000000002,
+          -1.5499999999999998
+        ],
+        [
+          13.45,
+          -1.5499999999999998
+        ],
+        [
+          13.45,
+          -1.9500000000000002
+        ],
+        [
+          8.55,
+          4.25
+        ]
+      ],
+      "detail": "Inspection start is not clear of occupied/unknown space",
+      "failed_frontiers": [],
+      "elapsed_s": 2095.456,
+      "invalidated_goals": 11,
+      "overall_progress_time_s": 2096.128,
+      "disconnected_goals": [
+        [
+          -2.5500000000000007,
+          -1.75
+        ]
+      ],
+      "route_recovery_viewpoints": [
+        [
+          8.111841476878533,
+          0.34155892947697364
+        ],
+        [
+          11.255847919293766,
+          -3.358205373620736
+        ]
+      ],
+      "body_route_attempts": [
+        [
+          8.45,
+          -1.5499999999999998
+        ],
+        [
+          13.45,
+          -1.5499999999999998
+        ],
+        [
+          8.55,
+          4.25
+        ],
+        [
+          -2.5500000000000007,
+          -1.75
+        ]
+      ],
+      "partial_scan_viewpoints": [],
+      "partial_scans": 0,
+      "body_routes": false,
+      "margin_limited_frontiers": [],
+      "goal_retries": [],
+      "handoff_staging_position_m": null,
+      "footprint_passage_steps": 16177,
+      "map_ray_cache": {
+        "hits": 1343150,
+        "misses": 178150,
+        "coordinate_bytes": 109087984,
+        "coordinate_byte_budget": 268435456
+      },
+      "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+    }
+  ],
+  "inspection_outcomes": [],
+  "true_return_error_m": null,
+  "physical_return_success": null,
+  "observed_door_rooms": [
+    "RCV",
+    "REJ",
+    "RTN",
+    "W01",
+    "W02",
+    "W03"
+  ],
+  "entered_marked_rooms": [],
+  "world_trajectory_bounds_m": {
+    "minimum": [
+      -25.05425727926541,
+      1.1546478414670007
+    ],
+    "maximum": [
+      -0.4507118299494202,
+      10.369229468038188
+    ]
+  },
+  "collisions": 0,
+  "mapping_position_rmse_m": 0.10559747851983936,
+  "inspection_position_rmse_m": null,
+  "true_distance_travelled_m": 225.8729536768571,
+  "events": [
+    {
+      "type": "exploration_finished",
+      "simulation_time_s": 2096.512,
+      "state": "incomplete",
+      "reason": "no_clear_learned_start",
+      "visited_frontiers": [
+        [
+          0.05000000000000071,
+          0.5499999999999998
+        ],
+        [
+          0.05000000000000071,
+          0.9500000000000002
+        ],
+        [
+          -1.0499999999999998,
+          -1.5500000000000003
+        ],
+        [
+          -0.6500000000000004,
+          -2.1500000000000004
+        ],
+        [
+          -0.25,
+          -2.1500000000000004
+        ],
+        [
+          0.15000000000000036,
+          -2.0500000000000003
+        ],
+        [
+          0.5499999999999998,
+          -2.25
+        ],
+        [
+          -1.9500000000000002,
+          -3.2500000000000004
+        ],
+        [
+          -2.35,
+          -3.35
+        ],
+        [
+          -3.55,
+          -0.6500000000000004
+        ],
+        [
+          -4.75,
+          -2.0500000000000003
+        ],
+        [
+          -4.1499999999999995,
+          -4.05
+        ],
+        [
+          -4.549999999999999,
+          -4.15
+        ],
+        [
+          -4.949999999999999,
+          -3.8499999999999996
+        ],
+        [
+          -6.549999999999999,
+          -4.65
+        ],
+        [
+          -7.35,
+          -4.55
+        ],
+        [
+          -8.049999999999999,
+          -3.95
+        ],
+        [
+          -7.949999999999999,
+          -2.4499999999999997
+        ],
+        [
+          -8.049999999999999,
+          -1.3499999999999996
+        ],
+        [
+          -6.549999999999999,
+          -1.1499999999999995
+        ],
+        [
+          -4.549999999999999,
+          2.3500000000000005
+        ],
+        [
+          -4.85,
+          2.0500000000000007
+        ],
+        [
+          -6.449999999999999,
+          0.35000000000000053
+        ],
+        [
+          -6.15,
+          -0.14999999999999947
+        ],
+        [
+          -7.950000000000001,
+          3.450000000000001
+        ],
+        [
+          -7.8500000000000005,
+          4.25
+        ],
+        [
+          -7.8500000000000005,
+          4.75
+        ],
+        [
+          -5.3500000000000005,
+          4.65
+        ],
+        [
+          -0.15000000000000036,
+          4.050000000000001
+        ],
+        [
+          1.5500000000000007,
+          3.8499999999999996
+        ],
+        [
+          3.5500000000000007,
+          0.35000000000000053
+        ],
+        [
+          6.65,
+          -0.04999999999999982
+        ],
+        [
+          6.75,
+          -0.4499999999999993
+        ],
+        [
+          7.050000000000001,
+          -1.4500000000000002
+        ],
+        [
+          6.75,
+          -1.75
+        ],
+        [
+          6.65,
+          -2.15
+        ],
+        [
+          3.6500000000000004,
+          -3.4499999999999997
+        ],
+        [
+          2.1500000000000004,
+          -3.65
+        ],
+        [
+          1.75,
+          -3.7499999999999996
+        ],
+        [
+          10.149999999999999,
+          -0.14999999999999947
+        ],
+        [
+          10.850000000000001,
+          -0.6499999999999995
+        ],
+        [
+          10.95,
+          -1.4500000000000002
+        ],
+        [
+          10.850000000000001,
+          -1.8499999999999996
+        ],
+        [
+          10.45,
+          -2.05
+        ],
+        [
+          9.850000000000001,
+          -1.8499999999999996
+        ],
+        [
+          9.45,
+          -1.9499999999999997
+        ],
+        [
+          8.45,
+          -1.5499999999999998
+        ],
+        [
+          8.05,
+          1.8499999999999996
+        ],
+        [
+          5.35,
+          4.550000000000002
+        ],
+        [
+          12.25,
+          1.7500000000000009
+        ],
+        [
+          12.75,
+          2.6500000000000012
+        ],
+        [
+          9.55,
+          3.3500000000000005
+        ],
+        [
+          15.150000000000002,
+          -0.34999999999999964
+        ],
+        [
+          14.95,
+          -1.5499999999999998
+        ],
+        [
+          14.75,
+          -1.9500000000000002
+        ],
+        [
+          15.150000000000002,
+          -2.25
+        ],
+        [
+          15.150000000000002,
+          -2.95
+        ],
+        [
+          15.25,
+          -3.35
+        ],
+        [
+          15.25,
+          -3.7500000000000004
+        ],
+        [
+          15.650000000000002,
+          -3.85
+        ],
+        [
+          16.05,
+          -3.95
+        ],
+        [
+          16.45,
+          -3.85
+        ],
+        [
+          16.45,
+          -2.6500000000000004
+        ],
+        [
+          13.95,
+          -3.7500000000000004
+        ],
+        [
+          13.55,
+          -3.6500000000000004
+        ],
+        [
+          11.350000000000001,
+          -3.45
+        ],
+        [
+          12.150000000000002,
+          -1.5499999999999998
+        ],
+        [
+          13.45,
+          -1.5499999999999998
+        ],
+        [
+          13.45,
+          -1.9500000000000002
+        ],
+        [
+          8.55,
+          4.25
+        ]
+      ],
+      "detail": "Inspection start is not clear of occupied/unknown space",
+      "failed_frontiers": [],
+      "elapsed_s": 2095.456,
+      "invalidated_goals": 11,
+      "overall_progress_time_s": 2096.128,
+      "disconnected_goals": [
+        [
+          -2.5500000000000007,
+          -1.75
+        ]
+      ],
+      "route_recovery_viewpoints": [
+        [
+          8.111841476878533,
+          0.34155892947697364
+        ],
+        [
+          11.255847919293766,
+          -3.358205373620736
+        ]
+      ],
+      "body_route_attempts": [
+        [
+          8.45,
+          -1.5499999999999998
+        ],
+        [
+          13.45,
+          -1.5499999999999998
+        ],
+        [
+          8.55,
+          4.25
+        ],
+        [
+          -2.5500000000000007,
+          -1.75
+        ]
+      ],
+      "partial_scan_viewpoints": [],
+      "partial_scans": 0,
+      "body_routes": false,
+      "margin_limited_frontiers": [],
+      "goal_retries": [],
+      "handoff_staging_position_m": null,
+      "footprint_passage_steps": 16177,
+      "map_ray_cache": {
+        "hits": 1343150,
+        "misses": 178150,
+        "coordinate_bytes": 109087984,
+        "coordinate_byte_budget": 268435456
+      },
+      "scope": "reachable observed component; closed or unreachable rooms are not certified explored"
+    }
+  ],
+  "source_manifest": {
+    "integration/exploration.py": "c741bbe89f3deef8d278842914d79259086e5bfaf8a41560e6f40715d3a2b9b5",
+    "integration/motion_guard.py": "9a3255a3648181ca400c98b2d7880341b7e0b0ffd2530776f65aa49e1d29dbe1",
+    "integration/test_speed.py": "b00329aead9b486b3ea41f0bdf5615d394c8e2a1b4a38890f036580fc8e70c88",
+    "integration/pose_pipeline.py": "20410598d4302187e39b599501e3865c4ffb745b497eb12b4980721c99be1494",
+    "integration/__init__.py": "66b16374eafb3713fbec38695d8336315c868a0651113d1d79898ff1f5eeea02",
+    "integration/progress.py": "1382432175b343601576b4bbb70bc088ec92ae868289d2e4ed0c9ad883fdd50f",
+    "integration/metrics.py": "d64067bf9a9b74c207ba7d6cf379dd704392ae68a76d562e57c0ec9217e25afa",
+    "integration/window_filter.py": "3d6a7c551e7fca0e4d17e4f33b3393d13f4fee8e2187732078918f2012813ce9",
+    "integration/recovery.py": "8754a605c82d1a1a8810b7ec5ab1333155147901bf16057792fa024fb91579fb",
+    "integration/robot_geometry.py": "346e5c4763d79e284323081eaaf35044717631e0f9028e8d8e2729d634392fb9",
+    "integration/footprint_search.py": "062580d2c38adf7ab3089a9ec1f7899e89d3cc45d26e83a1aede901edcea7dc9",
+    "integration/mission_lifecycle.py": "8f51ad72aa6361d72cfe523e2c3df0701794cd304077412a1744337ddb20fc3c",
+    "integration/inspection.py": "36a49e5b19e746cb1c8b9448edb1b1f6284d1eececcabb4d40198bca812a50b5",
+    "integration/localisation_guard.py": "c8cc2d73faf3d3f5811cb22779a32355c91ef8eab8f68aa2526d2cd837770c68",
+    "integration/localisation_health.py": "0d2d0a27110152a603ce456f6aa6becc8732bbc2608abd6e7526bcf4f33a0eb9",
+    "integration/rear_clearance.py": "7f7856461525c6cb4f224e25f9502b0f954574777117fcca970b32ed8d9eb9c5",
+    "integration/proximity.py": "620d2d7d4e4044726ae7c066bf4be11960278558dd97ddbc024b626a95743dd5",
+    "integration/pose_support.py": "9cc4a24d01a35b2841e4bab9750b76161baeddff24e96a19619fdee06a44e860",
+    "integration/safety_scan.py": "db98265829a2cc925058c462c97bd1c1c838aef9a7f89c63f796909c1d15e12b",
+    "integration/localisation_recovery.py": "05c0991f645b50961a48de1790f321f01339cd69983d5719517271c958c88d32",
+    "slam/__init__.py": "144732cb8787cbc008f440c3ef462451b367b256b023db8fe7cdb2fdb831421a",
+    "slam/geometry.py": "5b195194569f6ee399c589383db95dd745800adce859da444ba2bf3554856191",
+    "slam/matching.py": "c3f589912eeff8e7d02a896a216bea0b80c2d0455ecffd0a350afac8462f762c",
+    "slam/mapping.py": "a5c59c1b803fd5eb7feeb56e5f1a1ce8d25bf3c0bbe7fee4eba7b59922e274ec",
+    "slam/io.py": "589099e9f78bda4c750daaa7df4c4b18453bc045c7a3a993171fce3b145cc2c4",
+    "slam/graph.py": "c25e51a705e824da2327d6f8dfb043442154b654cfb6d94495e356cda7278bee",
+    "slam/pipeline.py": "57997e047bf47078061d4db8200c77e65fab63c38b3231064cde6b3e5fd3ca36",
+    "slam/manhattan.py": "9de867c60172401d80407a4eb548d0445d5e5b650952bff4b9d55ea2e7ad3b47",
+    "localisation/grid_markov.py": "cab75f4b90268c27c83ea76348331764cb29800c9087fa91054a0900d9bd36de",
+    "localisation/__init__.py": "418585e780acdc4aa8960f002223bef245b1f6f87642355ede88c8cd320f9033",
+    "localisation/demo.py": "c9547297f5376dcc9ed3486f65015533fee7957f68285bacbede447de6d19c07",
+    "perception/room_perception.py": "c80d4fb75d5c9b6b7524126842babbd7d1917f5bff67b429ae5bce1504d15a17",
+    "perception/marker_ids.json": "e4e1f00166b7f8667af010940f2927a5a63a6dfca4024a223db66fd9d1fa37ab",
+    "perception/__init__.py": "cbdfd9c5d0bc642da6d65f7f90972838631546e3c7e4662a868cfbaf1d4c7218",
+    "perception/aruco_rooms.py": "94c2217b6b1cc3a8bc4fea3be74ae82c4f3fbfe7d29e8b6dec4d69330e8a673e",
+    "config/temperature_demo.json": "68b675971c772aadc8967c969b541e25a1dd40d386cc5d415fb413456e7112bd",
+    "config/localisation_demo.json": "a49031d6aa41786f2314d75866dfdc4430c91135de90429fe6cfda4fa28aeb3a",
+    "config/inspection_factory.json": "2af1b4a9805de8dfaf6a9754faf014e69ce57c3ea125c1e91e7bd1c303db342d",
+    "config/observer.json": "809978fb8df6a901d164baaae52508a19def68d45d0572485e6b97f550517dd1",
+    "config/factory_layouts.json": "55d562972c64a080854866d61ecb04833641f31965f8c7f9ca9772924990eabb",
+    "config/experiment_field.json": "06ca1355491be0a0c96faacd01dfd3079492166dd46a92edc63670584f15f929",
+    "config/inspection.json": "3899c0dcdb07002b1eab6c8da83fa0eb68d27713ca2168810067cd9c3f3427db",
+    "config/noise.json": "787194d3fdc6b7c16bef39a77aa0a9022d102b7ace45125dbab1dbd030fb284e",
+    "config/inspection_reduced_factory.json": "7591696bc8428257a8b2c6e9fa9f1848b58975e8a5a35f6e222dd9ab5f3e3959",
+    "config/temperature_field.json": "e2e5240c1ea73ddc7e93406c808a0294bf18d000c170180475c13015de0ceb05",
+    "config/factory_layouts/layout1/marker_ids.json": "cd040f8f86c985d8f2878e599175d27f1566206ebd31e6db892ae8d15ff1d423",
+    "config/factory_layouts/layout1/temperature_field.json": "d710b603e39683b59ac2ef1105cf8643e794b2c04d6f1f89a43d1c800e48b569",
+    "config/factory_layouts/layout1/plant_layout.json": "7e7c21bc7b3d8ab6207f96ffd8bf79923fccd1040ae4d32a705b59734f55166f",
+    "config/factory_layouts/layout2/marker_ids.json": "e6a1ea89e74746b0c073279b15b6d6c7a704335d43e1fd8a7f4ccc494bc1f30f",
+    "config/factory_layouts/layout2/temperature_field.json": "49905c85432b487e454c2be329c0120befa4c14f738d7a940e6c19090d2d6fb7",
+    "config/factory_layouts/layout2/plant_layout.json": "713127fc7178ba81dc5afca0e0ea2c773411f3e5c2689b0f11ec629828f47c46",
+    "controllers/experiment_observer/experiment_observer.py": "d0645e933085bd754d3d58fda8cb043afc1177977f8cf0ff2e64f80c6e6582d1",
+    "controllers/environment_supervisor/environment_supervisor.py": "bfc056832b8a396bb2a28e7bea5eed0612bf09d38aae0d960c27ef8f758a1575",
+    "controllers/robot_interface/robot_interface.py": "1513b3379d42a789dfb6c136f16e8af9c7f2656860258c8f7a1ccb2965bbabb5"
+  },
+  "note": "State records the controller outcome. Physical return compares the observed mission-end position with the mapping start. A null return metric indicates missing evidence. Trajectory bounds and observed rooms do not certify full floor coverage."
+}

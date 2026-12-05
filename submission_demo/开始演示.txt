@@ -1,0 +1,26 @@
+这个文件夹是交作业用的三房间完整演示版本。
+先安装 Webots R2025a 和 Python。
+
+Windows：
+1. 首次运行 SETUP_WINDOWS.cmd，安装依赖。
+2. 运行 DEMO_WINDOWS.cmd，自动开始完整任务。
+
+Mac：
+1. 在终端进入这个文件夹，运行 bash SETUP_MAC.command。
+2. 运行 bash DEMO_MAC.command。
+
+演示时不用按 E、H、N 等按键，也不要手动驾驶。
+机器人会自己建图、冻结地图、定位、识别房间、测温并返回入口。
+完成后 Webots 窗口自动关闭，终端显示 PASS 或 FAIL。
+每次结果单独保存在 runs 文件夹，不会覆盖旧结果。
+
+要演示 adaptive，在终端运行：
+python run_demo.py --strategy adaptive --show
+Mac 把 python 改成 python3；使用虚拟环境时选择 .venv 中的 Python。
+
+现在主场景是三个储存房间加走廊，大药厂保留为扩展版本。
+不要用三房间成功来声称整个大药厂成功。
+两种策略的独立演示也不能直接当成严格配对的科研实验。
+
+原始通过记录：全部 41 个必采点、6 个标记、零碰撞、实际返航误差约 6 厘米。
+这是已记录结果；新电脑、新噪声或修改场景需要重新验收。

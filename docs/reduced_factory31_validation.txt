@@ -1,0 +1,50 @@
+31-region reduced factory validation -- 2026-12-02
+
+Status update: the old-profile attempt ended with disconnected_frontiers at
+583.712 s, zero contacts and no inspection handoff. It is not accepted.
+The user subsequently requested the accepted three-room operating profile;
+reduced_factory31_matched_profile.txt describes the updated project and new run.
+The remainder of this note documents the previous configuration.
+The successful three-room SLAM runs are separate scenes and do not validate this
+model. The older startup smoke covers only 35 simulated seconds.
+
+Retained model: reduced_factory_31, 28 x 28 metres, 31 regions including airlocks
+and support areas, six marked storage/quarantine rooms, twelve signs.
+Independent latest runtime: reduced_factory31_latest_slam.
+Exact bytes of world, layout metadata and room-marker table were checked against
+the retained model before startup. No buildings, walls, doors or robot geometry
+were modified for the new physical attempt. No prior map is loaded.
+
+Active configuration is config/inspection_factory.json, as specified in the
+robot's controllerArgs. It is not the generic config/inspection.json.
+The retained factory uses 0.2 m map cells, 0.32 m navigation radius, 0.3 m/s travel,
+1.2 m sampling spacing, no added odometry/LiDAR noise and 20,000 keyframe budget.
+The latest attempt adds five-frame scan tracking and opt-in online graph solves
+every twenty keyframes, using the latest estimator. Navigation margins, room
+geometry, measurement repeats and audit gates remain unchanged.
+
+Important preflight finding
+The original 31/31 static circular-route result used a 0.05 m evaluation grid.
+Grid sensitivity on the identical physical geometry, with the same 0.32 m circle:
+0.05 m cells: 31/31 regions connected.
+0.10 m cells: 11/31 regions connected.
+0.20 m cells:  4/31 regions connected.
+Minimum nominal door gap: 0.75 m.
+These are conservative circular projections, not proofs of runtime failure.
+The orientation-aware body planner may find paths excluded by this projection;
+learned-map errors may also reduce clearance. Physical acceptance is required.
+The builder now labels its checked grid and radius and also reports the separate
+configured-grid check, preventing the fine-grid result from being mistaken for
+validation of the coarse runtime configuration.
+
+New physical attempt
+Started headless in fast mode, port 1972, helper PID 41040. It uses the exact
+retained model and an isolated source manifest. Latest observed startup/exploration
+status: approximately 392 simulated seconds, zero physical contacts, no reported
+integration/estimation faults; no inspection or return acceptance yet.
+Live external monitoring writes reduced_factory31_latest_slam/live-progress.json.
+The terminal helper writes run-report.json and acceptance.json. Do not interpret
+an ongoing run, zero contacts or a normal launcher exit as an accepted mission.
+
+Scene-geometry regression after the reporting fix: eight tests passed in 4.957 s.
+No changes were pushed.

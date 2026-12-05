@@ -1,0 +1,52 @@
+Optional smooth grid-route following -- 2026-12-02
+
+Motivation and scope
+The current repaired large-scene log's first 900 seconds spent approximately
+66.3 percent travelling, 19.7 percent turning in place, 13.8 percent scanning,
+and 0.1 percent stopped, based on logged next-command intervals. These are
+motion categories, not CPU profiling. Ordinary drive_path previously required
+heading error below 0.25 rad to translate. FootprintPassage is separate and
+has not been changed by this smooth-tracking candidate.
+
+Candidate implementation
+InspectionMission and FrontierExplorer accept smooth_tracking, boolean,
+default FALSE. Pure pursuit uses the existing 0.8 m known-free lookahead,
+only for heading error under .65 rad and target distance above .12 m.
+Linear and angular limits are unchanged. Every curved command is checked
+against the same full-body known_command; rejected curves fall back to the
+existing validated controller. The independent live braking guard remains
+in command. Sampling targets, arrival conditions and required readings do
+not change. Tight body-passage recovery remains untouched.
+
+Kinematic test
+An L-shaped known-free corridor completed in 30.208 s with the original
+controller and 28.672 s with smooth following. In-place turning 1.792 to
+.064 s. The full padded footprint was verified at every .064 s integration
+step. This is an idealised motion model, not Webots acceptance.
+
+Paired Webots physical test
+smooth_tracking_physical_pair: same physical L corridor, identical initial
+placement, Pioneer calibration, known map, controller source and live sensors.
+Only smooth_tracking flag differs. Both runs used wheel encoders for motion,
+high/low lidar and sonar for live braking, and independent ground-truth contact
+evaluation. Sensor/odometry noise was not injected in this local test.
+Both reached the target with zero contacts.
+Original goal arrival: 32.960 simulated seconds; smooth: 30.560 s (7.28 percent
+lower elapsed time including the common one-second settling period).
+Independent final goal errors: .10503 m original, .07885 m smooth.
+This is a known-map tracking test, not SLAM, sampling or factory completion.
+
+Regression
+502 project tests passed in 47.765 s. New tests cover closed-loop corner
+tracking, rejected-arc fallback, rejection of both commands, and explicit
+boolean configuration/default behaviour.
+
+Integrated candidate
+three_room_efficient_candidate runs the compact low-noise scene with the new
+smooth tracker, shorter scan sweep, exact graph cost and origin-independent
+raster cache. Its physical audit passed all fifteen gates: 41/41 mandatory
+points, three rooms, six signs, zero contacts and .06170 m physical return
+error, ending at 652.320 simulated seconds. See efficient_compact_acceptance.txt
+for scope, pinned version and comparison limitations. No sampling/return/marker gate
+has been relaxed. Existing accepted projects and the active 31-region retry
+are not hot patched. Default profiles remain unchanged. No changes pushed.

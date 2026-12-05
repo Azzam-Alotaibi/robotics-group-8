@@ -15,6 +15,10 @@ from simulated_sensors import TemperatureField
 parser = argparse.ArgumentParser()
 parser.add_argument('--field', default='config/temperature_field.json')
 parser.add_argument('--dynamic', action='store_true', help='Move the experiment obstacle on its specified route')
+parser.add_argument('--dynamic-start', type=float, help='Keep the cart parked below the floor until this simulated time (s), '
+                    'then place it at the lane end farther from the robot; it is never part of the learned map')
+parser.add_argument('--lane', type=float, nargs=3, metavar=('Y', 'X_MIN', 'X_MAX'),
+                    help='Patrol lane in world metres (default: the cart\'s own y, x from -1 to 1)')
 args = parser.parse_args()
 field_path = ROOT / args.field
 
@@ -27,6 +31,9 @@ if robot_node is None:
 robot_node.enableContactPointsTracking(timestep, True)
 actor = supervisor.getFromDef('DYNAMIC_OBSTACLE') if args.dynamic else None
 actor_direction = 1
+lane_y, lane_min, lane_max = args.lane if args.lane else (None, -1., 1.)
+actor_active = args.dynamic_start is None
+PARKED = [0., 0., -5.]
 previous_contact = False
 collision_events = 0
 
@@ -71,13 +78,24 @@ with log_path.open("x", encoding="utf-8") as log_file:
         x, y, theta = true_pose()
         actor_yielding = False
         actor_command = None
-        if actor is not None:
+        if actor is not None and not actor_active:
+            if now >= args.dynamic_start:
+                # Enter once, at the lane end farther from the robot, never on it.
+                start = lane_min if abs(x - lane_min) > abs(x - lane_max) else lane_max
+                actor_direction = 1 if start == lane_min else -1
+                actor.getField('translation').setSFVec3f([start, lane_y, .4])
+                actor.resetPhysics()
+                actor_active = True
+            else:
+                actor.getField('translation').setSFVec3f(PARKED)
+                actor.resetPhysics()
+        elif actor is not None:
             # A physical cart patrols and yields when a robot is ahead. Do not
             # teleport a kinematic box through a stationary/braking robot.
             # This is a reciprocal-yield scenario, not adversarial avoidance.
             ax,ay,_ = actor.getPosition()
-            if ax>=1: actor_direction=-1
-            if ax<=-1: actor_direction=1
+            if ax>=lane_max: actor_direction=-1
+            if ax<=lane_min: actor_direction=1
             ahead = actor_direction*(x-ax)>-.1
             actor_yielding = ahead and math.hypot(x-ax,y-ay)<.75
             actor_command = 0. if actor_yielding else actor_direction*.15

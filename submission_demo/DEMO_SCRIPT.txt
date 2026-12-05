@@ -1,0 +1,24 @@
+Demonstration sequence
+
+1. Explain the task: inspect an initially unknown medicine-storage floor and
+   compare uniform versus adaptive temperature sampling.
+2. Start run_demo.py --show. No manual steering is needed.
+3. Show autonomous LiDAR/encoder SLAM and frontier exploration.
+4. Point out the stopped handoff: the learned map is frozen and Grid Markov
+   localisation takes over for inspection.
+5. Show room identification from door markers and repeated measurements.
+6. Show the robot returning to the entrance.
+7. Open RESULT.txt, acceptance.json and demo-results.png from the new run.
+8. Explain measured errors and limitations. Separate the static demonstration,
+   historical moving-cart tests and the larger experimental factory.
+
+Implementation summary
+SLAM estimates pose from encoders and scan geometry. Inspection navigates on
+the learned grid, with a padded-body passage check and independent live guard.
+The camera detects room markers. The robot receives only a temperature reading
+from the hidden field. Simulator pose is reserved for the evaluator.
+
+Avoid unsupported claims
+One successful demonstration is not a statistical strategy comparison. Run a
+shared-map paired study before saying adaptive is better. Do not treat discarded
+optional points as sampled or controller completion as physical acceptance.

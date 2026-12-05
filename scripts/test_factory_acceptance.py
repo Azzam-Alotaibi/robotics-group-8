@@ -122,57 +122,6 @@ class FactoryAuditTests(unittest.TestCase):
         self.assertIsNone(result['collision_events'])
         self.assertFalse(result['gates']['zero_physical_contacts'])
 
-    def from_map_run(self, home):
-        # no exploration, no handoff and no stop before it: the run loaded a map
-        self.robot = [r for r in self.robot if r['type'] != 'handoff']
-        self.traces()
-        (self.root / 'logs/exploration_1.json').unlink()
-        self.put('from_map.json', {'map_directory': 'elsewhere', 'handoff_time_s': 9.0, 'home_world_m': home})
-
-    def test_from_map_run_drops_only_the_mapping_gates(self):
-        self.from_map_run([0, 0])
-        verdict = self.result()
-        self.assertTrue(verdict['accepted'])
-        self.assertEqual(verdict['mode'], 'inspection_from_map')
-        self.assertEqual(sorted(verdict['not_applicable_gates']),
-                         ['all_installed_signs_confirmed', 'exploration_complete', 'stopped_map_handoff'])
-        self.assertNotIn('exploration_complete', verdict['gates'])
-        self.assertIn('inspection only', verdict['scope'].lower())
-
-    def test_from_map_run_returns_to_where_the_map_was_started(self):
-        self.from_map_run([2, 0])
-        verdict = self.result()
-        self.assertFalse(verdict['gates']['physical_return_below_035m'])
-        self.assertAlmostEqual(verdict['physical_return_error_m'], 2.0)
-
-    def test_full_run_without_mapping_still_fails(self):
-        self.robot = [r for r in self.robot if r['type'] != 'handoff']
-        self.traces()
-        verdict = self.result()
-        self.assertEqual(verdict['mode'], 'full_run')
-        self.assertFalse(verdict['accepted'])
-        self.assertIn('stopped_map_handoff', verdict['failed_checks'])
-
-    def test_start_from_map_records_the_map_home(self):
-        from scripts.run_factory_layout import start_from_map
-        source = self.root / 'source/logs/slam_0'
-        source.mkdir(parents=True)
-        (source / 'summary.json').write_text(json.dumps({'final_timestamp_s': 2.0}), encoding='utf-8')
-        rows = [{'type': 'sample', 'simulation_time_s': t, 'true_pose': {'x_m': -34 + t, 'y_m': -13.5, 'theta_rad': 0}}
-                for t in (0.5, 1.0, 2.0, 3.0)]
-        (source.parent / 'ground_truth_0.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows), encoding='utf-8')
-        destination = self.root / 'dest'
-        (destination / 'worlds').mkdir(parents=True)
-        (destination / 'worlds/experiment.wbt').write_text(
-            'DEF INSPECTION_ROBOT Pioneer3dx {\n  translation 0 0 0\n  rotation 0 0 1 0\n  controllerArgs [ "--slam" ]\n}\n',
-            encoding='utf-8')
-        (destination / 'source-manifest.json').write_text('{}', encoding='utf-8')
-        start_from_map(destination, source)
-        saved = json.loads((destination / 'from_map.json').read_text(encoding='utf-8'))
-        self.assertEqual(saved['home_world_m'], [-33.5, -13.5])
-        self.assertEqual(saved['handoff_time_s'], 2.0)
-        self.assertIn('--load-map', (destination / 'worlds/experiment.wbt').read_text(encoding='utf-8'))
-
     def test_truncated_truth_cannot_pass_return(self):
         self.truth.pop()
         self.traces()

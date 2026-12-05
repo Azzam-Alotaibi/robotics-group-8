@@ -1,0 +1,66 @@
+Factory disconnected-frontier guidance repair -- 2026-12-02
+
+Observed failure
+The extended-budget 31-region run ended at 1972.256 simulated seconds with
+disconnected_frontiers. Map pose (-0.663453, 10.969947, -1.469852 rad), target
+(3.55, 12.45). Conservative inflated A* found no path. The raw known-free
+component was connected, with an alternative route of at least 0.30 m cell
+centre clearance, but the shortest raw guide hugged walls at 0.10 m clearance.
+
+Confirmed mechanism
+Exploration selects an intermediate raw-guide goal within 2.2 m of the robot.
+The old guide nominated (1.25, 11.95), which cannot fit the padded vehicle at
+any of 32 tested headings. Full-body search correctly refused it, the goal
+was abandoned, and the single body-route recovery attempt was exhausted.
+This proves a guidance failure in this case. It does not establish that every
+disconnected-frontier failure has the same cause or that the map is perfect.
+
+Repair
+InspectionMission.raw_guide now uses a soft clearance traversal cost,
+1 + (radius / max(resolution/2, cell_clearance-resolution/2))^2.
+All cells still must be observed free. Inflation, collision geometry, live
+braking guard and pose-lattice validation are unchanged. The raw guide is
+never itself treated as an executable body route.
+
+Exact frozen-input replay
+Same full learned map and recorded high lidar, low lidar and sonar values.
+Old intermediate goal: no feasible body heading and no full-body route.
+New intermediate goal (0.95, 12.45): feasible heading, 20-waypoint body route.
+Both raw guides contain 58 cells; minimum centre clearance improves .10 to .30 m.
+Search wall time in one replay: 1.504 to .249 s, not a total runtime claim.
+
+Tests
+494 regression tests passed in 41.914 s. A source-hashed crop of the actual
+learned map is retained in scripts/fixtures/factory_disconnected_frontier.json.
+The regression confirms inflation still refuses the route, map bytes are not
+changed, raw cells remain known-free and the new intermediate goal fits the
+body. Separate barriers verify occupied and unknown space are not crossed.
+
+Local physical regression
+reduced_factory31_passage_probe_v2 restores the recorded physical placement
+and tests only the frozen-map intermediate manoeuvre using wheel encoders,
+live lidar/sonar and unchanged FootprintPassage and braking guard.
+It reached the intermediate goal at 41.888 simulated seconds, encoder map
+distance .06939 m, zero physical contact events throughout the 60-second run.
+No supervisor/ground-truth pose is read by the probe controller. Ground truth
+is used externally for physical placement and contact evaluation only.
+This is a local motion regression, not SLAM, full corridor or whole mission
+acceptance. An initial harness attempt lacked its required Python runtime;
+it produced no controller result and was recorded as failed, never passed.
+
+Next full-scene candidate
+reduced_factory31_clearance_fast_demo combines the repaired raw guide, exact
+batched frontier computation and independently benchmarked shorter sweep.
+Physical world and all collision limits unchanged. Full sign coverage,
+exploration, sampling and physical return remain subject to the final audit.
+The source checkout is updated; previous run projects retain launch pins.
+No changes have been pushed.
+
+Full-candidate interruption
+The first repaired full candidate exited at 206.4 simulated seconds after
+110.467 wall seconds, return code zero but without observer_result.json.
+No controller error or integration fault was recorded, and contacts were zero.
+Its acceptance is false, including normal_observed_exit=false. The cause is
+undetermined; it must not be described as either a navigation failure or a pass.
+A fresh identical-runtime retry is prepared separately as
+reduced_factory31_clearance_fast_retry, port 1984. Prior evidence is retained.

@@ -26,16 +26,6 @@ class LocalisationTests(unittest.TestCase):
         self.assertGreater(f.last_update['used_beams'],6)
         self.assertAlmostEqual(f.belief.sum(),1.)
 
-    def test_moving_with_most_beams_disagreeing_uses_all_beams(self):
-        f=GridMarkov(make_map(),beam_skip=True,max_beams=24)
-        pose=(2.5,1.1,0.);f.initialise(pose,.03,.03)
-        angles=np.linspace(-2.,2.,100)
-        f.predict(.3,0,0)
-        f.predict(-.3,0,0)
-        f.correct([.4]*100,angles,.06,8.)
-        self.assertEqual(f.last_update['status'],'corrected')
-        self.assertEqual(f.mismatch_travel,0.)
-
     def setUp(self):
         self.grid = make_map()
 

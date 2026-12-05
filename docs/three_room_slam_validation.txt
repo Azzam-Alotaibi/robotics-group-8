@@ -1,0 +1,81 @@
+THREE-ROOM SLAM CANDIDATE - 2 DECEMBER 2026
+
+Scope
+This candidate is for the new three-storage-room teaching scene. It does not
+establish acceptance of factory_layout1, factory_layout2 or the 62-region plant.
+No simulator pose, room rectangle, marker truth or hotspot position enters SLAM.
+
+Changes
+- Exact KD-tree nearest-neighbour search, indexed once for each ICP target.
+- Batched local surface-normal covariance/eigenvector calculation.
+- Optional local submap of up to five recent accepted scans in the reference
+  frame; rebuilt using current graph estimates. Rejected frames are excluded.
+- Existing ICP overlap/error/observability tests, encoder constraints, graph
+  optimisation, conservative loop-closure checks and map handoff remain active.
+- The three-room runner enables five-frame tracking. Other existing scenes keep
+  their single-reference configuration unless explicitly changed.
+- Mandatory sampling points are deferred with a cooldown instead of silently
+  discarded after three deferrals. Optional extra points retain bounded retries.
+
+Evidence completed
+- Full project regression: 480 tests passed (51.137 seconds).
+- Same 35-second recorded sensor stream, loop closure disabled:
+  previous matcher: position RMSE 0.232498 m, 3.119207 s computation;
+  indexed/submap candidate: position RMSE 0.019945 m, 0.359031 s computation.
+- Independent baseline recording prefix through 199.968 simulated seconds:
+  previous matcher: position RMSE 0.280316 m, heading RMSE 0.180507 degrees;
+  indexed/submap candidate: position RMSE 0.024201 m, heading RMSE 0.078485 degrees.
+  Computation was 10.487463 s versus 1.392305 s in that paired measurement.
+- Continuous Webots candidate mapping completed at about 228 simulated seconds.
+  Observed online mapping position RMSE was 0.018973 m; all three door-room IDs
+  were observed and physical contacts were zero at the partial inspection check.
+  These are mapping/partial-inspection observations, not complete acceptance.
+- Synthetic rectangular-room closed routes exercised encoder bias, 0/5/20 mm
+  range noise and a verified loop closure. Submaps improved online position RMSE
+  in these three cases, but at 20 mm noise accepted fewer keyframes and had a
+  slightly larger final error. This is not a claim of universal improvement.
+
+Completed continuous acceptance
+A fresh uniform-policy run with mandatory-point retention passed every independent
+acceptance gate at 875.552 simulated seconds. All three rooms and all six installed
+signs were observed, all three room interiors were entered and correctly labelled,
+41/41 mandatory sample identities had three finite readings, contacts were zero,
+and the actual return error was 0.122949 m. Source fingerprints were unchanged;
+the simulator exited normally and the physical recording was complete.
+This is one configuration and one run, not a universal reliability guarantee.
+Multiple layouts, adaptive sampling and noisy full missions remain separate
+validation tasks. The low-noise mapping-only outcome below is distinct evidence.
+
+Reproduce a fresh continuous run
+python scripts/run_three_room_demo.py --output logs/three_room_01 --webots PATH_TO_WEBOTS
+
+Reproduce local-tracking replay on the same recorded inputs
+python scripts/replay_slam_quality.py --recording PATH_TO_ROBOT_JSONL --truth PATH_TO_TRUTH_JSONL --config PATH_TO_CONFIG_JSON --submap-keyframes 1 --max-time 200 --output single.json
+python scripts/replay_slam_quality.py --recording PATH_TO_ROBOT_JSONL --truth PATH_TO_TRUTH_JSONL --config PATH_TO_CONFIG_JSON --submap-keyframes 5 --max-time 200 --output submap.json
+
+The portable replay tool uses the current matching kernel in both cases. It
+isolates the submap effect; it does not reproduce the old exhaustive-search
+runtime timing unless run against that older preserved source snapshot.
+Ground truth is loaded only after all replay pose estimates have been produced.
+
+Completed old-runtime baseline
+The original single-reference runtime ended normally at 849.952 simulated
+seconds with controller state complete, but independently FAILED acceptance:
+eight mandatory sample identities were missing and physical return error was
+0.381416 m (limit strictly below 0.35 m). Contacts were zero; all three marked
+rooms were entered and correctly labelled. A controller completion message is
+therefore insufficient evidence of success.
+
+Additional observed conditions
+- A separate low-noise mapping-only Webots run used the repository's explicit
+  low odometry and range-noise models (seed 1). Exploration completed at
+  217.152 simulated seconds with zero contacts. Mapping online position RMSE
+  was 0.223941 m. The observer deliberately ended after handoff, so the saved
+  inspection state is cancelled; this is not full mission acceptance.
+- The submap runtime before mandatory-point retention returned with zero
+  contacts and 0.187837 m physical return error. Its only failed acceptance
+  gate was mandatory sample completeness: four of 41 candidates were missing.
+  The final candidate retains those points and is a distinct fresh run.
+- An offline voxel-centroid prototype reduced the noisy recording's local
+  tracking replay error, but has not been physically qualified or enabled in
+  the delivered runtime. The current candidate does not include that prototype.

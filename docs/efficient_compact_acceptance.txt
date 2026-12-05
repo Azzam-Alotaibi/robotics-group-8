@@ -1,0 +1,49 @@
+Integrated efficient compact mission acceptance -- 2026-12-02
+
+Project: task work directory / three_room_efficient_candidate
+World: worlds/experiment.wbt
+Audit: acceptance.json, accepted=true, all fifteen gates true.
+This is one layout-0, seed-0 uniform mission with low odometry/LiDAR noise
+(noise seed 1), thermal noise .1 C, online graph solve interval 20.
+It is not certification of every layout/seed or of the reduced factory.
+
+Observed complete mission
+- Exploration completed, frozen stopped-map handoff present.
+- All 41 mandatory sampling points completed with the required readings.
+- All three marked rooms observed, physically entered and correctly labelled.
+- All six installed signs confirmed.
+- Zero physical contacts.
+- Physical return error .0616967 m, below .35 m acceptance threshold.
+- Mapping position RMSE .0562544 m; inspection RMSE .0979992 m.
+- Last simulation timestamp 652.320 s; launcher wall duration 566.253 s.
+- Source fingerprints unchanged and normal observed exit confirmed.
+
+Efficiency comparison scope
+Earlier accepted three_room_graph_slam_low_noise had the same compact layout,
+noise condition and 41 mandatory points, ending at 756.736 simulated seconds.
+This candidate ended at 652.320 s, 13.80 percent less simulated duration in
+these two operational attempts. This is not a replicated statistical study
+or a speed estimate for the factory. Wall-time comparison is not controlled
+because concurrent workload can differ.
+
+Candidate changes present at launch
+- Shortened stationary sweep derived from mapping lidar field of view.
+- Optional smooth tracking enabled in exploration and inspection.
+- Soft clearance-aware raw guide.
+- Exact batched frontier visibility.
+- Cost-only SLAM graph trial scoring.
+- Origin-independent bounded map raster cache.
+Motion speed limits, padded body, live braking, sampling requirements and
+acceptance gates retained. No oracle geometry was used by the controller.
+
+Subsequent source change not present in this accepted run
+The cross-target 90-second exploration stagnation watchdog and new diagnostic
+log fields were added after launch. They passed the later 505-test regression
+but are not physically certified by this candidate's pinned source manifest.
+Keep the accepted project intact for repeatable demonstration.
+
+Factory status
+The 31-region retry was externally stopped after a sustained stationary
+unknown-footprint conflict. It remains failed/unaccepted. See
+factory_global_stall_diagnosis.txt for the exact replay and remaining work.
+No changes have been pushed.

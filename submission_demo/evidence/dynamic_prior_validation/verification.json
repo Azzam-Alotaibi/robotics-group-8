@@ -1,0 +1,228 @@
+{
+  "scope": "Three compact layouts, seed 0, two paired policies; Windows Webots R2025a",
+  "runtime_matches_current": true,
+  "accepted_runs": 6,
+  "total_runs": 6,
+  "all_accepted": true,
+  "runs": [
+    {
+      "layout": 0,
+      "seed": 0,
+      "strategy": "uniform",
+      "state": "complete",
+      "reason": null,
+      "visited": 8,
+      "mandatory": 8,
+      "missing_mandatory": [],
+      "abandoned": [],
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.1458884393321578,
+      "elapsed_s": 301.536,
+      "actor": {
+        "distance_m": 40.50856007078732,
+        "x_span_m": 2.0060037795515373,
+        "commanded_motion_s": 281.7919999999999,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.5442351207551347,
+        "yield_steps": 730,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "accepted": true
+    },
+    {
+      "layout": 0,
+      "seed": 0,
+      "strategy": "adaptive",
+      "state": "complete",
+      "reason": null,
+      "visited": 8,
+      "mandatory": 8,
+      "missing_mandatory": [],
+      "abandoned": [],
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.13520943241673758,
+      "elapsed_s": 395.488,
+      "actor": {
+        "distance_m": 28.41964268870571,
+        "x_span_m": 2.0054417930062822,
+        "commanded_motion_s": 197.664,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.49770113243340536,
+        "yield_steps": 6303,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "accepted": true
+    },
+    {
+      "layout": 1,
+      "seed": 0,
+      "strategy": "uniform",
+      "state": "complete",
+      "reason": null,
+      "visited": 11,
+      "mandatory": 11,
+      "missing_mandatory": [],
+      "abandoned": [],
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.1319758382670627,
+      "elapsed_s": 329.28000000000003,
+      "actor": {
+        "distance_m": 36.47546487484077,
+        "x_span_m": 2.005449531060389,
+        "commanded_motion_s": 253.72800000000012,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.5132975637928286,
+        "yield_steps": 2472,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "accepted": true
+    },
+    {
+      "layout": 1,
+      "seed": 0,
+      "strategy": "adaptive",
+      "state": "complete",
+      "reason": null,
+      "visited": 11,
+      "mandatory": 11,
+      "missing_mandatory": [],
+      "abandoned": [],
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.07210220350889598,
+      "elapsed_s": 209.632,
+      "actor": {
+        "distance_m": 26.468977929819385,
+        "x_span_m": 2.0054417930062822,
+        "commanded_motion_s": 184.12800000000001,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.5448630510524396,
+        "yield_steps": 902,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "accepted": true
+    },
+    {
+      "layout": 2,
+      "seed": 0,
+      "strategy": "uniform",
+      "state": "complete",
+      "reason": null,
+      "visited": 8,
+      "mandatory": 8,
+      "missing_mandatory": [],
+      "abandoned": [],
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.10975659681127271,
+      "elapsed_s": 264.76800000000003,
+      "actor": {
+        "distance_m": 24.373821216666297,
+        "x_span_m": 2.0070722879341263,
+        "commanded_motion_s": 169.50399999999976,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.5341848443673834,
+        "yield_steps": 3088,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "accepted": true
+    },
+    {
+      "layout": 2,
+      "seed": 0,
+      "strategy": "adaptive",
+      "state": "complete",
+      "reason": null,
+      "visited": 8,
+      "mandatory": 8,
+      "missing_mandatory": [],
+      "abandoned": [],
+      "mapping_contacts": 0,
+      "inspection_contacts": 0,
+      "true_return_error_m": 0.32592808682733604,
+      "elapsed_s": 358.30400000000003,
+      "actor": {
+        "distance_m": 28.486240985527974,
+        "x_span_m": 2.0059509691686133,
+        "commanded_motion_s": 198.1440000000002,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.5308340765033566,
+        "yield_steps": 5104,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "accepted": true
+    }
+  ],
+  "checkpoint_regressions": [
+    {
+      "case": "exact-layout2-adaptive",
+      "state": "complete",
+      "visited": 8,
+      "mandatory": 8,
+      "missing_mandatory": [],
+      "abandoned": [],
+      "inspection_contacts": 0,
+      "mapping_contacts": 0,
+      "true_return_error_m": 0.32592808682733604,
+      "actor": {
+        "distance_m": 28.486240985527974,
+        "x_span_m": 2.0059509691686133,
+        "commanded_motion_s": 198.1440000000002,
+        "longest_commanded_stall_s": 0.0,
+        "nearest_robot_centre_m": 0.5308340765033566,
+        "yield_steps": 5105,
+        "maximum_central_lane_error_m": 0.0,
+        "accepted": true
+      },
+      "accepted": true
+    },
+    {
+      "case": "static-l1s4-uniform",
+      "state": "complete",
+      "visited": 10,
+      "mandatory": 10,
+      "missing_mandatory": [],
+      "abandoned": [],
+      "inspection_contacts": 0,
+      "mapping_contacts": 0,
+      "true_return_error_m": 0.08688411959696918,
+      "actor": null,
+      "accepted": true
+    },
+    {
+      "case": "static-l0s4-uniform",
+      "state": "complete",
+      "visited": 17,
+      "mandatory": 9,
+      "missing_mandatory": [],
+      "abandoned": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          55
+        ],
+        [
+          12,
+          57
+        ]
+      ],
+      "inspection_contacts": 0,
+      "mapping_contacts": 0,
+      "true_return_error_m": 0.08894816525999938,
+      "actor": null,
+      "accepted": true
+    }
+  ]
+}

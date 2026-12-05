@@ -1,0 +1,37 @@
+Frozen-map long return-path probe -- 2026-12-02
+
+Purpose
+Check more than the first two metres of opposite-turn recovery while a
+fresh full SLAM/inspection attempt runs separately. This probe restores
+the recorded failed physical placement, keeps the learned occupancy map
+fixed, and tracks wheel encoders from the saved estimated map pose. It
+does not run SLAM, Grid Markov correction, perception or temperature sampling.
+
+Harness correction
+The first probe allowed an ordinary exploration refresh to replace its
+entrance target with a frontier. That is not a valid return-path test. It
+was externally interrupted, retained with invalid-probe-scope.json, and is
+not counted as evidence of either a production return failure or success.
+The second probe commits the entrance as a body-route goal and terminates
+as failed if the logical target changes. Its observer exits immediately on
+the probe result, avoiding hundreds of idle post-result simulation seconds.
+
+Observed result
+Project: work/factory_selected_frozen_return_probe_v2 in the task workspace.
+Map goal (0,0), encoder/map arrival tolerance 0.20 m.
+Reached at 91.552 simulated seconds, final estimated distance 0.199047 m.
+Zero physical contact events. The long known-map route is drivable using
+the repaired recovery, complete body checks and live high/low lidar/sonar.
+
+Independent physical return measurement
+Observer truth relative to the original entrance (-17,5.75) gives
+0.7978673 m error, above the 0.35 m full-mission criterion. This is NOT a
+successful physical return acceptance. Frozen-map/encoder path success
+must not be confused with SLAM/localisation accuracy or a complete mission.
+Ground truth is read only after the run for this independent measurement.
+
+Follow-up
+Fresh full attempt factory_selected_bidir_recovery_full uses actual SLAM,
+frozen-map localisation, sampling and return gates. It remains the source
+of complete acceptance evidence. The encoder-only probe cannot establish
+whether localisation will correct the error. No changes pushed.

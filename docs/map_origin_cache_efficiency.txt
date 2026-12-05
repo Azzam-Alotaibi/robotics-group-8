@@ -1,0 +1,39 @@
+Origin-independent occupancy raster caching -- 2026-12-02
+
+Problem
+RasterCache previously fingerprinted absolute grid start/end coordinates.
+Expanding a learned map west/south changes its integer origin, invalidating
+unchanged old scans and rerunning Bresenham for every retained ray.
+
+Change
+Cache signatures now include integer endpoint offsets from the scan start,
+hit flags and matched status. Cache entries store relative integer cells;
+retrieval adds the freshly quantised start cell. Any change in quantised ray
+shape, range validity, endpoint/hit assignment or matched status still
+invalidates the entry. Bounds and quantisation are recomputed every build.
+The existing memory limit, eviction, independent height layers, evidence
+weights, clipping order and hit-over-free semantics remain unchanged.
+No probability map or unverified free-space inference is cached.
+
+Correctness
+Eleven raster-cache tests pass, including comparison with the separately
+retained original uncached builder across seventy evolving map states with
+loop pose corrections, changing resolution and scans, invalid returns,
+primary/low layers, keyframe removal, zero/tiny cache budgets and caller edits.
+An explicit origin-expansion test confirms unchanged scans are actually
+reused while output remains identical to the original builder.
+Full project regression: 498 tests passed in 50.271 s.
+
+Synthetic benchmark scope
+100 initial scan poses, 667 primary and 360 low rays, 0.1 m cells, then four
+successive outward expansions. All map dictionaries matched at every step.
+Median expansion refresh: old .417548 s, new .028113 s, 14.85x for this case.
+Old hits/misses: 0/1020; new 808/212. Both caches occupy 9,141,408 bytes.
+This isolates origin changes; it does not measure total mission wall time,
+ordinary fixed-origin updates, or physical completion probability.
+
+Scope of deployment
+Source checkout updated; active repaired-fast factory retry remains pinned
+to its launched code and is not hot patched. Apply this optimisation in a
+fresh prepared run. It preserves numerical mapping semantics but its total
+physical-run speed benefit has not been measured. No changes pushed.
