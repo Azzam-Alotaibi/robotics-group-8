@@ -44,6 +44,9 @@ for startup checks, cancellation and failure states.
 
 ## Run the experiments
 
+The commands behind every result in the report, including the factory runs,
+the spacing check and the SLAM ablation, are collected under
+[Reproducing the reported results](#reproducing-the-reported-results).
 Run these commands from the repository root with the dependencies installed.
 Replace `/path/to/webots` with the Webots executable and choose a new output
 directory for each batch. The runner builds one map per layout and seed.
@@ -94,6 +97,135 @@ also include the route runs. In the report, uniform and adaptive each finished
 See the [experiment guide](docs/autonomy.md#reproducible-experiments) for the
 compact moving-cart scenario and the [whole-factory procedure](docs/full_factory_acceptance.md)
 for running and auditing a single continuous factory attempt.
+
+## Repository layout
+
+| Folder | What is in it |
+| --- | --- |
+| `controllers/robot_interface/` | the robot controller run in every world: SLAM, localisation, exploration, inspection and return |
+| `slam/` | LiDAR pose-graph SLAM (ICP, loop search, Manhattan heading prior, occupancy mapping) |
+| `localisation/` | Grid Markov localisation on the frozen map |
+| `integration/` | exploration, navigation, inspection policies, localisation guard and recovery, metrics |
+| `perception/` | ArUco door-sign detection and room tracking |
+| `temperature_mapping/` | Gaussian-process temperature map and refinement points |
+| `simulated_sensors/` | odometry, LiDAR and thermometer noise models, hotspot generator |
+| `controllers/environment_supervisor/` | hidden temperature field and ground-truth logging (evaluation only) |
+| `config/` | inspection, SLAM, noise and temperature settings; `factory_layouts/` holds the large layouts |
+| `worlds/` | Webots worlds: five-room and compact scenes, factory layouts, ArUco evaluation worlds |
+| `scripts/` | experiment runners (`run_inspection_experiments.py`, `run_factory_layout.py`), the factory audit, and the test suite (`test_*.py`) |
+| `tools/` | analysis of logged runs: summaries and figures, coverage checks, SLAM replay, marker tools |
+| `docs/` | component guides; `docs/validation/` keeps dated development runs, most of them on earlier code |
+| `results/` | evaluation tables for ArUco, localisation and temperature mapping |
+
+Older baselines (`worlds/robotics.wbt`, `worlds/temperature_mapping.wbt`, `controllers/sensor_check/`, `data/samples/`) are listed under Retained baselines below; the reported results do not use them.
+
+## Reproducing the reported results
+
+All results in the report come from `main` at commit `3b573e4`, in fast
+mode without rendering. Two parts reuse data recorded at earlier commits, as
+the report states: the layout_a hotspot-field runs inspect from an earlier
+map, and the SLAM ablation replays an earlier logged run (both described
+below). Five-room layout 0, the factory layout1 runs and the spacing check
+ran on Windows 11 with Webots R2025a and Python 3.13. Five-room layouts 1
+and 2 and the layout_a runs ran on macOS (Apple silicon) with a Webots
+R2025b nightly build (commit 5ee4135). The source manifests of both
+machines match once line endings are normalised.
+Run every command from the repository root. Each batch writes a
+`source_manifest.json` with file hashes, so two batches can be checked to
+have used the same code by comparing that file.
+
+### Uniform, adaptive and route sampling (five-room layouts)
+
+```sh
+python scripts/run_inspection_experiments.py --webots "/path/to/webots" \
+  --output ../small_five --layouts 0 1 2 --seeds 5 --seed-start 0 \
+  --noise low --proposal-sweep --five-rooms \
+  --strategies uniform adaptive route --port 1400
+```
+
+Each (layout, seed) pair maps once and then runs every strategy on that
+map with the same hotspots and thermometer noise. The layouts can be split
+across machines with `--layouts` and a different `--port`; every machine
+should use the same seeds. To summarise one or more batches:
+
+```sh
+python tools/summarise_strategies.py ../summary ../small_five/results.json [more results.json]
+python tools/plot_paths.py ../small_five/layout_0_seed_2 ../small_five/results.json ../summary/paths.png
+python tools/five_room_coverage.py ../small_five/results.json ../small_five ../summary/coverage.json
+```
+
+`summarise_strategies.py` writes `runs.csv`, `summary.md` (pooled recall with
+Wilson intervals, paired differences with bootstrap intervals and Wilcoxon
+tests) and two figures. `five_room_coverage.py` places random hotspots with
+the experiment's own generator and estimates how many of them the visited
+stops can confirm; it needs the `ground_truth_*.jsonl` logs.
+
+The grid spacing check repeats layout 0, seeds 0-2, with a 0.56 m grid.
+The finer grid has more stops, so the uniform runs need more than the
+default 1800 s limits:
+
+```sh
+python scripts/run_inspection_experiments.py --webots "/path/to/webots" \
+  --output ../small_spacing056b --layouts 0 --seeds 3 --seed-start 0 \
+  --noise low --proposal-sweep --five-rooms \
+  --strategies uniform adaptive --spacing 0.56 \
+  --limit 4000 --wall-timeout 7200 --port 1500
+python tools/five_room_coverage.py ../small_spacing056b/results.json ../small_spacing056b ../summary/coverage_056.json
+```
+
+### Whole-factory runs (layout1)
+
+```sh
+python scripts/run_factory_layout.py --layout layout1 --strategy route \
+  --noise none --port 1800 --output ../final5_clean --webots "/path/to/webots"
+python scripts/run_factory_layout.py --layout layout1 --strategy route \
+  --noise low --port 1820 --output ../final5_noise_s1 --webots "/path/to/webots"
+```
+
+The noisy runs for seeds 2 and 3 are the same command after setting
+`"seed"` in `config/noise.json` to 2 or 3 (the lidar uses that seed plus
+one); restore the file afterwards. Each run folder gets a
+`factory-acceptance.json` with the 15 acceptance gates. The simulated
+temperature field is `config/factory_layouts/layout1/temperature_field.json`,
+which holds three fixed hotspots, so these runs differ only in odometry and
+lidar noise.
+
+Hotspot coverage of the factory grid, from the clean run's logs:
+
+```sh
+python tools/factory_coverage.py ../final5_clean
+```
+
+### Whole-factory runs (layout_a)
+
+```sh
+python scripts/run_factory_layout.py --layout layout_a --strategy route \
+  --noise none --port 1840 --output ../layout_a_clean --webots "/path/to/webots"
+```
+
+The five hotspot-field runs skip exploration and inspect from a saved map:
+add `--from-map` with the `slam_*` folder from the `logs` of a completed
+layout_a run. The first field is the committed
+`config/factory_layouts/layout_a/temperature_field.json`; the other four set
+`hotspot_seed` in that file to 1, 2, 3 and 4. The report's runs used a map
+built at commit `7fe2026`. Route order ignores temperature, so all five
+follow the same path.
+
+### SLAM ablation
+
+The mapping phase of a noisy factory run can be replayed offline with and
+without parts of SLAM. The report's Table III replays the first 5000 s of an
+earlier low-noise layout1 run (seed 1) recorded before `3b573e4`; the logs
+of any low-noise layout1 run can be replayed the same way, for example:
+
+```sh
+python tools/replay_slam.py ../final5_noise_s1/logs --until 4999
+python tools/replay_slam.py ../final5_noise_s1/logs --until 4999 --set loop_search=false
+python tools/replay_slam.py ../final5_noise_s1/logs --until 4999 --set manhattan_heading=false
+python tools/odometry_only_error.py ../final5_noise_s1/logs/robot_data_*.jsonl ../final5_noise_s1/logs/ground_truth_*.jsonl 4999
+```
+
+On Windows, give the full file names instead of `*` in the last command.
 
 ## Shared controller integration
 
@@ -209,9 +341,13 @@ The factory is a conceptual research environment, not a validated GMP design.
   independent navigation checks on the tested Windows configuration. The
   largest measured return error was 0.302 m. Earlier campaigns retained
   failed outcomes. [Moving-cart results and audit command](docs/validation/2026-11-26-translation-five-seed-dynamic/README.md)
-- **Whole factory.** Acceptance remains pending. The acceptance procedure
-  checks a continuous mission for room visits, mandatory samples, body contacts
-  and measured return to the starting point. [Procedure and retained attempts](docs/full_factory_acceptance.md)
+- **Whole factory.** On layout1 the final code passed all 15 acceptance
+  gates without noise and with low noise on seed 1. With low noise on seeds 2
+  and 3 it failed 2 and 3 gates: in both runs the pose drifted about 1.5 m
+  along a direction with little geometry (a long corridor, a shelf aisle).
+  The acceptance procedure checks a continuous mission for room visits,
+  mandatory samples, body contacts and measured return to the starting point.
+  [Procedure and retained attempts](docs/full_factory_acceptance.md)
 
 The [validation archive](docs/validation) contains earlier runs and their
 platform-specific results.
