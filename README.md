@@ -61,19 +61,35 @@ python3 scripts/report_inspection_experiments.py logs/paired-compact/results.jso
 
 ### Five-room temperature sweep
 
+Table I and Figure 2 compare uniform and adaptive sampling on three five-room
+layouts, with five seeds per layout. The route policy provides a distance-based
+reference. Each layout and seed uses one map, starting pose and temperature
+field for all three policies. The reported trials used Webots R2025a on
+Windows 11 for layout 0 and an R2025b nightly build on macOS for layouts 1 and 2.
+
 ```sh
 python3 scripts/run_inspection_experiments.py \
   --webots "/path/to/webots" --output logs/paired-five-room \
   --five-rooms --proposal-sweep --layouts 0 1 2 --seeds 5 \
-  --noise low --speed 0.25 --spacing 1.2 --map-resolution 0.05 \
-  --limit 3600 --wall-timeout 10800
+  --strategies uniform adaptive route --noise low \
+  --speed 0.12 --spacing 0.8 --map-resolution 0.1 \
+  --limit 3600 --wall-timeout 1800
 python3 scripts/report_inspection_experiments.py logs/paired-five-room/results.json
+python3 scripts/summarise_inspection_runs.py logs/paired-five-room \
+  --csv logs/paired-five-room/all-policies.csv
 ```
 
-The sweep varies the number and placement of heat sources and the thermometer
-noise across seeds. The reporter writes `summary.json`, `results.csv` and
-`results.png` alongside the raw `results.json`. Inspect the attempt counts and
-exclusions in `summary.json` before comparing the policies.
+The wall-clock timeout is 30 minutes per Webots launch. The separate
+`--limit` sets a simulation-time budget in seconds. To split the sweep across
+machines, run `--layouts 0` on Windows and `--layouts 1 2` on macOS, each
+with its own output directory. Run the reporting commands for each directory.
+
+The sweep rotates hotspot counts and thermometer noise across seeds. The
+paired reporter writes the uniform and adaptive results to `summary.json`,
+`results.csv` and `results.png`. The raw `results.json` and the all-policy CSV
+also include the route runs. In the report, uniform and adaptive each finished
+15 of 15 inspections. Route finished 14 of 15, so its averages use those
+14 completed runs.
 
 See the [experiment guide](docs/autonomy.md#reproducible-experiments) for the
 compact moving-cart scenario and the [whole-factory procedure](docs/full_factory_acceptance.md)
