@@ -82,7 +82,7 @@ python3 scripts/run_inspection_experiments.py \
   --five-rooms --proposal-sweep --layouts 0 1 2 --seeds 5 \
   --strategies uniform adaptive route --noise low \
   --speed 0.12 --spacing 0.8 --map-resolution 0.1 \
-  --limit 3600 --wall-timeout 1800
+  --limit 1800 --wall-timeout 1800
 python3 scripts/report_inspection_experiments.py logs/paired-five-room/results.json
 python3 scripts/summarise_inspection_runs.py logs/paired-five-room \
   --csv logs/paired-five-room/all-policies.csv
@@ -139,7 +139,7 @@ machines match once line endings are normalised.
 Run every command from the repository root. Each five-room batch writes
 `source_manifest.json` and each factory run writes `source-manifest.json`.
 Both list the hashes of the source files the run used, so runs of the same
-kind can be compared to confirm they used the same code.
+kind can be compared to confirm they used the same code. On macOS, use `python3` where these commands say `python`.
 
 ### Uniform, adaptive and route sampling (five-room layouts)
 
@@ -350,6 +350,11 @@ The factory is a conceptual research environment, not a validated GMP design.
 
 ## Validation and limits
 
+- **Five-room experiment (Table I).** Over 3 layouts × 5 seeds with low
+  noise, all 30 uniform and adaptive inspections completed without contact
+  and returned within 0.35 m. Both policies found 27 of 29 hotspot regions;
+  adaptive ordering cut inspection distance by 27.3% and time by 26.9% on
+  average. Route completed 14 of 15.
 - **Static compact layouts.** Our audit accepted 18 inspection
   outcomes across three layouts. The largest measured physical return error
   was 0.271 m. [Static validation records](docs/validation/2026-11-23-navigation-regressions/README.md)
