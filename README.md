@@ -136,9 +136,10 @@ ran on Windows 11 with Webots R2025a and Python 3.13. Five-room layouts 1
 and 2 and the layout_a runs ran on macOS (Apple silicon) with a Webots
 R2025b nightly build (commit 5ee4135). The source manifests of both
 machines match once line endings are normalised.
-Run every command from the repository root. Each batch writes a
-`source_manifest.json` with file hashes, so two batches can be checked to
-have used the same code by comparing that file.
+Run every command from the repository root. Each five-room batch writes
+`source_manifest.json` and each factory run writes `source-manifest.json`.
+Both list the hashes of the source files the run used, so runs of the same
+kind can be compared to confirm they used the same code.
 
 ### Uniform, adaptive and route sampling (five-room layouts)
 
@@ -271,7 +272,10 @@ For later reading, follow the files in this order:
 The standalone SLAM defaults require 8 cm of movement or 0.08 radians of rotation;
 the shared controller uses the explicit thresholds in its inspection config. Missing readings
 are ignored; finite maximum-range readings clear space without adding an
-obstacle. A rejected scan uses odometry and does not add occupancy evidence.
+obstacle. A rejected scan is placed with odometry. By default it adds no
+occupancy evidence; with `allow_odometry_mapping`, which the factory
+configuration enables, it clears free space along its rays at reduced weight
+but never marks obstacles.
 Webots R2025a uses bin-centre ray angles, verified against
 [its LiDAR source](https://raw.githubusercontent.com/cyberbotics/webots/R2025a/src/webots/nodes/WbLidar.cpp).
 
@@ -346,17 +350,21 @@ The factory is a conceptual research environment, not a validated GMP design.
 
 ## Validation and limits
 
-- **Static compact layouts.** An independent audit accepted 18 inspection
+- **Static compact layouts.** Our audit accepted 18 inspection
   outcomes across three layouts. The largest measured physical return error
   was 0.271 m. [Static validation records](docs/validation/2026-11-23-navigation-regressions/README.md)
 - **Compact moving-cart study.** All 30 planned inspection runs passed the
-  independent navigation checks on the tested Windows configuration. The
+  navigation checks on the tested Windows configuration. The
   largest measured return error was 0.302 m. Earlier campaigns retained
   failed outcomes. [Moving-cart results and audit command](docs/validation/2026-11-26-translation-five-seed-dynamic/README.md)
 - **Whole factory.** On layout1 the final code passed all 15 acceptance
   gates without noise and with low noise on seed 1. With low noise on seeds 2
-  and 3 it failed 2 and 3 gates: in both runs the pose drifted about 1.5 m
-  along a direction with little geometry (a long corridor, a shelf aisle).
+  and 3 it failed 2 and 3 gates. In seed 2 the SLAM position error during
+  mapping grew from 0.40 m to 1.56 m between 900 s and 1200 s; inspection then
+  localised on the offset map, and the robot stopped 1.71 m from its start
+  while estimating 0.08 m. In seed 3 one wrong scan correction moved the
+  localisation estimate by 1.1 m during inspection; the guard stopped the
+  robot and the mission ended with 443 of 469 points sampled.
   On layout_a the clean run passed all 15 gates, and the five hotspot-field
   runs from a saved map passed all 12 gates that apply to them.
   The acceptance procedure checks a continuous mission for room visits,
