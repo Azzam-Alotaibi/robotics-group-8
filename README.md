@@ -1,5 +1,9 @@
 # Robotics Group 8
 
+[GitHub repository](https://github.com/Azzam-Alotaibi/robotics-group-8) ·
+[Technical report](docs/submission/Technical%20Report.pdf) ·
+[Declaration of AI use](docs/submission/Declaration%20of%20AI%20Use.pdf)
+
 This project simulates a Pioneer 3-DX in Webots that is placed in an unknown
 building, maps it with our own LiDAR pose-graph SLAM, re-localises on the
 frozen map with a Grid Markov filter, identifies rooms from ArUco door signs,
@@ -18,20 +22,40 @@ mission) and the main results.
 
 ## Quick start
 
-1. Install Webots R2025a. The worlds use Webots assets pinned to that release,
-   so Webots needs internet access or a populated asset cache.
-2. From the repository root, install the dependencies using the same Python
-   3 interpreter that Webots uses.
+1. Install Git, Python 3.13 and [Webots R2025a](https://github.com/cyberbotics/webots/releases/tag/R2025a).
+   Webots needs internet access or a populated cache for the assets used by
+   the worlds. The [experiment notes](#reproducing-the-reported-results)
+   list the simulator versions used for the report.
+2. Clone the repository and change into it.
 
    ```sh
-   python3 -m pip install -r requirements.txt
+   git clone https://github.com/Azzam-Alotaibi/robotics-group-8.git
+   cd robotics-group-8
    ```
 
-   Replace `python3` with the path to that interpreter if needed. Webots
-   supplies the Python `controller` module. The repository records
-   Python 3.15.2 in [`.python-version`](.python-version). The retained Windows
-   moving-cart study used Python 3.13.9.
-3. Open a world in Webots and start the simulation.
+3. Create a virtual environment and install the dependencies from
+   [`requirements.txt`](requirements.txt).
+
+   Use these commands on macOS and Linux.
+
+   ```sh
+   python3.13 -m venv .venv
+   .venv/bin/python -m pip install -r requirements.txt
+   ```
+
+   Use these commands on Windows.
+
+   ```powershell
+   py -3.13 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+
+4. In Webots, open **Preferences**, select **General** and set **Python command**
+   to the absolute path of the virtual environment's Python executable
+   (`.venv/bin/python` on macOS and Linux, or `.venv\Scripts\python.exe` on
+   Windows). Webots supplies the `controller` module when it launches a world.
+   [Webots Python setup guide](https://github.com/cyberbotics/webots/blob/R2025a/docs/guide/using-python.md#installation)
+5. Open a world from the table in Webots and start the simulation.
 
 | World | Startup |
 | --- | --- |
@@ -60,9 +84,12 @@ for startup checks, cancellation and failure states.
 The commands behind every result in the report, including the factory runs,
 the spacing check and the SLAM ablation, are collected under
 [Reproducing the reported results](#reproducing-the-reported-results).
-Run these commands from the repository root with the dependencies installed.
-Replace `/path/to/webots` with the Webots executable and choose a new output
-directory for each batch. The runner builds one map per layout and seed.
+Run these commands from the repository root. Use the virtual environment's
+Python executable wherever an example uses `python` or `python3`. Replace
+`/path/to/webots` with the simulator executable. On macOS, a standard install
+uses `/Applications/Webots.app/Contents/MacOS/webots`. On Windows, use the
+path to `webots.exe`. Choose a new output directory for each batch.
+The runner builds one map per layout and seed.
 Uniform and adaptive policies share that map, the restored physical starting
 pose and the temperature field.
 
