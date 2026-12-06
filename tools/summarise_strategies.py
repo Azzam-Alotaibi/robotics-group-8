@@ -32,16 +32,16 @@ for p in pairs:
 rows = []
 for p in pairs:
     for x in p['policies']:
-        m = x['metrics']
+        m = x.get('metrics') or {}
         rows.append({'layout': p['layout'], 'seed': p['seed'], 'hotspots': p['hotspot_count'],
                      'thermo_noise_c': p['temperature_noise_c'], 'strategy': x['strategy'],
                      'state': x['state'], 'complete': x['state'] == 'complete',
-                     'distance_m': x['distance_estimated_m'], 'time_s': x['elapsed_s'],
-                     'regions': m['accessible_hotspot_regions'], 'matched': m['matched_regions'],
-                     'recall': m['hotspot_recall'], 'false_positives': m['false_positive_clusters'],
-                     'true_return_error_m': m['true_return_error_m'],
-                     'return_success': m['return_success'], 'collisions': m['collisions'],
-                     'curve': m['recall_curve']})
+                     'distance_m': x.get('distance_estimated_m'), 'time_s': x.get('elapsed_s'),
+                     'regions': m.get('accessible_hotspot_regions'), 'matched': m.get('matched_regions'),
+                     'recall': m.get('hotspot_recall'), 'false_positives': m.get('false_positive_clusters'),
+                     'true_return_error_m': m.get('true_return_error_m'),
+                     'return_success': m.get('return_success'), 'collisions': m.get('collisions'),
+                     'curve': m.get('recall_curve', [])})
 for r in rows:
     if isinstance(r['regions'], list):
         r['regions'] = len(r['regions'])
@@ -77,12 +77,14 @@ for s in ORDER:
         continue
     done = [x for x in r if x['complete']]
     d = np.array([x['distance_m'] for x in done]); t = np.array([x['time_s'] for x in done])
-    k = sum(x['matched'] for x in r); n = sum(x['regions'] for x in r)
+    measured = [x for x in r if x['regions'] is not None]
+    k = sum(x['matched'] for x in measured); n = sum(x['regions'] for x in measured)
     lo, hi = wilson(k, n)
+    recall = f'{k/n:.3f} ({k}/{n})' if n else 'n/a'
     lines.append(f"| {s} | {len(r)} | {len(done)} | {d.mean():.1f} ± {d.std(ddof=1):.1f} | {t.mean():.0f} ± {t.std(ddof=1):.0f} "
-                 f"| {k/n:.3f} ({k}/{n}) | {lo:.2f}-{hi:.2f} | {sum(x['false_positives'] for x in r)} "
-                 f"| {sum(bool(x['return_success']) for x in r)}/{len(r)} | {sum(x['collisions'] for x in r)} |")
-lines += ['', 'Distance and time use completed runs only. Recall pools matched regions over all runs.', '',
+                 f"| {recall} | {lo:.2f}-{hi:.2f} | {sum(x['false_positives'] for x in measured)} "
+                 f"| {sum(bool(x['return_success']) for x in r)}/{len(r)} | {sum(x['collisions'] for x in measured)} |")
+lines += ['', 'Distance and time use completed runs only. Recall, false positives and collisions use runs with recorded metrics.', '',
           'Paired differences (first minus second, pairs where both completed):', '',
           '| comparison | measure | pairs | mean diff | 95% bootstrap CI | Wilcoxon p | first lower in |',
           '|---|---|---|---|---|---|---|']
@@ -106,13 +108,13 @@ print('\n'.join(lines))
 
 # Recall against distance travelled, averaged over pairs. A run's curve is
 # a step function; after its last point it stays at its final recall.
-grid = np.linspace(0, max(r['distance_m'] for r in rows), 300)
+grid = np.linspace(0, max(r['distance_m'] for r in rows if r['distance_m'] is not None), 300)
 plt.rcParams.update({'font.size': 8, 'axes.spines.top': False, 'axes.spines.right': False})
 fig, ax = plt.subplots(figsize=(3.5, 2.4), dpi=300)
 for s in ORDER:
     curves = []
     for r in by[s]:
-        if r['regions'] == 0:
+        if not r['regions']:
             continue
         xs = [0.0] + [c['distance_m'] for c in r['curve']]
         ys = [0.0] + [c['recall'] for c in r['curve']]
