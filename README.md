@@ -7,7 +7,9 @@ samples a hidden temperature field and returns to its starting point. Our
 research question is whether temperature-guided (adaptive) ordering of the
 inspection points finds hotspots as reliably as a uniform sweep while driving
 less. The commands for every result in the report are under
-[Reproducing the reported results](#reproducing-the-reported-results).
+[Reproducing the reported results](#reproducing-the-reported-results), and the
+recorded result files behind the report are in
+[`results/report/`](results/report/README.md).
 
 ## Quick start
 
