@@ -11,6 +11,11 @@ less. The commands for every result in the report are under
 recorded result files behind the report are in
 [`results/report/`](results/report/README.md).
 
+A 3-minute demo video is in [`media/group8_demo.mp4`](media/group8_demo.mp4):
+Webots recordings of mapping and adaptive inspection in the five-room layout,
+replays of the logged runs (uniform against adaptive, and a full factory
+mission) and the main results.
+
 ## Quick start
 
 1. Install Webots R2025a. The worlds use Webots assets pinned to that release,
